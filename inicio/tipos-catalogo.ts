@@ -1,0 +1,26 @@
+import type { Materia } from '../nucleo/tipos';
+
+/** Um projeto (site 3D) dentro de uma submatéria. A URL é /<submatéria>/<projeto>/. */
+export interface Projeto {
+  /** Número na lista geral de 1 a 119. */
+  numero: number;
+  slug: string;
+  titulo: string;
+  descricao: string;
+}
+
+export interface Submateria {
+  slug: string;
+  nome: string;
+  descricao: string;
+  projetos: Projeto[];
+}
+
+export interface MateriaCatalogo {
+  id: Materia;
+  nome: string;
+  /** Título da página inicial: [antes, destaque em itálico, depois]. */
+  chamada: [string, string, string];
+  frase: string;
+  submaterias: Submateria[];
+}

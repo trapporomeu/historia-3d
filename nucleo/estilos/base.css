@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Sites 3D · base visual compartilhada (páginas e projetos)
+   Direção: caderno de campo / atlas escolar. Papel quente, tinta escura,
+   uma cor forte por matéria. Fraunces nos títulos, Lexend no texto.
+   ========================================================================== */
+
+:root {
+  --fonte-texto: 'Lexend Variable', 'Segoe UI', system-ui, sans-serif;
+  --fonte-titulo: 'Fraunces Variable', Georgia, serif;
+
+  --papel: #f6f1e7;
+  --papel-2: #ece4d4;
+  --superficie: #fffcf5;
+  --tinta: #221d17;
+  --tinta-2: #5d5447;
+  --tinta-3: #8a7f6f;
+  --linha: #ddd1bb;
+  --sombra: 0 1px 0 rgb(34 29 23 / 0.06), 0 10px 30px -14px rgb(34 29 23 / 0.35);
+
+  --ciencias: #17836a;
+  --geografia: #b8701a;
+  --historia: #b0412c;
+  --matematica: #3550c8;
+  --destaque: #f2b632;
+  --certo: #1d8a4f;
+  --errado: #c2412d;
+
+  --acento: var(--tinta);
+  --sobre-acento: #fffcf5;
+
+  --raio: 16px;
+  --raio-p: 10px;
+  --escala: 1;
+  --duracao: 0.22s;
+
+  color-scheme: light;
+}
+
+[data-tema='escuro'] {
+  --papel: #121418;
+  --papel-2: #1a1d23;
+  --superficie: #1e2128;
+  --tinta: #f1ebe0;
+  --tinta-2: #b9b0a2;
+  --tinta-3: #857d71;
+  --linha: #2e323b;
+  --sombra: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 32px -14px rgb(0 0 0 / 0.7);
+
+  --ciencias: #3cc29c;
+  --geografia: #e8a246;
+  --historia: #ec7a5f;
+  --matematica: #7d93ff;
+  --sobre-acento: #121418;
+
+  color-scheme: dark;
+}
+
+/* Modo projetor: letras maiores e contraste mais alto. */
+.projetor {
+  --escala: 1.28;
+  --tinta-2: var(--tinta);
+  --linha: color-mix(in srgb, var(--tinta) 35%, var(--papel));
+}
+
+.sem-movimento {
+  --duracao: 0s;
+}
+.sem-movimento *,
+.sem-movimento *::before,
+.sem-movimento *::after {
+  animation-duration: 0s !important;
+  transition-duration: 0s !important;
+}
+
+[data-materia='ciencias'] { --acento: var(--ciencias); }
+[data-materia='geografia'] { --acento: var(--geografia); }
+[data-materia='historia'] { --acento: var(--historia); }
+[data-materia='matematica'] { --acento: var(--matematica); }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: calc(16px * var(--escala));
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fonte-texto);
+  font-weight: 350;
+  line-height: 1.55;
+  color: var(--tinta);
+  background: var(--papel);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0;
+  font-variation-settings: 'SOFT' 50, 'WONK' 0;
+}
+
+p { margin: 0; }
+
+a { color: inherit; }
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.45; }
+
+:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+[hidden] { display: none !important; }
+
+.icone {
+  display: inline-block;
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  background-color: currentColor;
+  -webkit-mask: var(--icone) center / contain no-repeat;
+  mask: var(--icone) center / contain no-repeat;
+}
+.icone.grande { width: 3.5rem; height: 3.5rem; }
+
+.nota {
+  font-size: 0.82rem;
+  color: var(--tinta-3);
+}
+
+/* ---------- Botões ---------- */
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 2.75rem;
+  padding: 0.55em 1.1em;
+  border: 1.5px solid var(--linha);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-weight: 500;
+  transition: background var(--duracao), border-color var(--duracao), transform var(--duracao);
+}
+.botao:hover:not(:disabled) { border-color: var(--tinta-3); }
+.botao:active:not(:disabled) { transform: translateY(1px); }
+.botao.principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--sobre-acento);
+}
+.botao.principal:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--acento); }
+.botao.discreto { background: transparent; }
+
+.botao-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  transition: background var(--duracao), color var(--duracao);
+}
+.botao-icone:hover:not(:disabled) { background: color-mix(in srgb, var(--tinta) 9%, transparent); }
+.botao-icone.pequeno { width: 2.25rem; height: 2.25rem; }
+.botao-icone.alternavel[aria-pressed='true'] {
+  background: var(--acento);
+  color: var(--sobre-acento);
+}
+
+.botao-texto {
+  min-width: 3rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--linha);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Diálogos ---------- */
+
+.dialogo {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: calc(var(--raio) + 4px);
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: var(--sombra);
+}
+.dialogo::backdrop {
+  background: rgb(18 16 12 / 0.45);
+  backdrop-filter: blur(3px);
+}
+.dialogo[open] { animation: surgir var(--duracao) ease-out; }
+.dialogo form { display: grid; gap: 1.25rem; padding: 1.25rem 1.5rem 1.5rem; }
+.dialogo header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.dialogo h2 { font-size: 1.4rem; }
+
+.config-grupo { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.config-grupo legend { padding: 0; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.92rem; }
+
+.segmentado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--papel-2);
+}
+.segmentado label { flex: 1 1 auto; position: relative; }
+.segmentado input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.segmentado span {
+  display: block;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  transition: background var(--duracao);
+}
+.segmentado input:checked + span { background: var(--superficie); box-shadow: var(--sombra); font-weight: 500; }
+.segmentado input:focus-visible + span { outline: 3px solid var(--destaque); }
+
+.creditos { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; font-size: 0.92rem; color: var(--tinta-2); }
+.creditos strong { color: var(--tinta); font-weight: 500; }
+
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
