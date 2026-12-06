@@ -130,7 +130,7 @@
 
 /* ---------- Seções e botões dos projetos ---------- */
 
-.secoes { display: grid; gap: 2.75rem; padding-block: 2rem 4rem; }
+.secoes { display: grid; gap: 2.75rem; padding-block: 2rem 3rem; }
 .secao { scroll-margin-top: calc(var(--topo-fixo, 3.5rem) + 0.75rem); }
 .secao-titulo {
   display: flex;
@@ -218,6 +218,25 @@ a.projeto:active { transform: scale(0.985); }
   transition: background 0.15s;
 }
 .botao:hover { background: var(--botao-hover); }
+
+/* ---------- Rodapé ---------- */
+
+.rodape {
+  padding-block: 1.5rem 2.5rem;
+  border-top: 1px solid var(--linha);
+  font-size: 0.875rem;
+  color: var(--texto-3);
+}
+.rodape a {
+  color: var(--texto-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--linha);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+  transition: color 0.15s, text-decoration-color 0.15s;
+}
+.rodape a:hover { color: var(--texto); text-decoration-color: currentColor; }
 
 /* ---------- Celular ---------- */
 

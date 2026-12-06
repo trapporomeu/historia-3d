@@ -218,6 +218,12 @@ export function Indice() {
           </div>
         )}
       </main>
+
+      <footer className="rodape limite">
+        <p>
+          Criado por <a href="https://github.com/trapporomeu">Romeu</a>
+        </p>
+      </footer>
     </div>
   );
 }
