@@ -12,14 +12,21 @@
     "novo": "node scripts/novo-projeto.mjs"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.19",
     "@fontsource-variable/eb-garamond": "^5.3.0",
     "@fontsource-variable/figtree": "^5.3.0",
+    "@stylexjs/stylex": "^0.19.2",
     "camera-controls": "^3.1.2",
     "gsap": "^3.15.1",
     "postprocessing": "^6.39.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.19",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

@@ -6,7 +6,7 @@ Projetos 3D interativos para professores e alunos, do 1º ano do fundamental ao 
 
 ## Endereços
 
-- `/`: página inicial, com todas as submatérias e projetos
+- `/`: página inicial, com a vitrine 3D e os projetos em abas, uma por submatéria (`/#<submatéria>` abre a aba)
 - `/<submatéria>/`: os projetos de uma submatéria
 - `/<submatéria>/<projeto>/`: o projeto 3D, independente (um site completo dentro da pasta)
 
@@ -52,4 +52,4 @@ npm run novo -- <submatéria>/<projeto>
 
 ## Créditos
 
-Ícones Puffy Filled por [Icons8](https://icons8.com). 3D com Three.js (MIT), câmera com camera-controls (MIT). Fontes Figtree e EB Garamond (SIL OFL).
+Ícones Puffy Filled por [Icons8](https://icons8.com). Páginas de navegação em React (MIT) com componentes do [Astryx](https://github.com/meta/astryx) (Meta, MIT), usando as cores e fontes da matéria. 3D com Three.js (MIT), câmera com camera-controls (MIT). Fontes Figtree e EB Garamond (SIL OFL).

@@ -62,6 +62,8 @@ function projetosIndependentes(): Plugin {
 export default defineConfig({
   base: './',
   define: { __PROJETOS_PRONTOS__: JSON.stringify(projetosProntos) },
+  // Páginas de navegação em React (componentes do Astryx).
+  oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,

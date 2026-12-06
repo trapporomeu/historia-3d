@@ -1,77 +1,64 @@
 /* ==========================================================================
-   Páginas de navegação (inicial e submatérias)
-   Regra de forma: o que se clica (botões, busca, atalhos) é pílula; blocos
-   (cartões, vitrine) usam --raio, que muda por matéria.
+   Páginas de navegação (inicial e submatéria).
+   A matéria é um caderno com divisórias: uma aba por submatéria, uma aberta
+   por vez. Botões, abas, busca e cartões são componentes do Astryx; as cores e
+   as fontes vêm da matéria (temas.css e o mapeamento em base.css).
+   Forma: o que se clica é pílula; blocos usam --raio, que muda por matéria.
    ========================================================================== */
+
+#app { min-height: 100dvh; overflow-x: clip; }
 
 .portal {
   max-width: 76rem;
   margin: 0 auto;
-  padding: 0 clamp(1.1rem, 4vw, 2.5rem);
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
 }
 
 /* ---------- Topo ---------- */
 
-.portal-topo {
+.topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 4.25rem;
+  height: 4.5rem;
 }
 .marca { display: inline-flex; align-items: center; gap: 0.65rem; text-decoration: none; }
 .marca-logo { width: 2rem; height: 2rem; color: var(--tinta); flex: none; }
 .marca-logo svg { width: 100%; height: 100%; display: block; }
 .marca-nome { font-family: var(--fonte-titulo); font-size: 1.25rem; font-weight: var(--peso-titulo); letter-spacing: -0.01em; }
-.portal-topo-acoes { display: flex; gap: 0.15rem; }
 
 /* ---------- Abertura ---------- */
 
 .abertura {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(2rem, 5vw, 4.5rem);
-  padding: clamp(1.5rem, 4vw, 3.5rem) 0 clamp(3rem, 6vw, 5rem);
+  padding: clamp(0.5rem, 2vw, 1.5rem) 0 clamp(2rem, 4vw, 3rem);
   isolation: isolate;
 }
-.abertura-texto-bloco { display: grid; gap: 1.4rem; }
+.abertura-texto { display: grid; gap: 1.25rem; align-content: center; }
 .abertura h1 {
-  font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+  font-size: clamp(2.5rem, 5.2vw, 4.25rem);
   line-height: 1.06;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .abertura h1 em { font-style: normal; color: var(--acento); }
-.abertura-texto { max-width: 34ch; font-size: clamp(1.1rem, 1.6vw, 1.25rem); line-height: 1.5; color: var(--tinta-2); text-wrap: pretty; }
+.abertura-texto p { max-width: 36ch; font-size: clamp(1.08rem, 1.5vw, 1.22rem); line-height: 1.5; color: var(--tinta-2); text-wrap: pretty; }
 
-/* Página de submatéria */
-.abertura.compacta { display: block; padding-bottom: 2.25rem; }
-.abertura.compacta h1 { display: flex; align-items: center; gap: 0.9rem; margin-top: 1.25rem; font-size: clamp(2.3rem, 5vw, 3.6rem); }
-.abertura.compacta .abertura-texto { margin-top: 0.9rem; max-width: 48ch; }
-.abertura-icone { display: inline-grid; color: var(--acento); }
-.abertura-icone .icone { width: 0.95em; height: 0.95em; }
-.trilha {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--tinta-2);
-  text-decoration: none;
-}
-.trilha .icone { width: 1.1em; height: 1.1em; }
-.trilha:hover { color: var(--acento); }
+.abertura.compacta { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem 0 2rem; }
+.abertura.compacta h1 { display: flex; align-items: center; gap: 0.85rem; font-size: clamp(2.3rem, 5vw, 3.5rem); }
+.abertura-icone { width: 0.9em; height: 0.9em; color: var(--acento); }
 
 /* ---------- Vitrine 3D ---------- */
 
-.vitrine { margin: 0; display: grid; gap: 1.1rem; min-width: 0; }
+.vitrine { margin: 0; display: grid; gap: 1rem; justify-items: center; min-width: 0; }
 .vitrine-palco {
   position: relative;
   aspect-ratio: 1;
-  width: 100%;
-  max-width: 33rem;
-  justify-self: center;
+  width: min(100%, 27rem, 54vh);
   touch-action: pan-y;
 }
 .vitrine-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
@@ -95,135 +82,81 @@
 }
 .vitrine-palco.arrastando .vitrine-dica { opacity: 0; }
 .vitrine-dica .icone { width: 1.1em; height: 1.1em; color: var(--acento); }
-.vitrine-legenda-bloco { display: grid; gap: 0.45rem; max-width: 33rem; justify-self: center; width: 100%; }
-.vitrine-titulo { font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: var(--peso-titulo); }
-.vitrine-texto { font-size: 0.95rem; color: var(--tinta-2); }
-.vitrine-legenda { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: 0.88rem; color: var(--tinta-2); }
-.vitrine-legenda li { display: inline-flex; align-items: center; gap: 0.4rem; }
-.vitrine-legenda .ponto { width: 0.7rem; height: 0.7rem; border-radius: 50%; }
 .vitrine.sem-3d .vitrine-palco { display: none; }
 
-/* ---------- Busca e atalhos ---------- */
+.vitrine-legenda { display: grid; gap: 0.55rem; justify-items: start; width: min(100%, 30rem); }
+.vitrine-titulo { font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: var(--peso-titulo); }
+.vitrine-texto { font-size: 0.95rem; color: var(--tinta-2); text-wrap: pretty; }
+.vitrine-nota { font-size: 0.85rem; color: var(--tinta-3); }
+.vitrine-cores { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.88rem; color: var(--tinta-2); }
+.vitrine-cores li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.vitrine-cores .ponto { width: 0.7rem; height: 0.7rem; border-radius: 50%; }
+.vitrine-escolha { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.vitrine-escolha-controle { width: max-content; }
 
-.filtros {
+/* ---------- Caderno: abas, busca e projetos ---------- */
+
+.caderno { padding-bottom: 5rem; }
+.caderno-barra {
   position: sticky;
   top: 0;
   z-index: 5;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 0;
-  background: color-mix(in srgb, var(--papel) 94%, transparent);
+  min-height: 3.5rem;
+  background: color-mix(in srgb, var(--papel) 95%, transparent);
   border-bottom: 1px solid var(--linha);
 }
-.busca {
-  flex: 0 1 19rem;
+.abas { flex: 1; min-width: 0; }
+.abas .icone { width: 1.25em; height: 1.25em; }
+.caderno-busca { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-weight: 600; color: var(--tinta-2); }
+
+.caderno-topo {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--linha);
-  border-radius: 999px;
-  background: var(--superficie);
-  color: var(--tinta-3);
-  transition: border-color var(--duracao);
+  justify-content: space-between;
+  gap: 1.5rem 2.5rem;
+  padding-top: 1.75rem;
 }
-.busca:focus-within { border-color: var(--acento); }
-.busca .icone { width: 1.15em; height: 1.15em; }
-.busca-campo { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); }
-.busca-campo::placeholder { color: var(--tinta-3); }
+.caderno-descricao { max-width: 62ch; font-size: 1.05rem; color: var(--tinta-2); text-wrap: pretty; }
+.busca { flex: 0 0 18rem; }
+.busca .icone { width: 1.15em; height: 1.15em; color: var(--tinta-3); }
+/* O Astryx já desenha o anel de foco e o botão de limpar: tira os do navegador. */
+.busca input:focus-visible { outline: none; }
+.busca input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 
-.atalhos { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.atalho {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.5rem;
-  padding: 0 0.85rem;
-  border-radius: 999px;
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--tinta-2);
-  text-decoration: none;
-  transition: background var(--duracao), color var(--duracao);
+.painel { padding-top: 2rem; animation: abrir-aba 0.32s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes abrir-aba { from { opacity: 0.35; transform: translateY(6px); } }
+
+.projetos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  gap: 1.75rem 2rem;
 }
-.atalho .icone { width: 1.15em; height: 1.15em; color: var(--acento); }
-.atalho:hover { background: color-mix(in srgb, var(--acento) 10%, transparent); color: var(--tinta); }
+.projeto { display: flex; flex-direction: column; min-width: 0; }
+.projeto-titulo { font-size: 1.2rem; line-height: 1.2; letter-spacing: -0.01em; }
+.projeto-texto { font-size: 0.97rem; line-height: 1.5; color: var(--tinta-2); }
+.projeto-sub { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 600; color: var(--tinta-3); }
+.projeto-sub .icone { width: 1.15em; height: 1.15em; color: var(--acento); }
 
-.contagem { padding-top: 1.25rem; font-size: 0.92rem; color: var(--tinta-3); }
-.contagem:empty { display: none; }
+/* Ainda não existe: só texto, sem caixa. */
+.projeto.breve { gap: 0.4rem; padding-top: 1rem; border-top: 1px solid var(--linha); }
+.projeto.breve .projeto-texto { flex: 1; }
+.projeto-breve { align-self: flex-start; margin-top: 0.35rem; }
 
-/* ---------- Submatérias e projetos ---------- */
-
-.lista { display: grid; gap: clamp(3.5rem, 7vw, 5rem); padding: 3rem 0 5rem; }
-
-.sub { display: grid; gap: 1.5rem; scroll-margin-top: 6rem; }
-.sub-topo { display: grid; gap: 0.35rem; }
-.sub-topo h2 { font-size: clamp(1.65rem, 3vw, 2.15rem); letter-spacing: -0.02em; }
-.sub-topo h2 a { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
-.sub-topo h2 a:hover { color: var(--acento); }
-.sub-icone { display: inline-grid; color: var(--acento); }
-.sub-icone .icone { width: 0.9em; height: 0.9em; }
-.sub-descricao { color: var(--tinta-2); max-width: 60ch; }
-
-.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1.75rem 1.5rem; }
-
-/* Projeto que ainda não existe: só texto, sem caixa. */
-.cartao {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--linha);
-  color: var(--tinta-2);
-}
-.cartao-titulo { font-family: var(--fonte-titulo); font-size: 1.15rem; font-weight: var(--peso-titulo); line-height: 1.2; color: var(--tinta); }
-.cartao-texto { font-size: 0.95rem; line-height: 1.45; flex: 1; }
-.cartao-breve { font-size: 0.82rem; color: var(--tinta-3); }
-
-/* Projeto pronto: cartão que se destaca e abre. */
-.cartao.pronto {
-  padding: 1.1rem 1.2rem 1rem;
-  border: 1px solid var(--linha);
-  border-radius: var(--raio);
-  background: var(--superficie);
-  box-shadow: var(--sombra);
-  text-decoration: none;
-  transition: transform var(--duracao), border-color var(--duracao);
-}
-.cartao.pronto:hover { transform: translateY(-2px); border-color: var(--acento); }
-.cartao.pronto:active { transform: translateY(0); }
-.cartao-abrir { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.4rem; font-weight: 600; color: var(--acento); }
-.cartao-abrir .icone { width: 1.05em; height: 1.05em; }
-
-.vazio { padding: 2rem 0; font-size: 1.1rem; color: var(--tinta-2); }
-
-/* ---------- Outras submatérias ---------- */
-
-.outras { display: grid; gap: 1rem; padding: 0 0 4.5rem; }
-.outras h2 { font-size: 1.4rem; }
-.outras ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.outras a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: 1px solid var(--linha);
-  border-radius: 999px;
-  background: var(--superficie);
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color var(--duracao);
-}
-.outras a .icone { width: 1.2em; height: 1.2em; color: var(--acento); }
-.outras a:hover { border-color: var(--acento); }
+/* Pronto: o cartão se destaca e abre o projeto. */
+.projeto-cartao { height: 100%; display: flex; flex-direction: column; gap: 0.45rem; border: 1px solid var(--linha); box-shadow: var(--sombra); transition: border-color var(--duracao), transform var(--duracao); }
+.projeto-cartao:hover { border-color: var(--acento); transform: translateY(-2px); }
+.projeto-cartao .projeto-texto { flex: 1; }
+.projeto-abrir { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.3rem; font-weight: 600; color: var(--acento); }
+.projeto-abrir .icone { width: 1.05em; height: 1.05em; }
 
 /* ---------- Rodapé ---------- */
 
-.portal-rodape { padding: 1.75rem 0 2.5rem; border-top: 1px solid var(--linha); font-size: 0.9rem; color: var(--tinta-3); }
+.rodape { padding: 1.75rem 0 2.5rem; border-top: 1px solid var(--linha); font-size: 0.9rem; color: var(--tinta-3); }
 
 /* ==========================================================================
    CIÊNCIAS · campo do microscópio
@@ -241,7 +174,7 @@
     inset 0 0 50px rgb(40 70 55 / 0.3);
   overflow: hidden;
   margin: 14px;
-  width: calc(100% - 28px);
+  width: min(calc(100% - 28px), 26rem, 52vh);
 }
 [data-tema='escuro'][data-materia='ciencias'] .vitrine-palco {
   background: radial-gradient(circle at 50% 45%, #2a3a33 0%, #1d2a25 55%, #121b17 100%);
@@ -284,12 +217,11 @@
   border: 1px solid var(--tinta);
   box-shadow: 0 0 0 6px var(--superficie), 0 0 0 7px var(--tinta), 0 20px 50px -24px rgb(60 40 20 / 0.45);
   margin: 8px;
-  width: calc(100% - 16px);
+  width: min(calc(100% - 16px), 26rem, 52vh);
 }
 /* Nomes de água vão em itálico azul, como nos atlas. */
 [data-materia='geografia'] .abertura h1 { letter-spacing: -0.02em; line-height: 1.1; }
 [data-materia='geografia'] .abertura h1 em { font-style: italic; font-weight: 500; color: var(--acento-2); padding-bottom: 0.05em; }
-[data-materia='geografia'] .cartao { border-top-color: color-mix(in srgb, var(--tinta) 22%, transparent); }
 
 /* ==========================================================================
    HISTÓRIA · museu
@@ -298,7 +230,7 @@
 [data-materia='historia'] { --raio: 3px; }
 [data-materia='historia'] .vitrine-palco {
   aspect-ratio: 4 / 5;
-  max-width: 29rem;
+  width: min(calc(100% - 22px), 22rem, 46vh);
   border-radius: 4px;
   background:
     radial-gradient(ellipse 60% 45% at 50% 22%, rgb(255 226 180 / 0.2), transparent 70%),
@@ -309,39 +241,12 @@
     0 0 0 11px #a57a2a,
     0 30px 60px -28px rgb(40 20 10 / 0.6);
   margin: 11px;
-  width: calc(100% - 22px);
 }
 [data-materia='historia'] .vitrine-dica { background: rgb(20 12 8 / 0.72); color: #e9d9bf; }
-[data-materia='historia'] .vitrine-legenda-bloco { max-width: 29rem; padding: 1rem 1.2rem 1.1rem; background: var(--superficie); border: 1px solid var(--linha); box-shadow: var(--sombra); justify-items: start; }
 [data-materia='historia'] .vitrine-titulo { font-size: 1.45rem; font-weight: 500; }
 [data-materia='historia'] .abertura h1 { font-weight: 500; letter-spacing: -0.015em; }
 [data-materia='historia'] .abertura h1 em { font-style: italic; font-weight: 450; }
-[data-materia='historia'] .sub-topo h2,
-[data-materia='historia'] .cartao-titulo { font-weight: 500; }
-[data-materia='historia'] .cartao-titulo { font-size: 1.3rem; }
-/* As submatérias seguem a ordem do tempo: uma linha liga as épocas. */
-[data-materia='historia'] .lista { position: relative; padding-left: 2.25rem; }
-[data-materia='historia'] .lista::before {
-  content: '';
-  position: absolute;
-  left: 0.6rem;
-  top: 3.6rem;
-  bottom: 5rem;
-  width: 2px;
-  background: linear-gradient(var(--acento-2), color-mix(in srgb, var(--acento-2) 20%, transparent));
-}
-[data-materia='historia'] .sub { position: relative; }
-[data-materia='historia'] .sub::before {
-  content: '';
-  position: absolute;
-  left: -2.05rem;
-  top: 0.8rem;
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 50%;
-  background: var(--papel);
-  border: 3px solid var(--acento);
-}
+[data-materia='historia'] .projeto-titulo { font-size: 1.35rem; font-weight: 500; }
 
 /* ==========================================================================
    MATEMÁTICA · caderno quadriculado
@@ -406,16 +311,13 @@
 
 @media (max-width: 860px) {
   .abertura { grid-template-columns: minmax(0, 1fr); }
-  .vitrine-palco { max-width: 26rem; }
-  [data-materia='historia'] .vitrine-palco { max-width: 22rem; }
-  [data-materia='historia'] .lista { padding-left: 1.75rem; }
-  [data-materia='historia'] .sub::before { left: -1.55rem; }
-  [data-materia='historia'] .lista::before { left: 0.4rem; }
+  .vitrine-palco { width: min(100%, 24rem); }
+  [data-materia='ciencias'] .vitrine-palco,
+  [data-materia='geografia'] .vitrine-palco { width: min(calc(100% - 28px), 24rem); }
+  [data-materia='historia'] .vitrine-palco { width: min(calc(100% - 22px), 20rem); }
   .curvas-de-nivel { --mascara: linear-gradient(to bottom, rgb(0 0 0 / 0.3), transparent 60%), linear-gradient(#000, #000); }
 }
-@media (max-width: 640px) {
-  .filtros { gap: 0.5rem; }
-  .busca { flex-basis: 100%; }
-  .atalhos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -1.1rem; padding: 0 1.1rem; }
-  .atalho { white-space: nowrap; }
+@media (max-width: 680px) {
+  .caderno-topo { flex-direction: column-reverse; align-items: stretch; gap: 1rem; padding-top: 1.25rem; }
+  .busca { flex-basis: auto; }
 }

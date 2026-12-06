@@ -1,6 +1,6 @@
 /**
- * Preferências guardadas no navegador: tema claro/escuro, modo projetor e
- * movimento reduzido. Usa a mesma chave das páginas do site, então o que o
+ * Preferências guardadas no navegador: tema claro/escuro e movimento
+ * reduzido. Usa a mesma chave das páginas do site, então o que o
  * professor liga lá já vem ligado aqui (e vice-versa). Sem nada salvo, segue
  * a configuração do sistema.
  */
@@ -8,7 +8,6 @@ const CHAVE = 'sites3d:preferencias';
 
 interface Prefs {
   tema: 'auto' | 'claro' | 'escuro';
-  projetor: boolean;
   movimentoReduzido: boolean | null;
 }
 
@@ -17,22 +16,20 @@ const sistemaReduzido = matchMedia('(prefers-reduced-motion: reduce)');
 
 function ler(): Prefs {
   try {
-    return { tema: 'auto', projetor: false, movimentoReduzido: null, ...JSON.parse(localStorage.getItem(CHAVE) ?? '{}') };
+    return { tema: 'auto', movimentoReduzido: null, ...JSON.parse(localStorage.getItem(CHAVE) ?? '{}') };
   } catch {
-    return { tema: 'auto', projetor: false, movimentoReduzido: null };
+    return { tema: 'auto', movimentoReduzido: null };
   }
 }
 
 let prefs = ler();
 
 export const temaEscuro = (): boolean => (prefs.tema === 'auto' ? sistemaEscuro.matches : prefs.tema === 'escuro');
-export const projetor = (): boolean => prefs.projetor;
 export const movimentoReduzido = (): boolean => prefs.movimentoReduzido ?? sistemaReduzido.matches;
 
 export function aplicar(): void {
   const html = document.documentElement;
   html.dataset.tema = temaEscuro() ? 'escuro' : 'claro';
-  html.classList.toggle('projetor', prefs.projetor);
   html.classList.toggle('sem-movimento', movimentoReduzido());
 }
 

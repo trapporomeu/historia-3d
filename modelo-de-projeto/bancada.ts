@@ -1,11 +1,11 @@
 /**
  * Interface do projeto em volta do palco 3D:
- * - botões da barra (recomeçar, tema, projetor, tela cheia);
+ * - botões da barra (recomeçar, tema, tela cheia);
  * - a bancada: o painel com os controles que a pessoa mexe;
  * - a ficha que aparece quando alguém toca numa peça.
  * Não há modos, nem quiz: o projeto é um lugar para mexer e ver o que acontece.
  */
-import { mudar, projetor, temaEscuro } from './preferencias';
+import { mudar, temaEscuro } from './preferencias';
 import type { InfoPeca, Palco } from './palco';
 
 const icones = import.meta.glob<string>('./icones/*.png', { eager: true, query: '?url', import: 'default' });
@@ -39,8 +39,6 @@ export function montarInterface(palco: Palco, opcoes: { aoRecomecar: () => void 
     palco.enquadrar();
   });
   const tema = botaoIcone(temaEscuro() ? 'sol' : 'lua', '', () => mudar({ tema: temaEscuro() ? 'claro' : 'escuro' }));
-  const proj = botaoIcone('projetor', 'Modo projetor (letras e controles maiores)', () => mudar({ projetor: !projetor() }));
-  proj.classList.add('alternavel');
   const cheia = botaoIcone('tela-cheia', 'Tela cheia', () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.();
@@ -50,11 +48,10 @@ export function montarInterface(palco: Palco, opcoes: { aoRecomecar: () => void 
     const r = temaEscuro() ? 'Usar tema claro' : 'Usar tema escuro';
     tema.title = r;
     tema.setAttribute('aria-label', r);
-    proj.setAttribute('aria-pressed', String(projetor()));
   };
-  new MutationObserver(atualizar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema', 'class'] });
+  new MutationObserver(atualizar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
   atualizar();
-  acoes.append(recomecar, tema, proj, cheia);
+  acoes.append(recomecar, tema, cheia);
 
   // Bancada recolhível no celular.
   const bancada = document.querySelector<HTMLElement>('.bancada')!;

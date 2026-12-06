@@ -150,13 +150,6 @@
   --quadricula-forte: rgb(142 162 255 / 0.12);
 }
 
-/* Modo projetor: mais contraste, em qualquer matéria. */
-:root.projetor[data-materia][data-tema] {
-  --tinta-2: var(--tinta);
-  --tinta-3: var(--tinta-2);
-  --linha: color-mix(in srgb, var(--tinta) 35%, var(--papel));
-}
-
 body {
   background: var(--padrao, none), var(--papel);
 }

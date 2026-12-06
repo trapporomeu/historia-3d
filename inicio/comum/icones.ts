@@ -16,7 +16,7 @@ for (const [caminho, url] of Object.entries(arquivos)) {
 }
 
 export type NomeIcone =
-  | 'voltar' | 'avancar' | 'buscar' | 'reiniciar' | 'explorar' | 'projetor' | 'sol' | 'lua'
+  | 'voltar' | 'avancar' | 'buscar' | 'reiniciar' | 'explorar' | 'sol' | 'lua'
   | 'ciencias' | 'geografia' | 'historia' | 'matematica';
 
 export function urlIcone(nome: NomeIcone): string {
@@ -28,9 +28,14 @@ export function icone(nome: NomeIcone, classe = ''): HTMLSpanElement {
   return criarIcone(urlIcone(nome), classe);
 }
 
+/** Endereço do ícone de uma submatéria (arquivos icones/sub-<slug>.png). */
+export function urlSubmateria(slug: string): string {
+  return urls[`sub-${slug}`] ?? urlIcone('explorar');
+}
+
 /** Ícone de uma submatéria (arquivos icones/sub-<slug>.png). */
 export function iconeSubmateria(slug: string, classe = ''): HTMLSpanElement {
-  return criarIcone(urls[`sub-${slug}`] ?? urlIcone('explorar'), classe);
+  return criarIcone(urlSubmateria(slug), classe);
 }
 
 function criarIcone(url: string, classe: string): HTMLSpanElement {

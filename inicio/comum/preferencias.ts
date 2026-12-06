@@ -1,6 +1,6 @@
 /**
  * Preferências do usuário, guardadas no navegador e compartilhadas por todos os sites.
- * Ex.: se o professor liga o Modo Projetor num site, os outros já abrem assim.
+ * Ex.: quem escolhe o tema escuro num site já abre os outros assim.
  */
 
 export type Tema = 'auto' | 'claro' | 'escuro';
@@ -8,7 +8,6 @@ export type NivelQualidade = 'auto' | 'baixa' | 'media' | 'alta';
 
 export interface Preferencias {
   tema: Tema;
-  projetor: boolean;
   qualidade: NivelQualidade;
   /** null = segue a configuração do sistema operacional. */
   movimentoReduzido: boolean | null;
@@ -18,7 +17,6 @@ export interface Preferencias {
 const CHAVE = 'sites3d:preferencias';
 const PADRAO: Preferencias = {
   tema: 'auto',
-  projetor: false,
   qualidade: 'auto',
   movimentoReduzido: null,
   rotulos: true,
@@ -73,7 +71,6 @@ export function movimentoReduzido(): boolean {
 export function aplicarNoDocumento(): void {
   const raiz = document.documentElement;
   raiz.dataset.tema = temaEfetivo();
-  raiz.classList.toggle('projetor', atuais.projetor);
   raiz.classList.toggle('sem-movimento', movimentoReduzido());
   raiz.classList.toggle('sem-rotulos', !atuais.rotulos);
 }
