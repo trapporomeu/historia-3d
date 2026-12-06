@@ -178,15 +178,21 @@ a.projeto:active { transform: scale(0.985); }
   color: var(--texto-2);
 }
 
-/* Capa: imagem da peça 3D do projeto (capa.webp ou capa.png na pasta dele). */
+/* Capa: a peça 3D do projeto (capa.png/.webp com fundo transparente), sem caixa
+   em volta, "flutuando" no botão com uma sombra leve; sobe um pouco no hover. */
 .projeto-capa {
   flex: none;
-  width: 3.75rem;
-  height: 3.75rem;
-  border-radius: 10px;
-  object-fit: cover;
-  background: var(--fundo);
+  width: 4.75rem;
+  height: 4.75rem;
+  margin-block: -0.4rem;
+  margin-left: -0.25rem;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px oklch(0.3 0.04 var(--matiz) / 0.22));
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+.projeto:hover .projeto-capa { transform: translateY(-2px) scale(1.06) rotate(-3deg); }
+:root[data-tema='escuro'] .projeto-capa { filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.5)); }
+.sem-movimento .projeto:hover .projeto-capa { transform: none; }
 
 /* Em breve: apagado e sem clique. */
 .projeto.breve {
