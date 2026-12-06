@@ -16,7 +16,7 @@
  */
 import { criarAldeias } from './aldeia';
 import { criarPalco } from './palco';
-import { ONDE_TEXTO, PARTES, parte } from './partes';
+import { ONDE_TEXTO, PARTES, TIPO_TEXTO, parte } from './partes';
 import { icone } from './controles';
 import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
 
@@ -47,7 +47,16 @@ const existe = (id: string): boolean => parte(id).onde === 'ambas' || parte(id).
 // ---------- Lista de partes ----------
 const lista = document.querySelector<HTMLUListElement>('.partes-lista')!;
 const linhas = new Map<string, { li: HTMLLIElement; botao: HTMLButtonElement; olho: HTMLButtonElement; selo: HTMLSpanElement }>();
+let tipoAnterior = '';
 for (const p of PARTES) {
+  // Título de cada bloco da lista: Lugares, Pessoas, Animais.
+  if (p.tipo !== tipoAnterior) {
+    tipoAnterior = p.tipo;
+    const titulo = document.createElement('li');
+    titulo.className = 'partes-grupo';
+    titulo.textContent = TIPO_TEXTO[p.tipo];
+    lista.append(titulo);
+  }
   const li = document.createElement('li');
   li.className = 'parte';
   const botao = document.createElement('button');

@@ -396,6 +396,15 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
 }
 .parte-nome { flex: 1; min-width: 0; }
+.partes-grupo {
+  padding: 0.9rem 0.6rem 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+}
+.partes-grupo:first-child { padding-top: 0.2rem; }
 .parte-selo { flex: none; font-size: 0.75rem; font-weight: 600; color: var(--texto-3); }
 .parte-olho {
   flex: none;
