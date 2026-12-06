@@ -1,8 +1,7 @@
 /*
  * CRÉDITOS deste projeto
  * - 3D: Three.js (MIT), camera-controls (MIT).
- * - Fontes: Figtree no texto e a fonte de títulos da matéria, todas sob a
- *   SIL Open Font License.
+ * - Fonte: Figtree (SIL Open Font License).
  * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
  * - Modelos, texturas e dados de terceiros: liste aqui (autor, fonte, licença).
  */
@@ -30,7 +29,7 @@ const palco = criarPalco(document.getElementById('palco')!);
 // ---------- Cena (exemplo) ----------
 const mesa = new THREE.Mesh(
   new THREE.CylinderGeometry(3.2, 3.2, 0.16, 96),
-  new THREE.MeshStandardMaterial({ color: '#d9d2c3', roughness: 0.9 }),
+  new THREE.MeshStandardMaterial({ color: '#d6d8d7', roughness: 0.9 }),
 );
 mesa.position.y = -0.08;
 mesa.receiveShadow = true;
@@ -76,7 +75,7 @@ palco.aoQuadro((dt) => {
   if (girando && !movimentoReduzido()) formas.rotation.y += dt * velocidade * Math.PI * 2;
 });
 
-palco.aoMudarTema((tema) => mesa.material.color.set(tema === 'escuro' ? '#3a3631' : '#d9d2c3'));
+palco.aoMudarTema((tema) => mesa.material.color.set(tema === 'escuro' ? '#2c2f2e' : '#d6d8d7'));
 
 montarInterface(palco, {
   aoRecomecar: () => {

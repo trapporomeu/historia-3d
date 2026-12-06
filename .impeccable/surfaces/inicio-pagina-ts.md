@@ -5,22 +5,14 @@ primary_target: "inicio/pagina.ts"
 related_targets: []
 ---
 
-# Páginas de navegação (inicial e submatéria)
+Scope: página inicial de cada matéria (índice). Mode: operate. Substitui o contrato anterior (abas + vitrine 3D), descartado pelo usuário como "cara de IA".
 
-Modo: Operate. Achar e abrir um projeto em poucos segundos, no computador e no celular, por submatéria, por busca ou vindo de link direto.
+Audience/job: professor ou aluno acha o projeto da aula e abre. Projetos são sites independentes em /<sub>/<proj>/; /<sub>/ redireciona para /#<sub>.
 
 ## Direction contract
-
-seed: 044e3131 (surface, dealt lead: abas por submatéria)
-
-THESIS: A matéria é um caderno com divisórias. Uma submatéria aberta por vez, projetos grandes e legíveis; recusa a página longa com todas as seções empilhadas e a grade de cartões iguais repetida cinco vezes.
-
-OWN-WORLD: Paleta e fonte de títulos de cada matéria (temas.css), texto em Figtree. Componentes Astryx (TabList, TextInput, ClickableCard, Card, Badge, IconButton, Tooltip, EmptyState, Breadcrumbs) com os tokens do Astryx apontando para as cores da matéria; nenhum tema de cor do Astryx.
-
-STORY: Primeiro viewport diz qual matéria é e mostra a vitrine 3D; logo abaixo, as divisórias. O visitante toca numa submatéria e vê só os projetos dela; prontos se destacam, os outros dizem "Em breve". A busca atravessa todas as divisórias.
-
-FIRST VIEWPORT: Título com a chamada da matéria à esquerda, vitrine 3D à direita, e a faixa de abas já visível na base da tela em 1280×800.
-
-SIGNATURE: Trocar de aba troca a grade com uma transição curta e atualiza o endereço (#submatéria), para o link poder ser mandado.
-
-RISK: Abas escondem conteúdo; a busca precisa mostrar resultados de todas as submatérias, agrupados.
+THESIS: uma prateleira de apps neutra, onde a única cor é a peça 3D de cada projeto. Recusa o hero com vitrine, abas e cartões de ícone+título+texto.
+OWN-WORLD: cinzas OKLCH levemente puxados para o matiz da matéria (verde, terra, vermelho, azul); botões preenchidos de cinza, raio 14px; controles pequenos em pílula; Figtree só; ícones Puffy Filled só nas seções. Disponível = cinza com matiz; em breve = cinza puro apagado, sem clique.
+STORY: abre, vê o nome do site, as submatérias e todos os projetos; toca no botão do projeto. Busca filtra no lugar.
+FIRST VIEWPORT: barra com ícone + "Ciências 3D", busca e tema; faixa fixa de submatérias; logo abaixo a primeira seção com sua grade de botões.
+FORM: prateleira de loja de apps (lista compacta), item 4 da lista; seed b8f3fcf0. Signature: a capa do projeto (render do 3D) é a única área colorida; hover troca o fundo do botão.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

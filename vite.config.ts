@@ -62,7 +62,7 @@ function projetosIndependentes(): Plugin {
 export default defineConfig({
   base: './',
   define: { __PROJETOS_PRONTOS__: JSON.stringify(projetosProntos) },
-  // Páginas de navegação em React (componentes do Astryx).
+  // Página inicial em React.
   oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
   build: {
     target: 'es2022',
@@ -85,8 +85,8 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#f6f1e7',
-        theme_color: '#b0412c',
+        background_color: '#f8f9f8',
+        theme_color: '#f8f9f8',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

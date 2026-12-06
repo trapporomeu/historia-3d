@@ -1,116 +1,47 @@
-/* ==========================================================================
-   Base visual das páginas do site (inicial e submatérias).
-   Os projetos NÃO usam este arquivo: cada projeto tem o próprio estilo.
-   Tokens neutros aqui; a identidade de cada matéria fica em temas.css.
-   ========================================================================== */
-
+/* Base das páginas: reset, texto e as partes do navegador (seleção, foco, barra de rolagem). */
 @import './temas.css';
 
-/* Componentes do Astryx com as cores e fontes da matéria (sem os temas de cor do Astryx). */
-:root[data-materia] {
-  --font-family-body: var(--fonte-texto);
-  --font-family-heading: var(--fonte-titulo);
-  --color-accent: var(--acento);
-  --color-on-accent: var(--sobre-acento);
-  --color-accent-muted: color-mix(in srgb, var(--acento) 14%, var(--superficie));
-  --color-text-accent: var(--acento);
-  --color-icon-accent: var(--acento);
-  --color-text-primary: var(--tinta);
-  --color-text-secondary: var(--tinta-2);
-  --color-icon-primary: var(--tinta);
-  --color-icon-secondary: var(--tinta-2);
-  --color-background-body: var(--papel);
-  --color-background-surface: var(--superficie);
-  --color-background-card: var(--superficie);
-  --color-background-popover: var(--superficie);
-  --color-background-muted: var(--papel-2);
-  --color-background-gray: var(--papel-2);
-  --color-text-gray: var(--tinta-2);
-  --color-border: var(--linha);
-  --color-border-control: color-mix(in srgb, var(--tinta) 26%, var(--superficie));
-  --color-border-emphasized: color-mix(in srgb, var(--tinta) 40%, var(--superficie));
-  --color-overlay-hover: color-mix(in srgb, var(--tinta) 7%, transparent);
-  --color-overlay-pressed: color-mix(in srgb, var(--tinta) 13%, transparent);
-  --color-tint-hover: color-mix(in srgb, var(--acento) 9%, transparent);
-  --focus-outline-color: var(--destaque);
-  --radius-container: var(--raio);
-  --radius-element: 999px;
-  --shadow-low: var(--sombra);
-  --shadow-med: var(--sombra);
-}
-
-:root {
-  --sombra: 0 1px 0 rgb(34 29 23 / 0.05), 0 12px 32px -16px rgb(34 29 23 / 0.32);
-  --destaque: #f2b632;
-  --raio: 14px;
-  --escala: 1;
-  --duracao: 0.22s;
-  color-scheme: light;
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
   accent-color: var(--acento);
   caret-color: var(--acento);
-  scrollbar-color: color-mix(in srgb, var(--tinta) 28%, transparent) transparent;
+  scrollbar-color: var(--linha) transparent;
+  background: var(--fundo);
 }
-
-[data-tema='escuro'] {
-  --sombra: 0 1px 0 rgb(0 0 0 / 0.3), 0 14px 34px -16px rgb(0 0 0 / 0.75);
-  color-scheme: dark;
-}
-
-
-.sem-movimento { --duracao: 0s; }
-.sem-movimento *,
-.sem-movimento *::before,
-.sem-movimento *::after {
-  animation-duration: 0s !important;
-  transition-duration: 0s !important;
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-
-html {
-  font-size: calc(16px * var(--escala));
-  -webkit-text-size-adjust: 100%;
-}
-
 body {
   margin: 0;
-  font-family: var(--fonte-texto);
-  font-size: 1.0625rem;
-  font-weight: 400;
-  line-height: 1.55;
-  color: var(--tinta);
+  min-height: 100dvh;
+  font-family: var(--fonte);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fundo);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
 }
-
-h1, h2, h3 {
-  font-family: var(--fonte-titulo);
-  font-weight: var(--peso-titulo, 600);
-  line-height: 1.1;
-  margin: 0;
-  font-optical-sizing: auto;
-}
-
-p { margin: 0; }
-a { color: inherit; text-underline-offset: 0.18em; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: inherit; text-underline-offset: 0.2em; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-
-:focus-visible {
-  outline: 3px solid var(--destaque);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
 [hidden] { display: none !important; }
 
-::selection { background: color-mix(in srgb, var(--acento) 25%, transparent); }
+::selection { background: color-mix(in oklch, var(--acento) 28%, transparent); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
+.sem-movimento *, .sem-movimento *::before, .sem-movimento *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Ícone Puffy Filled usado como máscara: pega a cor do texto. */
 .icone {
   display: inline-block;
   flex: none;
-  width: 1.35em;
-  height: 1.35em;
+  width: 1.25em;
+  height: 1.25em;
   background-color: currentColor;
   -webkit-mask: var(--icone) center / contain no-repeat;
   mask: var(--icone) center / contain no-repeat;

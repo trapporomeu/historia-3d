@@ -37,6 +37,7 @@ const valores = {
   MATERIA: materia.id,
   SITE: `${materia.nome} 3D`,
   SUBMATERIA: sub.nome,
+  SUB_SLUG: sub.slug,
   TITULO: projeto.titulo,
   DESCRICAO: projeto.descricao,
 };
