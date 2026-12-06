@@ -34,7 +34,7 @@ palco.scene.add(aldeias.comum, aldeias.xingu, aldeias.yanomami);
 for (const p of aldeias.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
 // Não deixa a câmera ir para baixo da maquete.
 palco.controles.maxPolarAngle = Math.PI * 0.46;
-palco.controles.minDistance = 5;
+palco.controles.minDistance = 1.5;
 palco.controles.maxDistance = 70;
 
 // ---------- Estado ----------

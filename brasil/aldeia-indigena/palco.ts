@@ -16,9 +16,6 @@ interface MaterialGuardado {
   mat: THREE.MeshStandardMaterial;
   emissivo: THREE.Color;
   intensidade: number;
-  opacidade: number;
-  transparente: boolean;
-  depthWrite: boolean;
 }
 
 interface Peca {
@@ -43,7 +40,7 @@ export interface Palco {
   aoSelecionar(f: (id: string | null) => void): void;
   selecionar(id: string | null): void;
   selecionada(): string | null;
-  /** Deixa só as peças dessa chave bem visíveis (as outras ficam quase transparentes). */
+  /** Deixa só as peças dessa chave na tela: todo o resto some até chamar isolar(null). */
   isolar(id: string | null): void;
   mostrarParte(id: string, sim: boolean): void;
   /** Com false, os botões das peças mostram só o ponto, sem o nome. */
@@ -129,29 +126,54 @@ export function criarPalco(host: HTMLElement): Palco {
     return null;
   };
 
+  // "Ver só esta parte": tudo o que não é a parte escolhida some de verdade
+  // (outras peças, chão, enfeites) até a pessoa pedir "Mostrar tudo".
+  // Usa as camadas (layers) do Three.js, e não o "visible", para não mexer no
+  // que o projeto esconde ou mostra por conta própria (corte, troca de modo etc.).
+  const sumidosNoIsolar = new Map<THREE.Object3D, number>();
+  const aplicarIsolar = (): void => {
+    for (const [o, mascara] of sumidosNoIsolar) o.layers.mask = mascara;
+    sumidosNoIsolar.clear();
+    if (isolada === null) return;
+    const manter = new Set<THREE.Object3D>();
+    for (const p of pecas) {
+      if (p.id !== isolada) continue;
+      p.objeto.traverse((o) => manter.add(o));
+      for (let a = p.objeto.parent; a; a = a.parent) manter.add(a);
+    }
+    scene.traverse((o) => {
+      const desenhavel = (o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine;
+      if (!desenhavel || manter.has(o)) return;
+      sumidosNoIsolar.set(o, o.layers.mask);
+      o.layers.mask = 0; // fora de todas as camadas: não aparece nem é tocado
+    });
+  };
+
   const aplicarAparencia = (): void => {
     for (const p of pecas) {
       const acesa = p.id === atual;
-      const apagada = isolada !== null && p.id !== isolada;
       p.rotulo.setAttribute('aria-pressed', String(acesa));
-      p.rotulo.classList.toggle('apagado', apagada);
+      p.rotulo.classList.toggle('apagado', isolada !== null && p.id !== isolada);
       for (const m of p.materiais) {
-        m.mat.transparent = apagada || m.transparente;
-        m.mat.opacity = apagada ? Math.min(m.opacidade, 0.08) : m.opacidade;
-        m.mat.depthWrite = apagada ? false : m.depthWrite;
         if (!acesa) {
           m.mat.emissive.copy(m.emissivo);
           m.mat.emissiveIntensity = m.intensidade;
         }
-        m.mat.needsUpdate = true;
       }
     }
+    aplicarIsolar();
   };
+
+  /** "Mostrar tudo": a câmera volta para onde estava antes de "Ver só esta parte". */
+  const voltarCamera = (): void => void controles.reset(!movimentoReduzido());
 
   const selecionar = (id: string | null): void => {
     if (id === atual) return;
     atual = id;
-    if (isolada && isolada !== id) isolada = null;
+    if (isolada && isolada !== id) {
+      isolada = null;
+      voltarCamera();
+    }
     aplicarAparencia();
     ouvintesSelecao.forEach((f) => f(id));
   };
@@ -171,9 +193,6 @@ export function criarPalco(host: HTMLElement): Palco {
           mat,
           emissivo: mat.emissive.clone(),
           intensidade: mat.emissiveIntensity,
-          opacidade: mat.opacity,
-          transparente: mat.transparent,
-          depthWrite: mat.depthWrite,
         });
       }
     });
@@ -283,8 +302,20 @@ export function criarPalco(host: HTMLElement): Palco {
     selecionar,
     selecionada: () => atual,
     isolar: (id) => {
+      const antes = isolada;
       isolada = id;
       aplicarAparencia();
+      if (id) {
+        // Guarda onde a câmera estava e chega perto da parte escolhida.
+        if (!antes) controles.saveState();
+        const caixa = new THREE.Box3();
+        for (const p of pecas) if (p.id === id && visivel(p.objeto)) caixa.expandByObject(p.objeto, true);
+        if (!caixa.isEmpty()) {
+          const esfera = caixa.getBoundingSphere(new THREE.Sphere());
+          esfera.radius *= 1.35;
+          void controles.fitToSphere(esfera, !movimentoReduzido());
+        }
+      } else if (antes) voltarCamera();
     },
     mostrarParte: (id, sim) => {
       for (const p of pecas) if (p.id === id) p.objeto.visible = sim;
