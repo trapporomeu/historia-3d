@@ -3,7 +3,7 @@
  * Cada projeto é um site independente na própria pasta (/<submatéria>/<projeto>/);
  * esta página só aponta para eles. Os que ainda não existem aparecem apagados.
  */
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { MATERIA } from './catalogo';
 import { urlIcone } from './comum/icones';
 import { aoMudarPreferencias, mudarPreferencias, temaEfetivo } from './comum/preferencias';
@@ -80,11 +80,38 @@ function Secao({ sub, projetos }: { sub: Submateria; projetos: Projeto[] }) {
   );
 }
 
+/**
+ * Mede quanto do alto da tela fica coberto pela parte fixa (no computador só a
+ * faixa; no celular o cabeçalho inteiro) e guarda em --topo-fixo, para as
+ * seções não ficarem escondidas atrás dela ao pular para uma submatéria.
+ */
+function useTopoFixo(): React.RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const cabecalho = ref.current;
+    if (!cabecalho) return;
+    const medir = (): void => {
+      const fixo = getComputedStyle(cabecalho).position === 'sticky' ? cabecalho : cabecalho.querySelector<HTMLElement>('.faixa');
+      document.documentElement.style.setProperty('--topo-fixo', `${fixo?.offsetHeight ?? 0}px`);
+    };
+    const obs = new ResizeObserver(medir);
+    obs.observe(cabecalho);
+    addEventListener('resize', medir);
+    medir();
+    return () => {
+      obs.disconnect();
+      removeEventListener('resize', medir);
+    };
+  }, []);
+  return ref;
+}
+
 /** Marca na faixa a submatéria que está na tela. */
 function useSecaoAtual(ativo: boolean): string | null {
   const [atual, setAtual] = useState<string | null>(null);
   useEffect(() => {
     if (!ativo) return;
+    const topo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topo-fixo')) || 72;
     const visiveis = new Map<string, boolean>();
     const obs = new IntersectionObserver(
       (entradas) => {
@@ -92,7 +119,7 @@ function useSecaoAtual(ativo: boolean): string | null {
         const primeira = MATERIA.submaterias.find((s) => visiveis.get(s.slug));
         if (primeira) setAtual(primeira.slug);
       },
-      { rootMargin: '-72px 0px -55% 0px' },
+      { rootMargin: `-${topo + 8}px 0px -55% 0px` },
     );
     document.querySelectorAll('.secao').forEach((s) => obs.observe(s));
     return () => obs.disconnect();
@@ -117,6 +144,7 @@ export function Indice() {
         .filter((g) => g.projetos.length),
     [termo, buscando],
   );
+  const cabecalho = useTopoFixo();
   const atual = useSecaoAtual(!buscando);
 
   // No celular a faixa rola de lado: mantém à vista a submatéria marcada.
@@ -138,6 +166,7 @@ export function Indice() {
 
   return (
     <div className="pagina">
+      <div className="cabecalho" ref={cabecalho}>
       <header className="topo limite">
         <a className="marca" href="./" aria-label={`${MATERIA.nome} 3D, início`}>
           <Icone nome={MATERIA.id} />
@@ -177,6 +206,7 @@ export function Indice() {
           </ul>
         </nav>
       )}
+      </div>
 
       <main className="secoes limite">
         {grupos.length ? (
