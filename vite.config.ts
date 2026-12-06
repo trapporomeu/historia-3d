@@ -33,6 +33,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
+    // Ícones e imagens viram arquivos próprios (só baixa o que a página usa).
+    assetsInlineLimit: 0,
     rollupOptions: { input: entradas },
   },
   plugins: [

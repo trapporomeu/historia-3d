@@ -1,21 +1,37 @@
+/*
+ * CRÉDITOS desta página: ícones Puffy Filled por Icons8 (https://icons8.com);
+ * 3D com Three.js (MIT); fontes Lexend e Fraunces (SIL Open Font License).
+ */
+
 /**
  * Páginas de navegação do site da matéria:
- * - página inicial (/): todas as submatérias e projetos, com busca e filtros;
+ * - página inicial (/): vitrine 3D interativa, todas as submatérias e projetos, busca e filtros;
  * - página de submatéria (/<submateria>/): os projetos daquela submatéria.
  * Projetos ainda não criados aparecem como "Em breve".
+ * O visual muda por matéria (nucleo/estilos/temas.css e inicio/inicio.css).
  */
 import '@fontsource-variable/lexend';
 import '@fontsource-variable/fraunces';
 import '../nucleo/estilos/base.css';
 import './inicio.css';
 import { h, normalizar, preencher } from '../nucleo/dom';
-import { icone } from '../nucleo/icones';
+import { icone, iconeSubmateria } from '../nucleo/icones';
 import { aoMudarPreferencias, aplicarNoDocumento, mudarPreferencias, preferencias, temaEfetivo } from '../nucleo/preferencias';
+import type { Materia } from '../nucleo/tipos';
 import { MATERIA } from './catalogo';
 import type { Projeto, Submateria } from './tipos-catalogo';
 
 aplicarNoDocumento();
 document.documentElement.dataset.materia = MATERIA.id;
+
+/** Vocabulário de cada matéria: como chamar o site e numerar os projetos. */
+const ESTILO: Record<Materia, { apelido: string; prefixo: string; dica: string }> = {
+  ciencias: { apelido: 'Laboratório 3D', prefixo: 'Experimento', dica: 'Arraste para girar a célula' },
+  geografia: { apelido: 'Atlas 3D', prefixo: 'Prancha', dica: 'Arraste para girar o terreno' },
+  historia: { apelido: 'Museu 3D', prefixo: 'Acervo nº', dica: 'Clique na ampulheta para virá-la · arraste para girar' },
+  matematica: { apelido: 'Caderno 3D', prefixo: 'Fig.', dica: 'Arraste para girar o sólido' },
+};
+const estilo = ESTILO[MATERIA.id];
 
 const nomeSite = `${MATERIA.nome} 3D`;
 const prontos = new Set(__PROJETOS_PRONTOS__);
@@ -25,13 +41,14 @@ const subAtual = MATERIA.submaterias.find((s) => s.slug === slugSub);
 const raiz = subAtual ? '../' : './';
 const estaPronto = (sub: Submateria, p: Projeto): boolean => prontos.has(`${sub.slug}/${p.slug}`);
 const total = MATERIA.submaterias.reduce((n, s) => n + s.projetos.length, 0);
+const totalProntos = MATERIA.submaterias.reduce((n, s) => n + s.projetos.filter((p) => estaPronto(s, p)).length, 0);
 
 let filtroSub = 'todas';
 let soDisponiveis = false;
 let busca = '';
 
 // ---------- Topo ----------
-const LOGO = `<svg viewBox="0 0 512 512" aria-hidden="true"><g stroke-linejoin="round" stroke-width="26" stroke="currentColor"><path d="M256 72 424 166 256 260 88 166Z" fill="var(--destaque)"/><path d="M88 166 256 260 256 448 88 354Z" fill="var(--acento)"/><path d="M424 166 256 260 256 448 424 354Z" fill="color-mix(in srgb, var(--acento) 55%, var(--tinta))"/></g></svg>`;
+const LOGO = `<svg viewBox="0 0 512 512" aria-hidden="true"><g stroke-linejoin="round" stroke-width="26" stroke="currentColor"><path d="M256 72 424 166 256 260 88 166Z" fill="var(--destaque)"/><path d="M88 166 256 260 256 448 88 354Z" fill="var(--acento)"/><path d="M424 166 256 260 256 448 424 354Z" fill="var(--superficie)"/></g></svg>`;
 
 const botaoTema = h('button', { class: 'botao-icone', type: 'button', onclick: () => mudarPreferencias({ tema: temaEfetivo() === 'escuro' ? 'claro' : 'escuro' }) });
 const botaoProjetor = h(
@@ -51,7 +68,7 @@ atualizarTopo();
 
 const logo = h('span', { class: 'marca-logo' });
 logo.innerHTML = LOGO;
-const marca = h('a', { class: 'marca', href: raiz }, logo, h('span', {}, nomeSite));
+const marca = h('a', { class: 'marca', href: raiz }, logo, h('span', { class: 'marca-nome' }, h('strong', {}, nomeSite), h('small', {}, estilo.apelido)));
 const topo = h('header', { class: 'portal-topo' }, marca, h('div', { class: 'portal-topo-acoes' }, botaoProjetor, botaoTema));
 
 // ---------- Abertura ----------
@@ -59,36 +76,48 @@ function numeros(itens: [string, number][]): HTMLElement {
   return h('dl', { class: 'abertura-numeros' }, ...itens.map(([rotulo, valor]) => h('div', {}, h('dt', {}, rotulo), h('dd', {}, String(valor)))));
 }
 
+const vitrineEl = h('figure', { class: `vitrine vitrine-${MATERIA.id}` });
+
 const abertura = subAtual
   ? h(
       'section',
       { class: 'abertura compacta' },
-      h('nav', { class: 'trilha', 'aria-label': 'Você está em' }, h('a', { href: raiz }, nomeSite), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, subAtual.nome)),
-      h('h1', {}, subAtual.nome),
-      h('p', { class: 'abertura-texto' }, subAtual.descricao),
-      numeros([
-        ['projetos', subAtual.projetos.length],
-        ['já disponíveis', subAtual.projetos.filter((p) => estaPronto(subAtual, p)).length],
-      ]),
+      h(
+        'div',
+        { class: 'abertura-texto-bloco' },
+        h('nav', { class: 'trilha', 'aria-label': 'Você está em' }, h('a', { href: raiz }, nomeSite), h('span', { 'aria-hidden': 'true' }, '/'), h('span', { 'aria-current': 'page' }, subAtual.nome)),
+        h('div', { class: 'abertura-titulo-sub' }, h('span', { class: 'selo-sub grande' }, iconeSubmateria(subAtual.slug)), h('h1', {}, subAtual.nome)),
+        h('p', { class: 'abertura-texto' }, subAtual.descricao),
+        numeros([
+          ['projetos', subAtual.projetos.length],
+          ['já disponíveis', subAtual.projetos.filter((p) => estaPronto(subAtual, p)).length],
+        ]),
+      ),
     )
   : h(
       'section',
       { class: 'abertura' },
-      h('p', { class: 'abertura-sobre' }, h('span', { class: 'abertura-icone' }, icone(MATERIA.id)), 'Do 1º ano do fundamental ao 3º do médio'),
-      h('h1', {}, MATERIA.chamada[0], h('em', {}, MATERIA.chamada[1]), MATERIA.chamada[2]),
       h(
-        'p',
-        { class: 'abertura-texto' },
-        `${MATERIA.frase} São ${total} projetos 3D interativos. Cada um tem três modos: explorar livremente, seguir uma aula guiada e responder a um quiz. Funcionam no computador da sala, no projetor, no tablet e no celular.`,
+        'div',
+        { class: 'abertura-texto-bloco' },
+        h('p', { class: 'abertura-sobre' }, h('span', { class: 'abertura-icone' }, icone(MATERIA.id)), `${estilo.apelido} · do 1º ano do fundamental ao 3º do médio`),
+        h('h1', {}, MATERIA.chamada[0], h('em', {}, MATERIA.chamada[1]), MATERIA.chamada[2]),
+        h('p', { class: 'abertura-texto' }, MATERIA.frase),
+        h(
+          'p',
+          { class: 'abertura-texto menor' },
+          'Cada projeto tem três modos: explorar livremente, seguir uma aula guiada e responder a um quiz. Funciona no computador da sala, no projetor, no tablet e no celular.',
+        ),
+        numeros([
+          ['projetos', total],
+          ['já disponíveis', totalProntos],
+          ['submatérias', MATERIA.submaterias.length],
+        ]),
       ),
-      numeros([
-        ['projetos', total],
-        ['já disponíveis', MATERIA.submaterias.reduce((n, s) => n + s.projetos.filter((p) => estaPronto(s, p)).length, 0)],
-        ['submatérias', MATERIA.submaterias.length],
-      ]),
+      vitrineEl,
     );
 
-// ---------- Filtros (só na página inicial) ----------
+// ---------- Filtros ----------
 const campoBusca = h('input', { type: 'search', class: 'busca-campo', placeholder: 'Buscar projeto…', 'aria-label': 'Buscar projeto' });
 campoBusca.addEventListener('input', () => {
   busca = normalizar(campoBusca.value.trim());
@@ -101,7 +130,12 @@ function desenharChips(): void {
   preencher(
     chips,
     ...opcoes.map(([slug, nome]) =>
-      h('button', { class: 'chip', type: 'button', 'aria-pressed': String(filtroSub === slug), onclick: () => { filtroSub = slug; desenharChips(); desenhar(); } }, nome),
+      h(
+        'button',
+        { class: 'chip', type: 'button', 'aria-pressed': String(filtroSub === slug), onclick: () => { filtroSub = slug; desenharChips(); desenhar(); } },
+        slug !== 'todas' && iconeSubmateria(slug),
+        nome,
+      ),
     ),
   );
 }
@@ -128,10 +162,10 @@ const contagem = h('p', { class: 'contagem', role: 'status', 'aria-live': 'polit
 function cartao(sub: Submateria, p: Projeto): HTMLElement {
   const pronto = estaPronto(sub, p);
   const filhos = [
-    h('span', { class: 'cartao-numero' }, String(p.numero).padStart(3, '0')),
+    h('span', { class: 'cartao-numero' }, `${estilo.prefixo} ${String(p.numero).padStart(3, '0')}`),
     h('h3', { class: 'cartao-titulo' }, p.titulo),
     h('p', { class: 'cartao-texto' }, p.descricao),
-    h('span', { class: 'cartao-status' }, pronto ? 'Abrir' : 'Em breve', pronto && icone('avancar')),
+    h('span', { class: 'cartao-status' }, pronto ? 'Abrir projeto' : 'Em breve', pronto && icone('avancar')),
   ];
   const href = subAtual ? `./${p.slug}/` : `./${sub.slug}/${p.slug}/`;
   return pronto ? h('a', { class: 'cartao pronto', href }, ...filhos) : h('div', { class: 'cartao', 'aria-disabled': 'true' }, ...filhos);
@@ -153,8 +187,13 @@ function desenhar(): void {
       h(
         'section',
         { class: 'sub', id: sub.slug },
-        h('header', { class: 'sub-topo' }, h('h2', {}, h('a', { href: `./${sub.slug}/` }, sub.nome)), h('span', { class: 'sub-total' }, `${projetos.length}`)),
-        h('p', { class: 'sub-descricao' }, sub.descricao),
+        h(
+          'header',
+          { class: 'sub-topo' },
+          h('span', { class: 'selo-sub' }, iconeSubmateria(sub.slug)),
+          h('div', { class: 'sub-cabeca' }, h('h2', {}, h('a', { href: `./${sub.slug}/` }, sub.nome)), h('p', { class: 'sub-descricao' }, sub.descricao)),
+          h('a', { class: 'sub-link', href: `./${sub.slug}/` }, `${projetos.length} ${projetos.length === 1 ? 'projeto' : 'projetos'}`, icone('avancar')),
+        ),
         grade,
       ),
     ];
@@ -181,7 +220,7 @@ const outras = subAtual
         {},
         ...MATERIA.submaterias
           .filter((s) => s !== subAtual)
-          .map((s) => h('li', {}, h('a', { href: `../${s.slug}/` }, h('strong', {}, s.nome), h('span', {}, `${s.projetos.length} projetos`)))),
+          .map((s) => h('li', {}, h('a', { href: `../${s.slug}/` }, h('span', { class: 'selo-sub' }, iconeSubmateria(s.slug)), h('span', {}, h('strong', {}, s.nome), h('small', {}, `${s.projetos.length} projetos`))))),
       ),
     )
   : null;
@@ -189,10 +228,18 @@ const outras = subAtual
 const rodape = h(
   'footer',
   { class: 'portal-rodape' },
-  h('p', {}, 'Depois de abertos uma vez com internet, os projetos continuam funcionando sem conexão.'),
-  h('p', { class: 'nota' }, 'Ícones Puffy Filled por ', h('a', { href: 'https://icons8.com', target: '_blank', rel: 'noopener' }, 'Icons8'), '. 3D com Three.js.'),
+  h('p', {}, h('strong', {}, nomeSite), ' · projetos 3D interativos para a sala de aula.'),
+  h('p', { class: 'nota' }, 'Depois de abertos uma vez com internet, os projetos continuam funcionando sem conexão.'),
 );
 
-document.title = subAtual ? `${subAtual.nome} · ${nomeSite}` : `${nomeSite} · projetos 3D interativos`;
+document.title = subAtual ? `${subAtual.nome} · ${nomeSite}` : `${nomeSite} · ${estilo.apelido}`;
 document.body.append(h('div', { class: 'portal' }, topo, h('main', {}, abertura, filtros, contagem, lista, outras), rodape));
 desenhar();
+
+// ---------- Fundo com curvas de nível (Geografia) ----------
+if (MATERIA.id === 'geografia') {
+  void import('./vitrines/curvas').then(({ fundoCurvasDeNivel }) => fundoCurvasDeNivel(abertura));
+}
+
+// ---------- Vitrine 3D (só na página inicial; carregada depois do resto) ----------
+if (!subAtual) void import('./montar-vitrine').then(({ montarVitrine }) => montarVitrine(vitrineEl, MATERIA.id, estilo.dica));

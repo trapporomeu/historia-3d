@@ -18,8 +18,10 @@ html, body { height: 100%; overflow: hidden; }
   gap: 1rem;
   padding: 0.6rem 1rem;
   border-bottom: 1px solid var(--linha);
-  background: var(--papel);
+  background: color-mix(in srgb, var(--papel) 70%, transparent);
 }
+[data-materia='historia'] .topo { border-bottom: 3px double var(--linha); }
+[data-materia='matematica'] .topo { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--acento-2) 45%, transparent); border-bottom-color: transparent; }
 
 .topo-voltar {
   display: inline-flex;
@@ -315,19 +317,6 @@ html, body { height: 100%; overflow: hidden; }
 .interruptor input:checked + .interruptor-trilho::after { transform: translateX(1rem); }
 .interruptor input:focus-visible + .interruptor-trilho { outline: 3px solid var(--destaque); outline-offset: 2px; }
 
-.link-creditos {
-  margin-top: auto;
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0;
-  border: 0;
-  background: none;
-  font-size: 0.82rem;
-  color: var(--tinta-3);
-}
-.link-creditos:hover { color: var(--tinta); text-decoration: underline; }
 
 /* ---------- Aula guiada ---------- */
 

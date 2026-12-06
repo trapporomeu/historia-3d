@@ -41,13 +41,6 @@ export type Pergunta =
   | { tipo: 'escolha'; enunciado: string; alternativas: string[]; correta: number; explicacao?: string }
   | { tipo: 'ordenar'; enunciado: string; itens: string[]; explicacao?: string };
 
-export interface Credito {
-  obra: string;
-  autor: string;
-  licenca: string;
-  url?: string;
-}
-
 export interface Conteudo {
   numero: number;
   titulo: string;
@@ -60,5 +53,4 @@ export interface Conteudo {
   camadas?: Camada[];
   aula?: PassoAula[];
   quiz?: Pergunta[];
-  creditos?: Credito[];
 }

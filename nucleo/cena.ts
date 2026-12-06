@@ -35,7 +35,6 @@ const PERFIS: Record<Qualidade, { dpr: () => number; msaa: number; sombras: bool
   alta: { dpr: () => Math.min(devicePixelRatio, 2), msaa: 4, sombras: true },
 };
 
-const FUNDO = { claro: 0xefe8da, escuro: 0x16181d };
 
 export interface OpcoesCena {
   /** Posição inicial da câmera. */
@@ -227,7 +226,9 @@ export class Cena {
 
   private aplicarTema(): void {
     const tema = temaEfetivo();
-    this.scene.background = new THREE.Color(FUNDO[tema]);
+    // A cor de fundo vem do tema da matéria (--fundo-cena em temas.css).
+    const fundo = getComputedStyle(document.documentElement).getPropertyValue('--fundo-cena').trim();
+    this.scene.background = new THREE.Color(fundo || (tema === 'escuro' ? '#16181d' : '#efe8da'));
     this.contornoHover.visibleEdgeColor.set(tema === 'escuro' ? 0xe8e2d6 : 0x6b6256);
   }
 

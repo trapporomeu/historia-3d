@@ -25,6 +25,5 @@
     { "tipo": "clique", "enunciado": "Clique no sólido que tem 6 faces quadradas.", "resposta": "cubo", "explicacao": "O cubo tem 6 faces, 12 arestas e 8 vértices." },
     { "tipo": "escolha", "enunciado": "Qual destes é um corpo redondo?", "alternativas": ["Cubo", "Cilindro", "Pirâmide"], "correta": 1, "explicacao": "O cilindro tem superfície curva." },
     { "tipo": "ordenar", "enunciado": "Ordene do menor para o maior número de faces.", "itens": ["Esfera (1 superfície)", "Cone (2)", "Cilindro (3)", "Cubo (6)"] }
-  ],
-  "creditos": []
+  ]
 }

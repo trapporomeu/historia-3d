@@ -1,8 +1,10 @@
 /* ==========================================================================
    Sites 3D · base visual compartilhada (páginas e projetos)
-   Direção: caderno de campo / atlas escolar. Papel quente, tinta escura,
-   uma cor forte por matéria. Fraunces nos títulos, Lexend no texto.
+   Tokens neutros aqui; a identidade de cada matéria fica em temas.css.
+   Fraunces nos títulos, Lexend no texto (Matemática usa Lexend nos dois).
    ========================================================================== */
+
+@import './temas.css';
 
 :root {
   --fonte-texto: 'Lexend Variable', 'Segoe UI', system-ui, sans-serif;
@@ -26,7 +28,9 @@
   --errado: #c2412d;
 
   --acento: var(--tinta);
+  --acento-2: var(--destaque);
   --sobre-acento: #fffcf5;
+  --fundo-cena: #efe8da;
 
   --raio: 16px;
   --raio-p: 10px;
@@ -58,8 +62,6 @@
 /* Modo projetor: letras maiores e contraste mais alto. */
 .projetor {
   --escala: 1.28;
-  --tinta-2: var(--tinta);
-  --linha: color-mix(in srgb, var(--tinta) 35%, var(--papel));
 }
 
 .sem-movimento {
@@ -71,11 +73,6 @@
   animation-duration: 0s !important;
   transition-duration: 0s !important;
 }
-
-[data-materia='ciencias'] { --acento: var(--ciencias); }
-[data-materia='geografia'] { --acento: var(--geografia); }
-[data-materia='historia'] { --acento: var(--historia); }
-[data-materia='matematica'] { --acento: var(--matematica); }
 
 *,
 *::before,
@@ -94,7 +91,6 @@ body {
   font-weight: 350;
   line-height: 1.55;
   color: var(--tinta);
-  background: var(--papel);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -104,7 +100,7 @@ h1, h2, h3 {
   line-height: 1.15;
   letter-spacing: -0.01em;
   margin: 0;
-  font-variation-settings: 'SOFT' 50, 'WONK' 0;
+  font-variation-settings: var(--fonte-titulo-config, 'SOFT' 50, 'WONK' 0);
 }
 
 p { margin: 0; }
@@ -245,8 +241,6 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .segmentado input:checked + span { background: var(--superficie); box-shadow: var(--sombra); font-weight: 500; }
 .segmentado input:focus-visible + span { outline: 3px solid var(--destaque); }
 
-.creditos { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; font-size: 0.92rem; color: var(--tinta-2); }
-.creditos strong { color: var(--tinta); font-weight: 500; }
 
 @keyframes surgir {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }

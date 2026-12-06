@@ -1,3 +1,14 @@
+/*
+ * CRÉDITOS (bibliotecas, fontes e ícones usados por todos os projetos)
+ * - Three.js (MIT) · https://threejs.org
+ * - GSAP (licença padrão GreenSock, uso gratuito) · https://gsap.com
+ * - camera-controls, de yomotsu (MIT) · https://github.com/yomotsu/camera-controls
+ * - postprocessing, de pmndrs (Zlib) · https://github.com/pmndrs/postprocessing
+ * - Fontes Lexend e Fraunces (SIL Open Font License), via Fontsource
+ * - Ícones estilo Puffy Filled, por Icons8 · https://icons8.com
+ * Créditos de modelos, texturas e dados de cada projeto ficam no topo do main.ts do projeto.
+ */
+
 /**
  * Ponto de entrada de todo site: monta a interface padrão (topo, palco 3D, painel,
  * linha do tempo), os três modos (Explorar, Aula guiada, Quiz) e as configurações.
@@ -79,7 +90,6 @@ export async function criarSite(opcoes: OpcoesSite): Promise<void> {
     ));
 
   const dialogoConfig = criarDialogoConfig();
-  const dialogoCreditos = criarDialogoCreditos(conteudo);
 
   const topo = h(
     'header',
@@ -108,7 +118,7 @@ export async function criarSite(opcoes: OpcoesSite): Promise<void> {
   );
 
   const site = h('div', { class: 'site', 'data-materia': conteudo.materia }, topo, h('div', { class: 'corpo' }, palco, painel), rodape);
-  document.body.append(site, dialogoConfig, dialogoCreditos);
+  document.body.append(site, dialogoConfig);
 
   const carregando = h(
     'div',
@@ -287,7 +297,6 @@ export async function criarSite(opcoes: OpcoesSite): Promise<void> {
       detalhe,
       registradas.length > 0 && lista,
       listaCamadas,
-      h('button', { class: 'link-creditos', type: 'button', onclick: () => dialogoCreditos.showModal() }, icone('creditos'), 'Créditos e licenças'),
     );
     if (peca) painel.scrollTop = 0;
   }
@@ -401,28 +410,3 @@ function criarDialogoConfig(): HTMLDialogElement {
   return dialogo;
 }
 
-function criarDialogoCreditos(conteudo: Conteudo): HTMLDialogElement {
-  const dialogo = h(
-    'dialog',
-    { class: 'dialogo', 'aria-labelledby': 'titulo-creditos' },
-    h(
-      'form',
-      { method: 'dialog' },
-      h('header', {}, h('h2', { id: 'titulo-creditos' }, 'Créditos e licenças'), h('button', { class: 'botao-icone', 'aria-label': 'Fechar', value: 'fechar' }, icone('fechar'))),
-      h(
-        'ul',
-        { class: 'creditos' },
-        ...(conteudo.creditos ?? []).map((c) =>
-          h('li', {}, h('strong', {}, c.obra), ` · ${c.autor} · ${c.licenca}`, c.url && h('a', { href: c.url, target: '_blank', rel: 'noopener' }, ' (fonte)')),
-        ),
-        h('li', {}, h('strong', {}, 'Ícones'), ' · estilo Puffy Filled por ', h('a', { href: 'https://icons8.com', target: '_blank', rel: 'noopener' }, 'Icons8')),
-        h('li', {}, h('strong', {}, 'Motor 3D'), ' · Three.js (MIT), GSAP, camera-controls (MIT), postprocessing (Zlib)'),
-        h('li', {}, h('strong', {}, 'Fontes'), ' · Lexend e Fraunces (SIL Open Font License)'),
-      ),
-    ),
-  );
-  dialogo.addEventListener('click', (e) => {
-    if (e.target === dialogo) dialogo.close();
-  });
-  return dialogo;
-}
