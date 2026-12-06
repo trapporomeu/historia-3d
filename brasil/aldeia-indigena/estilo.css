@@ -158,8 +158,7 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
   color: var(--texto-2);
   text-align: center;
   pointer-events: none;
-  z-index: 1;
-  animation: sumir 0.5s ease 6s forwards;
+  z-index: 2; /* fica fixa, por cima dos rótulos */
 }
 /* Com a troca de modo no topo e o palco estreito, a dica desce para não ficar por cima. */
 @container (max-width: 960px) {
@@ -171,7 +170,6 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
   .dica-mouse { display: none; }
   .dica-toque { display: inline; }
 }
-@keyframes sumir { to { opacity: 0; visibility: hidden; } }
 
 /* Botãozinho de cada peça: um ponto com o nome ao lado. */
 .rotulos { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
