@@ -220,8 +220,12 @@ export function Indice() {
       </main>
 
       <footer className="rodape limite">
-        <p>
-          Criado por <a href="https://github.com/trapporomeu">Romeu</a>
+        <a className="marca" href="./" aria-label={`${MATERIA.nome} 3D, voltar ao topo`}>
+          <Icone nome={MATERIA.id} />
+          <span className="marca-nome">{MATERIA.nome} 3D</span>
+        </a>
+        <p className="rodape-credito">
+          Criado por <a href="https://github.com/trapporomeu">Romeu Carvalho</a>
         </p>
       </footer>
     </div>

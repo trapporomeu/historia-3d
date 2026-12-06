@@ -38,7 +38,8 @@
   border-radius: 10px;
 }
 .marca .icone { width: 2rem; height: 2rem; color: var(--acento); }
-.marca h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
+.marca h1,
+.marca-nome { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
 
 .busca {
   position: relative;
@@ -221,13 +222,21 @@ a.projeto:active { transform: scale(0.985); }
 
 /* ---------- Rodapé ---------- */
 
+/* Marca à esquerda e crédito à direita, com a mesma margem do cabeçalho (.limite). */
 .rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
   padding-block: 1.5rem 2.5rem;
   border-top: 1px solid var(--linha);
-  font-size: 0.875rem;
-  color: var(--texto-3);
 }
-.rodape a {
+.rodape .marca { margin-right: 0; }
+.rodape .marca .icone { width: 1.6rem; height: 1.6rem; }
+.rodape .marca-nome { font-size: 1.05rem; }
+.rodape-credito { margin-left: auto; font-size: 0.875rem; color: var(--texto-3); }
+.rodape-credito a {
   color: var(--texto-2);
   font-weight: 600;
   text-decoration: underline;
@@ -236,7 +245,7 @@ a.projeto:active { transform: scale(0.985); }
   border-radius: 4px;
   transition: color 0.15s, text-decoration-color 0.15s;
 }
-.rodape a:hover { color: var(--texto); text-decoration-color: currentColor; }
+.rodape-credito a:hover { color: var(--texto); text-decoration-color: currentColor; }
 
 /* ---------- Celular ---------- */
 
@@ -244,7 +253,10 @@ a.projeto:active { transform: scale(0.985); }
   .faixa ul { padding-block: 0 0.5rem; }
   .topo { flex-wrap: wrap; row-gap: 0.75rem; padding-block: 1rem 0.75rem; }
   .busca { order: 3; width: 100%; }
-  .marca h1 { font-size: 1.2rem; }
+  .topo .marca h1 { font-size: 1.2rem; }
+  /* Marca e crédito cabem na mesma linha até em telas de 360px. */
+  .rodape { column-gap: 0.75rem; }
+  .rodape-credito { font-size: 0.8rem; }
   .secoes { gap: 2.25rem; padding-block: 1.5rem 3rem; }
   .projeto { min-height: 4.75rem; }
 }
