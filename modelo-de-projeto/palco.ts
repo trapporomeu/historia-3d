@@ -105,6 +105,15 @@ export function criarPalco(host: HTMLElement): Palco {
     attributes: true,
     attributeFilter: ['data-tema'],
   });
+  // No escuro, a peça fica um pouco menos clara, para não ofuscar no fundo escuro.
+  const luzDoTema = (t: Tema): void => {
+    const escuro = t === 'escuro';
+    renderer.toneMappingExposure = escuro ? 0.78 : 1;
+    sol.intensity = escuro ? 1.35 : 1.8;
+    scene.environmentIntensity = escuro ? 0.5 : 0.7;
+  };
+  ouvintesTema.add(luzDoTema);
+  luzDoTema(temaAtual());
 
   // ---------- Peças ----------
   const pecas: Peca[] = [];
