@@ -13,8 +13,15 @@
 
 /* ---------- Topo ---------- */
 
-/* No computador só a faixa fica presa no alto; no celular, o cabeçalho todo. */
-.cabecalho { display: contents; }
+/* O cabeçalho todo (marca, busca e faixa das submatérias) fica preso no alto, em qualquer tela. */
+.cabecalho {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--fundo);
+  border-bottom: 1px solid var(--linha);
+}
+.cabecalho:not(:has(.faixa)) { padding-bottom: 0.25rem; }
 
 .topo {
   display: flex;
@@ -92,15 +99,9 @@
 .botao-icone:hover { background: var(--botao); color: var(--texto); }
 .botao-icone .icone { width: 1.3rem; height: 1.3rem; }
 
-/* ---------- Faixa das submatérias (fica presa no alto ao rolar) ---------- */
+/* ---------- Faixa das submatérias (dentro do cabeçalho preso) ---------- */
 
-.faixa {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--fundo);
-  border-bottom: 1px solid var(--linha);
-}
+.faixa { background: var(--fundo); }
 .faixa ul {
   display: flex;
   gap: 0.25rem;
@@ -221,16 +222,6 @@ a.projeto:active { transform: scale(0.985); }
 /* ---------- Celular ---------- */
 
 @media (max-width: 640px) {
-  .cabecalho {
-    display: block;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--fundo);
-    border-bottom: 1px solid var(--linha);
-  }
-  .cabecalho:not(:has(.faixa)) { padding-bottom: 0.25rem; }
-  .faixa { position: static; border-bottom: 0; }
   .faixa ul { padding-block: 0 0.5rem; }
   .topo { flex-wrap: wrap; row-gap: 0.75rem; padding-block: 1rem 0.75rem; }
   .busca { order: 3; width: 100%; }

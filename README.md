@@ -53,3 +53,10 @@ npm run novo -- <submatéria>/<projeto>
 ## Créditos
 
 Ícones Puffy Filled por [Icons8](https://icons8.com). Página inicial em React (MIT), com componentes próprios. 3D com Three.js (MIT), câmera com camera-controls (MIT). Fonte Figtree (SIL OFL).
+
+## Publicar (GitHub Pages)
+
+O site sai em https://trapporomeu.github.io/historia-3d/ e é publicado sozinho a cada push na `main` (`.github/workflows/publicar.yml` roda `npm ci` e `npm run build` e manda a pasta `dist`).
+
+- Uma vez só, no GitHub: Settings → Pages → Source: **GitHub Actions**.
+- O caminho `/historia-3d/` está em `BASE_PUBLICADO` no `vite.config.ts`. Com domínio próprio, troque por `'/'`.

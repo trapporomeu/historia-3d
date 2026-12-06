@@ -81,9 +81,8 @@ function Secao({ sub, projetos }: { sub: Submateria; projetos: Projeto[] }) {
 }
 
 /**
- * Mede quanto do alto da tela fica coberto pela parte fixa (no computador só a
- * faixa; no celular o cabeçalho inteiro) e guarda em --topo-fixo, para as
- * seções não ficarem escondidas atrás dela ao pular para uma submatéria.
+ * Mede a altura do cabeçalho preso no alto e guarda em --topo-fixo, para as
+ * seções não ficarem escondidas atrás dele ao pular para uma submatéria.
  */
 function useTopoFixo(): React.RefObject<HTMLDivElement | null> {
   const ref = useRef<HTMLDivElement>(null);
@@ -91,8 +90,7 @@ function useTopoFixo(): React.RefObject<HTMLDivElement | null> {
     const cabecalho = ref.current;
     if (!cabecalho) return;
     const medir = (): void => {
-      const fixo = getComputedStyle(cabecalho).position === 'sticky' ? cabecalho : cabecalho.querySelector<HTMLElement>('.faixa');
-      document.documentElement.style.setProperty('--topo-fixo', `${fixo?.offsetHeight ?? 0}px`);
+      document.documentElement.style.setProperty('--topo-fixo', `${cabecalho.offsetHeight}px`);
     };
     const obs = new ResizeObserver(medir);
     obs.observe(cabecalho);

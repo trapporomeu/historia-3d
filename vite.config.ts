@@ -59,8 +59,15 @@ function projetosIndependentes(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: './',
+/**
+ * Endereço no GitHub Pages: https://trapporomeu.github.io/historia-3d/
+ * O build usa esse caminho fixo (assim o PWA acha o manifest e o service worker
+ * de qualquer página, até dentro dos projetos). Com domínio próprio, troque por '/'.
+ */
+const BASE_PUBLICADO = '/historia-3d/';
+
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? BASE_PUBLICADO : '/',
   define: { __PROJETOS_PRONTOS__: JSON.stringify(projetosProntos) },
   // Página inicial em React.
   oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
@@ -109,4 +116,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));
