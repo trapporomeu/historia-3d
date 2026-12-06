@@ -139,6 +139,7 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
   overflow: hidden;
   touch-action: none;
   background: radial-gradient(ellipse 70% 60% at 50% 42%, var(--palco-centro), var(--palco-borda) 80%);
+  container-type: inline-size;
 }
 .palco-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .palco-canvas:active { cursor: grabbing; }
@@ -159,6 +160,10 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
   pointer-events: none;
   z-index: 1;
   animation: sumir 0.5s ease 6s forwards;
+}
+/* Com a troca de modo no topo e o palco estreito, a dica desce para não ficar por cima. */
+@container (max-width: 960px) {
+  .troca ~ .palco-dica { top: 4.2rem; }
 }
 @keyframes sumir { to { opacity: 0; visibility: hidden; } }
 

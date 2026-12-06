@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR" data-materia="historia">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Modos de vida e a diversidade dos povos indígenas." />
+    <link rel="icon" href="./icone.svg" type="image/svg+xml" />
+    <title>Aldeia indígena · História 3D</title>
+    <!-- Tema antes do primeiro quadro, para não abrir claro e virar escuro. -->
+    <script>
+      try {
+        var p = JSON.parse(localStorage.getItem('sites3d:preferencias') || '{}');
+        var escuro = p.tema === 'escuro' || (p.tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
+      } catch (e) {}
+    </script>
+    <!-- O estilo vem no <head>, não pelo JS: a página já abre arrumada. -->
+    <link rel="stylesheet" href="./estilo.css" />
+  </head>
+  <body>
+    <div class="projeto">
+      <header class="barra">
+        <a class="voltar" href="../../#brasil" title="Voltar para Brasil">
+          <span class="voltar-seta" aria-hidden="true"></span>
+          <span class="voltar-texto">Voltar</span>
+        </a>
+        <div class="barra-titulo">
+          <p class="barra-sobre"><a href="../../">História 3D</a> · Brasil</p>
+          <h1>Aldeia indígena</h1>
+        </div>
+        <div class="barra-acoes"></div>
+      </header>
+
+      <main class="palco" id="palco">
+        <div class="troca" role="radiogroup" aria-label="Qual aldeia mostrar">
+          <button type="button" role="radio" data-modo="xingu" aria-checked="true">Alto Xingu</button>
+          <button type="button" role="radio" data-modo="yanomami" aria-checked="false">Yanomami</button>
+        </div>
+        <p class="palco-dica" aria-hidden="true">Arraste para girar. Toque nos botões para ver cada parte.</p>
+
+        <aside class="ficha" hidden aria-live="polite">
+          <p class="ficha-onde"></p>
+          <h2></h2>
+          <p class="ficha-texto"></p>
+          <button type="button" class="botao ficha-isolar" aria-pressed="false">Ver só esta parte</button>
+          <button type="button" class="ficha-fechar" aria-label="Fechar">×</button>
+        </aside>
+
+        <div class="ferramentas" role="toolbar" aria-label="Ferramentas">
+          <button type="button" class="ferramenta so-celular" data-acao="partes" aria-expanded="false">
+            <span class="icone" data-icone="partes" aria-hidden="true"></span>Partes
+          </button>
+          <button type="button" class="ferramenta" data-acao="corte" aria-pressed="true" hidden>
+            <span class="icone" data-icone="corte" aria-hidden="true"></span>Corte
+          </button>
+          <button type="button" class="ferramenta" data-acao="nomes" aria-pressed="true">
+            <span class="icone" data-icone="nomes" aria-hidden="true"></span>Nomes
+          </button>
+          <button type="button" class="ferramenta" data-acao="recomecar">
+            <span class="icone" data-icone="reiniciar" aria-hidden="true"></span>Recomeçar
+          </button>
+        </div>
+        <noscript><p class="sem-3d">Este projeto precisa de JavaScript ligado.</p></noscript>
+      </main>
+
+      <aside class="partes" id="partes" aria-labelledby="partes-titulo">
+        <div class="partes-topo">
+          <h2 id="partes-titulo">Partes</h2>
+          <button type="button" class="partes-fechar so-celular" aria-label="Fechar a lista">×</button>
+        </div>
+        <div class="partes-corpo">
+          <ul class="partes-lista"></ul>
+          <div class="controles" hidden></div>
+        </div>
+        <p class="partes-nota">Fora de escala. São só dois exemplos: cada povo tem o seu jeito de construir e de viver.</p>
+      </aside>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,239 @@
+/*
+ * CRÉDITOS deste projeto
+ * - 3D: Three.js (MIT), camera-controls (MIT). Aldeias modeladas em código.
+ * - Fonte: Figtree (SIL Open Font License).
+ * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
+ * - Textos: conferidos em Povos Indígenas no Brasil (Instituto Socioambiental)
+ *   e em estudos sobre a arquitetura do Alto Xingu e a casa coletiva yanomami.
+ */
+
+/**
+ * Aldeia indígena. Duas aldeias, de dois povos diferentes, para mostrar que não
+ * existe "a" aldeia indígena: no Alto Xingu, casas ovais em roda em volta da
+ * praça; entre os Yanomami, uma só casa em anel aberta para o pátio. Tocar numa
+ * parte, no 3D ou na lista, abre a ficha dela.
+ * O estilo (com a fonte) vem pelo <link> do index.html, não por import aqui.
+ */
+import { criarAldeias } from './aldeia';
+import { criarPalco } from './palco';
+import { ONDE_TEXTO, PARTES, parte } from './partes';
+import { icone } from './controles';
+import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
+
+type Modo = 'xingu' | 'yanomami';
+const telaPequena = (): boolean => matchMedia('(max-width: 820px)').matches;
+document.querySelectorAll<HTMLElement>('[data-icone]').forEach((el) => el.replaceWith(icone(el.dataset.icone!)));
+
+// Modo capa (?capa): só a maquete, sem interface, para gerar a imagem do índice (capa.png).
+const capa = new URLSearchParams(location.search).has('capa');
+if (capa) document.documentElement.classList.add('capa');
+
+const palco = criarPalco(document.getElementById('palco')!);
+const aldeias = criarAldeias();
+palco.scene.add(aldeias.comum, aldeias.xingu, aldeias.yanomami);
+for (const p of aldeias.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
+// Não deixa a câmera ir para baixo da maquete.
+palco.controles.maxPolarAngle = Math.PI * 0.46;
+palco.controles.minDistance = 5;
+palco.controles.maxDistance = 70;
+
+// ---------- Estado ----------
+let modo: Modo = 'xingu';
+let nomes = true;
+let corte = true;
+const escondidas = new Set<string>();
+const existe = (id: string): boolean => parte(id).onde === 'ambas' || parte(id).onde === modo;
+
+// ---------- Lista de partes ----------
+const lista = document.querySelector<HTMLUListElement>('.partes-lista')!;
+const linhas = new Map<string, { li: HTMLLIElement; botao: HTMLButtonElement; olho: HTMLButtonElement; selo: HTMLSpanElement }>();
+for (const p of PARTES) {
+  const li = document.createElement('li');
+  li.className = 'parte';
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'parte-botao';
+  botao.setAttribute('aria-pressed', 'false');
+  const amostra = document.createElement('span');
+  amostra.className = 'parte-cor';
+  amostra.style.background = p.cor;
+  const nome = document.createElement('span');
+  nome.className = 'parte-nome';
+  nome.textContent = p.nome;
+  const selo = document.createElement('span');
+  selo.className = 'parte-selo';
+  botao.append(amostra, nome, selo);
+  botao.addEventListener('click', () => {
+    palco.selecionar(palco.selecionada() === p.id ? null : p.id);
+    if (telaPequena()) abrirLista(false);
+  });
+  const olho = document.createElement('button');
+  olho.type = 'button';
+  olho.className = 'parte-olho';
+  olho.addEventListener('click', () => {
+    if (escondidas.has(p.id)) escondidas.delete(p.id);
+    else escondidas.add(p.id);
+    atualizar();
+  });
+  li.append(botao, olho);
+  lista.append(li);
+  linhas.set(p.id, { li, botao, olho, selo });
+}
+
+// ---------- Ficha ----------
+const ficha = document.querySelector<HTMLElement>('.ficha')!;
+const fichaOnde = ficha.querySelector<HTMLElement>('.ficha-onde')!;
+const fichaNome = ficha.querySelector('h2')!;
+const fichaTexto = ficha.querySelector<HTMLElement>('.ficha-texto')!;
+const isolar = ficha.querySelector<HTMLButtonElement>('.ficha-isolar')!;
+let isolada = false;
+ficha.querySelector('.ficha-fechar')!.addEventListener('click', () => palco.selecionar(null));
+isolar.addEventListener('click', () => {
+  isolada = !isolada;
+  palco.isolar(isolada ? palco.selecionada() : null);
+  isolar.setAttribute('aria-pressed', String(isolada));
+  isolar.textContent = isolada ? 'Mostrar tudo' : 'Ver só esta parte';
+});
+
+palco.aoSelecionar((id) => {
+  isolada = false;
+  isolar.setAttribute('aria-pressed', 'false');
+  isolar.textContent = 'Ver só esta parte';
+  ficha.hidden = !id;
+  for (const [pid, l] of linhas) l.botao.setAttribute('aria-pressed', String(pid === id));
+  if (!id) return;
+  const p = parte(id);
+  if (escondidas.delete(id)) atualizar();
+  fichaOnde.textContent = ONDE_TEXTO[p.onde];
+  fichaNome.textContent = p.nome;
+  fichaTexto.textContent = p.texto;
+  ficha.style.setProperty('--cor-parte', p.cor);
+});
+
+// ---------- Troca de aldeia ----------
+const trocas = [...document.querySelectorAll<HTMLButtonElement>('.troca [data-modo]')];
+function mudarModo(m: Modo): void {
+  modo = m;
+  aldeias.xingu.visible = m === 'xingu';
+  aldeias.yanomami.visible = m === 'yanomami';
+  trocas.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modo === m)));
+  const sel = palco.selecionada();
+  if (sel && !existe(sel)) palco.selecionar(null);
+  else if (sel) palco.selecionar(sel); // a ficha e o brilho passam para a peça da outra aldeia
+  atualizar();
+}
+trocas.forEach((b) => b.addEventListener('click', () => mudarModo(b.dataset.modo as Modo)));
+document.querySelector('.troca')!.addEventListener('keydown', (e) => {
+  const k = (e as KeyboardEvent).key;
+  if (k !== 'ArrowRight' && k !== 'ArrowLeft') return;
+  const i = trocas.findIndex((b) => b.dataset.modo === modo);
+  const prox = trocas[(i + (k === 'ArrowRight' ? 1 : trocas.length - 1)) % trocas.length];
+  prox.focus();
+  mudarModo(prox.dataset.modo as Modo);
+});
+
+function enquadrar(suave = true): void {
+  // De cima e de frente, longe o bastante para caber a maquete inteira.
+  const { camera } = palco;
+  const emPe = camera.aspect < 0.8;
+  const vfov = (camera.fov * Math.PI) / 180;
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+  const largura = emPe ? 41 : 40;
+  const dist = Math.max(26 / 2 / Math.tan(vfov / 2), largura / 2 / Math.tan(hfov / 2)) * (capa ? 1.24 : 1.05);
+  const d = { x: 0.42, y: 0.68, z: 0.6 };
+  const n = Math.hypot(d.x, d.y, d.z);
+  void palco.controles.setLookAt((dist * d.x) / n, (dist * d.y) / n, (dist * d.z) / n, 0, -1, 0, suave && !movimentoReduzido());
+}
+
+// ---------- Ferramentas ----------
+const ferramenta = (acao: string): HTMLButtonElement => document.querySelector(`.ferramenta[data-acao="${acao}"]`)!;
+ferramenta('corte').addEventListener('click', () => {
+  corte = !corte;
+  atualizar();
+});
+ferramenta('nomes').addEventListener('click', () => {
+  nomes = !nomes;
+  atualizar();
+});
+ferramenta('recomecar').addEventListener('click', () => {
+  palco.selecionar(null);
+  palco.isolar(null);
+  escondidas.clear();
+  corte = true;
+  nomes = !telaPequena();
+  mudarModo(modo);
+  enquadrar();
+});
+
+const painel = document.querySelector<HTMLElement>('.partes')!;
+function abrirLista(sim: boolean): void {
+  painel.classList.toggle('aberta', sim);
+  ferramenta('partes').setAttribute('aria-expanded', String(sim));
+}
+ferramenta('partes').addEventListener('click', () => abrirLista(!painel.classList.contains('aberta')));
+document.querySelector('.partes-fechar')!.addEventListener('click', () => abrirLista(false));
+
+function atualizar(): void {
+  // O Corte só faz sentido na casa yanomami (o telhado esconde o fogo e as redes).
+  ferramenta('corte').hidden = modo !== 'yanomami';
+  ferramenta('corte').setAttribute('aria-pressed', String(corte));
+  aldeias.cortar(corte);
+  ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
+  palco.mostrarRotulos(nomes);
+  for (const p of PARTES) {
+    const l = linhas.get(p.id)!;
+    const tem = existe(p.id);
+    const escondida = escondidas.has(p.id);
+    palco.mostrarParte(p.id, !escondida);
+    l.li.classList.toggle('ausente', !tem);
+    l.li.classList.toggle('escondida', escondida);
+    l.botao.disabled = !tem;
+    l.olho.disabled = !tem;
+    l.selo.textContent = tem ? '' : p.onde === 'xingu' ? 'Só no Xingu' : 'Só Yanomami';
+    const rotulo = escondida ? `Mostrar ${p.nome}` : `Esconder ${p.nome}`;
+    l.olho.setAttribute('aria-label', rotulo);
+    l.olho.title = rotulo;
+    l.olho.replaceChildren(icone(escondida ? 'escondido' : 'visivel'));
+  }
+}
+
+// ---------- Barra do topo ----------
+function botaoIcone(nome: string, rotulo: string, acao: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'botao-icone';
+  b.title = rotulo;
+  b.setAttribute('aria-label', rotulo);
+  b.append(icone(nome));
+  b.addEventListener('click', acao);
+  return b;
+}
+const tema = botaoIcone('lua', '', () => mudar({ tema: temaEscuro() ? 'claro' : 'escuro' }));
+const cheia = botaoIcone('tela-cheia', 'Tela cheia', () => {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen?.();
+});
+document.querySelector('.barra-acoes')!.append(tema, cheia);
+palco.aoMudarTema((t) => {
+  const escuro = t === 'escuro';
+  tema.replaceChildren(icone(escuro ? 'sol' : 'lua'));
+  const r = escuro ? 'Usar tema claro' : 'Usar tema escuro';
+  tema.title = r;
+  tema.setAttribute('aria-label', r);
+});
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    palco.selecionar(null);
+    abrirLista(false);
+  }
+});
+
+palco.aoQuadro((dt, t) => aldeias.animar(dt, t, !movimentoReduzido() && !capa));
+
+// No celular começa só com os pontos, para não cobrir a cena.
+nomes = !telaPequena();
+mudarModo('xingu');
+enquadrar(false);
+// Na capa, enquadra de novo quando a janela ganha o tamanho final.
+if (capa) new ResizeObserver(() => enquadrar(false)).observe(document.getElementById('palco')!);

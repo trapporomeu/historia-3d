@@ -1,0 +1,393 @@
+/**
+ * As duas aldeias, modeladas em código, sobre uma "maquete" redonda de terra.
+ * - Alto Xingu: casas ovais de sapé em roda, casa das flautas no meio da praça,
+ *   caminho até o rio e canoa no porto.
+ * - Yanomami: uma só casa coletiva em anel (yano), aberta para o pátio, com o
+ *   fogo e as redes de cada família embaixo do telhado.
+ * Rio, roça e mata são comuns às duas. Tudo fora de escala.
+ */
+import * as THREE from 'three';
+import { parte } from './partes';
+
+export interface PecaPronta {
+  id: string;
+  objeto: THREE.Object3D;
+  ancora: THREE.Vector3;
+}
+
+export interface Aldeias {
+  comum: THREE.Group;
+  xingu: THREE.Group;
+  yanomami: THREE.Group;
+  pecas: PecaPronta[];
+  /** Corte: tira o pedaço da frente do telhado da casa yanomami. */
+  cortar(sim: boolean): void;
+  animar(dt: number, t: number, mover: boolean): void;
+}
+
+// Números "aleatórios" sempre iguais, para a aldeia não mudar a cada visita.
+function sorteio(semente: number): () => number {
+  let a = semente;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const RAIO = 20; // raio da maquete
+const material = (cor: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ color: cor, roughness: 0.9, flatShading: true, ...extra });
+const corDe = (id: string): string => parte(id).cor;
+
+/** Linha do meio do rio (z em função de x). */
+const rioZ = (x: number): number => -14.6 + 1.2 * Math.sin(x * 0.22 + 0.6);
+
+/** Faixa no chão a partir de uma linha do meio, cortada na borda da maquete. */
+function faixa(pontos: THREE.Vector2[], largura: number, y: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const dentro = (p: THREE.Vector2): THREE.Vector2 => (p.length() > RAIO - 0.02 ? p.clone().setLength(RAIO - 0.02) : p);
+  pontos.forEach((p, i) => {
+    const prox = pontos[Math.min(i + 1, pontos.length - 1)];
+    const ant = pontos[Math.max(i - 1, 0)];
+    const dir = prox.clone().sub(ant).normalize();
+    const lado = new THREE.Vector2(-dir.y, dir.x).multiplyScalar(largura / 2);
+    const a = dentro(p.clone().add(lado));
+    const b = dentro(p.clone().sub(lado));
+    pos.push(a.x, y, a.y, b.x, y, b.y);
+    if (i < pontos.length - 1) {
+      const k = i * 2;
+      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// ---------- Peças comuns ----------
+
+function chao(): THREE.Group {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(RAIO, RAIO * 0.97, 1.2, 96), material('#7b5a3c'));
+  base.position.y = -0.63; // topo um pouco abaixo da grama, para não "brigar" com ela
+  const grama = new THREE.Mesh(new THREE.CircleGeometry(RAIO, 96), material('#88a35e'));
+  grama.rotation.x = -Math.PI / 2;
+  grama.position.y = 0.001;
+  g.add(base, grama);
+  return g;
+}
+
+function praca(raio: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(raio, 64), material(corDe('praca')));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.02;
+  return m;
+}
+
+function rio(): THREE.Group {
+  const g = new THREE.Group();
+  const linha: THREE.Vector2[] = [];
+  for (let x = -RAIO - 2; x <= RAIO + 2; x += 0.5) linha.push(new THREE.Vector2(x, rioZ(x)));
+  const agua = new THREE.Mesh(faixa(linha, 2.8, 0.03), material(corDe('rio'), { roughness: 0.25, flatShading: false, side: THREE.DoubleSide }));
+  // Caminho de terra da praça até a beira do rio.
+  const trilha: THREE.Vector2[] = [];
+  for (let i = 0; i <= 16; i++) {
+    const z = -6 + (rioZ(0) + 1.3 + 6) * (i / 16);
+    trilha.push(new THREE.Vector2(0.35 * Math.sin(i * 0.5), z));
+  }
+  const caminho = new THREE.Mesh(faixa(trilha, 1, 0.025), material('#c9ae84', { side: THREE.DoubleSide }));
+  g.add(agua, caminho);
+  return g;
+}
+
+function roca(r: () => number): THREE.Group {
+  const g = new THREE.Group();
+  const centro = new THREE.Vector2(Math.cos(0.42) * 14.6, Math.sin(0.42) * 14.6);
+  // Terra da roça: um polígono torto.
+  const forma = new THREE.Shape();
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const raio = 3.6 + r() * 0.9;
+    const p = new THREE.Vector2(centro.x + Math.cos(a) * raio * 1.15, centro.y + Math.sin(a) * raio * 0.85);
+    if (i === 0) forma.moveTo(p.x, -p.y);
+    else forma.lineTo(p.x, -p.y);
+  }
+  const terra = new THREE.Mesh(new THREE.ShapeGeometry(forma), material('#8a6440'));
+  terra.rotation.x = -Math.PI / 2;
+  terra.position.y = 0.02;
+  g.add(terra);
+  // Pés de mandioca: caule fino e uma copinha de folhas.
+  const pes: THREE.Vector3[] = [];
+  for (let i = -3; i <= 3; i++)
+    for (let j = -4; j <= 4; j++) {
+      const p = new THREE.Vector3(centro.x + j * 0.85 + (r() - 0.5) * 0.25, 0, centro.y + i * 0.8 + (r() - 0.5) * 0.25);
+      if (p.distanceTo(new THREE.Vector3(centro.x, 0, centro.y)) < 3.4) pes.push(p);
+    }
+  const caule = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.05, 1, 5), material('#7d6a4a'), pes.length);
+  const folhas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 0), material(corDe('roca')), pes.length);
+  const m = new THREE.Matrix4();
+  pes.forEach((p, i) => {
+    const alt = 0.8 + r() * 0.5;
+    m.compose(new THREE.Vector3(p.x, alt / 2, p.z), new THREE.Quaternion(), new THREE.Vector3(1, alt, 1));
+    caule.setMatrixAt(i, m);
+    m.compose(new THREE.Vector3(p.x, alt + 0.1, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(1, 0.55, 1));
+    folhas.setMatrixAt(i, m);
+  });
+  g.add(caule, folhas);
+  return g;
+}
+
+function mata(r: () => number): THREE.Group {
+  const g = new THREE.Group();
+  const lugares: THREE.Vector3[] = [];
+  const centroRoca = new THREE.Vector2(Math.cos(0.42) * 14.6, Math.sin(0.42) * 14.6);
+  // Do lado da câmera (frente, +z) a mata é mais rala e baixa, para não esconder a aldeia.
+  const naFrente = (a: number): number => Math.max(0, Math.cos(a - 1.0));
+  for (let tentativa = 0; lugares.length < 110 && tentativa < 6000; tentativa++) {
+    const a = r() * Math.PI * 2;
+    const d = 12.8 + Math.sqrt(r()) * 6.6;
+    const p = new THREE.Vector2(Math.cos(a) * d, Math.sin(a) * d);
+    if (d > RAIO - 0.8) continue;
+    if (r() < naFrente(a) * 0.75) continue;
+    if (Math.abs(p.y - rioZ(p.x)) < 2.4) continue; // não planta no rio
+    if (Math.abs(p.x) < 1.6 && p.y < 0) continue; // nem no caminho
+    if (p.distanceTo(centroRoca) < 4.6) continue; // nem na roça
+    if (lugares.some((q) => (q.x - p.x) ** 2 + (q.z - p.y) ** 2 < 1.3)) continue;
+    lugares.push(new THREE.Vector3(p.x, 0, p.y));
+  }
+  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1, 6), material('#6b4e33'), lugares.length);
+  const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), material('#ffffff'), lugares.length);
+  const base = new THREE.Color(corDe('mata'));
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  lugares.forEach((p, i) => {
+    const baixa = 1 - 0.45 * naFrente(Math.atan2(p.z, p.x));
+    const alt = (1.5 + r() * 2) * baixa;
+    const larg = (0.75 + r() * 0.6) * (0.7 + 0.3 * baixa);
+    m.compose(new THREE.Vector3(p.x, alt / 2, p.z), q, new THREE.Vector3(1, alt, 1));
+    tronco.setMatrixAt(i, m);
+    m.compose(
+      new THREE.Vector3(p.x, alt + larg * 0.5, p.z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(r(), r() * 3, r())),
+      new THREE.Vector3(larg, larg * (0.8 + r() * 0.4), larg),
+    );
+    copa.setMatrixAt(i, m);
+    copa.setColorAt(i, base.clone().offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12));
+  });
+  g.add(tronco, copa);
+  return g;
+}
+
+// ---------- Alto Xingu ----------
+
+/** Casa oval de sapé (perfil de ogiva girado e esticado), com porta para a praça e para os fundos. */
+function casaOval(raio: number, altura: number, esticar: number, mat: THREE.Material, matPorta: THREE.Material): THREE.Group {
+  const perfil: THREE.Vector2[] = [];
+  const n = 9;
+  for (let i = 0; i <= n; i++) {
+    const s = i / n;
+    perfil.push(new THREE.Vector2(raio * Math.pow(1 - Math.pow(s, 1.7), 0.62), altura * s));
+  }
+  const casa = new THREE.Mesh(new THREE.LatheGeometry(perfil, 18), mat);
+  casa.scale.x = esticar;
+  const g = new THREE.Group();
+  g.add(casa);
+  for (const lado of [1, -1]) {
+    const porta = new THREE.Mesh(new THREE.BoxGeometry(raio * 0.42, altura * 0.3, 0.12), matPorta);
+    porta.position.set(0, altura * 0.15, lado * raio * 0.97);
+    g.add(porta);
+  }
+  return g;
+}
+
+function xingu(): { grupo: THREE.Group; pecas: PecaPronta[] } {
+  const grupo = new THREE.Group();
+  const pecas: PecaPronta[] = [];
+
+  const p = praca(6.4);
+  grupo.add(p);
+  pecas.push({ id: 'praca', objeto: p, ancora: new THREE.Vector3(-2.6, -3.6, 0.1) }); // círculo deitado: (x, y, z) local = (x, z, -y) no mundo
+
+  // Casas em roda, com a porta da frente virada para o centro.
+  const casas = new THREE.Group();
+  const matCasa = material(corDe('casa-comunal'));
+  const matPorta = material('#3a2a1c');
+  const total = 8;
+  let ancora = new THREE.Vector3();
+  for (let i = 0; i < total; i++) {
+    const a = -Math.PI / 2 + Math.PI / total + (i / total) * Math.PI * 2;
+    const casa = casaOval(1.4, 3.3, 1.85, matCasa, matPorta);
+    casa.position.set(Math.cos(a) * 9, 0, Math.sin(a) * 9);
+    casa.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
+    casas.add(casa);
+    if (i === 1) ancora = casa.position.clone().setY(3.4);
+  }
+  grupo.add(casas);
+  pecas.push({ id: 'casa-comunal', objeto: casas, ancora });
+
+  const flautas = casaOval(0.85, 2.1, 1.5, material(corDe('casa-flautas')), material('#3a2a1c'));
+  flautas.rotation.y = Math.PI / 2;
+  grupo.add(flautas);
+  pecas.push({ id: 'casa-flautas', objeto: flautas, ancora: new THREE.Vector3(0, 2.2, 0) });
+
+  // Canoa de casca no porto, na beira do rio.
+  const canoa = new THREE.Group();
+  const casco = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+    material(corDe('canoa'), { side: THREE.DoubleSide }),
+  );
+  casco.scale.set(1.7, 0.36, 0.34);
+  const remo = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.14), material('#5a4029'));
+  remo.position.set(0.2, 0.02, 0);
+  remo.rotation.y = 0.3;
+  canoa.add(casco, remo);
+  canoa.position.set(2.4, 0.16, rioZ(2.4) + 0.4);
+  canoa.rotation.y = -0.18;
+  grupo.add(canoa);
+  pecas.push({ id: 'canoa', objeto: canoa, ancora: new THREE.Vector3(0, 0.3, 0) });
+
+  return { grupo, pecas };
+}
+
+// ---------- Yanomami ----------
+
+function yanomami(r: () => number): { grupo: THREE.Group; pecas: PecaPronta[]; chamas: THREE.Mesh[]; frente: THREE.Mesh } {
+  const grupo = new THREE.Group();
+  const pecas: PecaPronta[] = [];
+
+  const p = praca(5.1);
+  grupo.add(p);
+  pecas.push({ id: 'praca', objeto: p, ancora: new THREE.Vector3(1.8, -1.6, 0) });
+
+  // Casa em anel: telhado alto do lado do pátio, baixo do lado de fora.
+  // Fica uma passagem aberta do lado do caminho para o rio.
+  const yano = new THREE.Group();
+  const DENTRO = 5.4;
+  const FORA = 9.4;
+  const perfil = [
+    new THREE.Vector2(FORA, 0),
+    new THREE.Vector2(FORA, 1.0),
+    new THREE.Vector2(DENTRO, 3.8),
+    new THREE.Vector2(DENTRO - 0.12, 3.62),
+    new THREE.Vector2(FORA - 0.2, 0.86),
+    new THREE.Vector2(FORA - 0.2, 0),
+  ];
+  const vao = 0.32; // passagem, em radianos
+  // LatheGeometry gira em torno de y a partir de +z; a passagem fica virada para -z (o rio).
+  // O telhado vem em pedaços: o da frente (virado para a câmera) some com o Corte,
+  // para ver o fogo e as redes das famílias embaixo.
+  const matTelhado = material(corDe('yano'), { side: THREE.DoubleSide });
+  const FRENTE = 0.61; // direção da câmera, medida a partir de +z
+  const MEIA = 0.85;
+  const pedaco = (de: number, ate: number): THREE.Mesh =>
+    new THREE.Mesh(new THREE.LatheGeometry(perfil, Math.max(4, Math.round(((ate - de) / (Math.PI * 2)) * 72)), de, ate - de), matTelhado);
+  const frente = pedaco(FRENTE - MEIA, FRENTE + MEIA);
+  yano.add(
+    frente,
+    pedaco(FRENTE + MEIA, Math.PI - vao / 2),
+    pedaco(Math.PI + vao / 2, Math.PI * 2 + FRENTE - MEIA),
+  );
+  const esteios = new THREE.Group();
+  const matEsteio = material('#6b4e33');
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < vao / 2 + 0.05) continue;
+    const e = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 3.7, 5), matEsteio);
+    e.position.set(Math.cos(a) * (DENTRO + 0.05), 1.85, Math.sin(a) * (DENTRO + 0.05));
+    esteios.add(e);
+  }
+  yano.add(esteios);
+  grupo.add(yano);
+  pecas.push({ id: 'yano', objeto: yano, ancora: new THREE.Vector3(Math.cos(3.7) * 7.6, 2.6, Math.sin(3.7) * 7.6) });
+
+  // Fogo e redes de cada família, embaixo do telhado.
+  const familias = new THREE.Group();
+  const matPedra = material('#8d8a84');
+  const matLenha = material('#4a3524');
+  const matChama = material(corDe('fogos'), { emissive: '#ff7a1a', emissiveIntensity: 0.9, flatShading: true });
+  const matRede = material('#c9784a', { side: THREE.DoubleSide });
+  const chamas: THREE.Mesh[] = [];
+  const n = 12;
+  let ancora = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + ((i + 0.5) / n) * Math.PI * 2;
+    const c = new THREE.Vector3(Math.cos(a) * 7.1, 0, Math.sin(a) * 7.1);
+    const fogo = new THREE.Group();
+    for (let k = 0; k < 5; k++) {
+      const pedra = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), matPedra);
+      pedra.position.set(Math.cos(k * 1.26) * 0.5, 0.1, Math.sin(k * 1.26) * 0.5);
+      fogo.add(pedra);
+    }
+    for (let k = 0; k < 3; k++) {
+      const lenha = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 5), matLenha);
+      lenha.rotation.set(Math.PI / 2, 0, k * 1.05);
+      lenha.position.y = 0.1;
+      fogo.add(lenha);
+    }
+    const chama = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 7), matChama);
+    chama.position.y = 0.48;
+    fogo.add(chama);
+    chamas.push(chama);
+    fogo.position.copy(c);
+    familias.add(fogo);
+    // Duas redes em volta do fogo, presas entre os esteios de dentro e de fora.
+    for (const lado of [-1, 1]) {
+      const da = lado * 0.13;
+      const de = new THREE.Vector3(Math.cos(a + da) * 5.7, 1.25, Math.sin(a + da) * 5.7);
+      const ate = new THREE.Vector3(Math.cos(a + da * 1.6) * 8.4, 0.95, Math.sin(a + da * 1.6) * 8.4);
+      const meio = de.clone().lerp(ate, 0.5).setY(0.35);
+      const curva = new THREE.QuadraticBezierCurve3(de, meio, ate);
+      const rede = new THREE.Mesh(new THREE.TubeGeometry(curva, 14, 0.26, 6, false), matRede);
+      familias.add(rede);
+    }
+    if (i === 3) ancora = c.clone().setY(0.6);
+  }
+  void r;
+  grupo.add(familias);
+  pecas.push({ id: 'fogos', objeto: familias, ancora });
+
+  return { grupo, pecas, chamas, frente };
+}
+
+// ---------- Tudo junto ----------
+
+export function criarAldeias(): Aldeias {
+  const r = sorteio(84);
+  const comum = new THREE.Group();
+  comum.add(chao());
+  const pecas: PecaPronta[] = [];
+
+  const oRio = rio();
+  comum.add(oRio);
+  pecas.push({ id: 'rio', objeto: oRio, ancora: new THREE.Vector3(-6, 0.3, rioZ(-6)) });
+  const aRoca = roca(r);
+  comum.add(aRoca);
+  pecas.push({ id: 'roca', objeto: aRoca, ancora: new THREE.Vector3(Math.cos(0.42) * 14.6, 1.6, Math.sin(0.42) * 14.6) });
+  const aMata = mata(r);
+  comum.add(aMata);
+  pecas.push({ id: 'mata', objeto: aMata, ancora: new THREE.Vector3(Math.cos(2.3) * 15.5, 4, Math.sin(2.3) * 15.5) });
+
+  const x = xingu();
+  const y = yanomami(r);
+  pecas.push(...x.pecas, ...y.pecas);
+
+  return {
+    comum,
+    xingu: x.grupo,
+    yanomami: y.grupo,
+    pecas,
+    cortar: (sim) => void (y.frente.visible = !sim),
+    animar: (_dt, t, mover) => {
+      y.chamas.forEach((c, i) => {
+        const s = mover ? 1 + 0.18 * Math.sin(t * 9 + i * 1.7) + 0.08 * Math.sin(t * 23 + i) : 1;
+        c.scale.set(1, s, 1);
+      });
+    },
+  };
+}
