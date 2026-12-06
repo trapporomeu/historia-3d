@@ -1,31 +1,23 @@
 /* ==========================================================================
-   Cores e fontes da matéria (cópia do site no momento em que o projeto foi criado)
-   Texto corrido em todas: Atkinson Hyperlegible Next (feita pelo Braille
-   Institute para máxima legibilidade, boa no projetor e para quem está
-   aprendendo a ler). Números e códigos: Atkinson Hyperlegible Mono.
-
-   - Ciências · Laboratório. Bricolage Grotesque. Verde de bancada e as duas
-     cores da coloração de lâminas (H&E): hematoxilina (roxo) e eosina (rosa).
-   - Geografia · Atlas. Source Serif 4 nos títulos, Sofia Sans Condensed nos
-     rótulos em caixa-alta, como num mapa. Terracota do relevo, azul da
-     hidrografia (em itálico, como os nomes de rios) e verde das planícies.
-   - História · Museu. EB Garamond, versaletes nas etiquetas de acervo.
-     Papel de arquivo, vermelho de lacre e dourado de moldura.
-   - Matemática · Caderno. Space Grotesk e anotações à mão em Caveat.
-     Papel quadriculado, caneta azul, caneta vermelha do professor e
-     marca-texto amarelo.
+   Identidade de cada matéria: fonte dos títulos e cores.
+   Texto corrido em todas: Figtree.
+   - Ciências:   Bricolage Grotesque. Verde de bancada; rosa e roxo da coloração
+                 de lâminas (eosina e hematoxilina) só em detalhes.
+   - Geografia:  Source Serif 4, a serifa dos atlas. Terracota do relevo e o azul
+                 da hidrografia.
+   - História:   EB Garamond. Papel de arquivo, vermelho de lacre e dourado.
+   - Matemática: Space Grotesk. Papel quadriculado, caneta azul, caneta vermelha
+                 e marca-texto amarelo.
    O atributo data-materia fica no <html>; data-tema (claro/escuro) também.
    ========================================================================== */
 
 :root {
-  --fonte-texto: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
-  --fonte-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+  --fonte-texto: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
 }
 
 /* ---------- Ciências ---------- */
 :root[data-materia='ciencias'] {
   --fonte-titulo: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
-  --fonte-rotulo: var(--fonte-mono);
   --peso-titulo: 700;
   --papel: #f2f6f2;
   --papel-2: #e3ebe4;
@@ -58,7 +50,6 @@
 /* ---------- Geografia ---------- */
 :root[data-materia='geografia'] {
   --fonte-titulo: 'Source Serif 4 Variable', Georgia, serif;
-  --fonte-rotulo: 'Sofia Sans Condensed Variable', 'Arial Narrow', sans-serif;
   --peso-titulo: 600;
   --papel: #f5efe2;
   --papel-2: #ebe1cc;
@@ -90,7 +81,6 @@
 /* ---------- História ---------- */
 :root[data-materia='historia'] {
   --fonte-titulo: 'EB Garamond Variable', Garamond, Georgia, serif;
-  --fonte-rotulo: 'EB Garamond Variable', Garamond, Georgia, serif;
   --peso-titulo: 550;
   --papel: #f2e9d8;
   --papel-2: #e6d8bf;
@@ -124,8 +114,6 @@
 /* ---------- Matemática ---------- */
 :root[data-materia='matematica'] {
   --fonte-titulo: 'Space Grotesk Variable', 'Segoe UI', sans-serif;
-  --fonte-rotulo: var(--fonte-mono);
-  --fonte-mao: 'Caveat Variable', 'Segoe Print', cursive;
   --peso-titulo: 650;
   --papel: #f7f9fd;
   --papel-2: #e8edf7;

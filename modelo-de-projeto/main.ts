@@ -1,8 +1,8 @@
 /*
  * CRÉDITOS deste projeto
  * - 3D: Three.js (MIT), camera-controls (MIT).
- * - Fontes: Atkinson Hyperlegible Next e Mono (Braille Institute) e a fonte de
- *   títulos da matéria, todas sob a SIL Open Font License.
+ * - Fontes: Figtree no texto e a fonte de títulos da matéria, todas sob a
+ *   SIL Open Font License.
  * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
  * - Modelos, texturas e dados de terceiros: liste aqui (autor, fonte, licença).
  */

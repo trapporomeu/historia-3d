@@ -43,7 +43,7 @@ export async function montarVitrine(figura: HTMLElement, materia: Materia, dica:
       legendaEl,
       h('p', { class: 'vitrine-titulo' }, 'Célula animal em corte'),
       legenda(LEGENDA),
-      h('p', { class: 'nota' }, 'Modelo didático: fora de escala, cores ilustrativas.'),
+      h('p', { class: 'nota' }, 'Fora de escala, com cores ilustrativas.'),
     );
   }
 
@@ -53,9 +53,8 @@ export async function montarVitrine(figura: HTMLElement, materia: Materia, dica:
     preencher(
       legendaEl,
       h('p', { class: 'vitrine-titulo' }, 'Bloco-diagrama'),
-      h('p', { class: 'vitrine-texto' }, 'Um recorte do terreno: o relevo na superfície, com curvas de nível, e as camadas de rocha nas laterais.'),
+      h('p', { class: 'vitrine-texto' }, 'Um pedaço de terreno recortado: o relevo com curvas de nível em cima e as camadas de rocha dos lados.'),
       legenda(LEGENDA),
-      h('p', { class: 'nota' }, 'Relevo ilustrativo.'),
     );
   }
 
@@ -64,12 +63,11 @@ export async function montarVitrine(figura: HTMLElement, materia: Materia, dica:
     const { virar } = montar(vitrine);
     preencher(
       legendaEl,
-      h('p', { class: 'etiqueta-acervo' }, 'Acervo · Instrumentos de medir o tempo'),
       h('p', { class: 'vitrine-titulo' }, 'Ampulheta'),
       h(
         'p',
         { class: 'vitrine-texto' },
-        'Mede um intervalo de tempo pela areia que escorre de um bulbo para o outro. Aparece em registros europeus desde o século XIV e foi muito usada nos navios para marcar os turnos de vigia.',
+        'Mede o tempo pela areia que passa de um bulbo para o outro. Aparece em registros europeus desde o século XIV, e nos navios marcava os turnos de vigia.',
       ),
       h('button', { class: 'botao', type: 'button', onclick: virar }, icone('reiniciar'), 'Virar a ampulheta'),
     );
@@ -77,7 +75,7 @@ export async function montarVitrine(figura: HTMLElement, materia: Materia, dica:
 
   if (materia === 'matematica') {
     const { montar, SOLIDOS } = await import('./vitrines/matematica');
-    const nome = h('p', { class: 'vitrine-titulo' });
+    const nome = h('p', { class: 'vitrine-texto' });
     const euler = h('p', { class: 'euler', 'aria-live': 'polite' });
     const botoes = SOLIDOS.map((s, i) =>
       h('button', { class: 'chip', type: 'button', 'aria-pressed': 'false', onclick: () => { parar(); controle.mostrar(i); } }, s.nome.replace(/ \(.*\)/, '')),
@@ -100,7 +98,7 @@ export async function montarVitrine(figura: HTMLElement, materia: Materia, dica:
     palco.append(euler);
     preencher(
       legendaEl,
-      h('p', { class: 'etiqueta-figura' }, 'Os cinco poliedros de Platão'),
+      h('p', { class: 'vitrine-titulo' }, 'Os cinco poliedros de Platão'),
       nome,
       h('div', { class: 'chips', role: 'group', 'aria-label': 'Escolher poliedro' }, ...botoes),
     );

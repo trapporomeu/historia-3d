@@ -13,6 +13,9 @@
   --escala: 1;
   --duracao: 0.22s;
   color-scheme: light;
+  accent-color: var(--acento);
+  caret-color: var(--acento);
+  scrollbar-color: color-mix(in srgb, var(--tinta) 28%, transparent) transparent;
 }
 
 [data-tema='escuro'] {
@@ -58,7 +61,7 @@ h1, h2, h3 {
 }
 
 p { margin: 0; }
-a { color: inherit; }
+a { color: inherit; text-underline-offset: 0.18em; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 

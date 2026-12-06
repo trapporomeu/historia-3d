@@ -1,4 +1,3 @@
-/** Fontes de História 3D (só as que esta matéria usa; ficam guardadas para uso offline). */
-import '@fontsource-variable/atkinson-hyperlegible-next';
-import '@fontsource-variable/atkinson-hyperlegible-mono';
+/** Fontes de História 3D: Figtree no texto e EB Garamond nos títulos (guardadas para uso offline). */
+import '@fontsource-variable/figtree';
 import '@fontsource-variable/eb-garamond';

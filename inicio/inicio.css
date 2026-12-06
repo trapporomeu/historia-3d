@@ -1,12 +1,13 @@
 /* ==========================================================================
    Páginas de navegação (inicial e submatérias)
-   Base comum + identidade de cada matéria no fim do arquivo.
+   Regra de forma: o que se clica (botões, busca, atalhos) é pílula; blocos
+   (cartões, vitrine) usam --raio, que muda por matéria.
    ========================================================================== */
 
 .portal {
-  max-width: 78rem;
+  max-width: 76rem;
   margin: 0 auto;
-  padding: 0 clamp(1rem, 4vw, 2.5rem);
+  padding: 0 clamp(1.1rem, 4vw, 2.5rem);
 }
 
 /* ---------- Topo ---------- */
@@ -15,19 +16,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1.1rem 0;
+  height: 4.25rem;
 }
-.marca {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  text-decoration: none;
-}
-.marca-logo { width: 2.3rem; height: 2.3rem; color: var(--tinta); flex: none; }
+.marca { display: inline-flex; align-items: center; gap: 0.65rem; text-decoration: none; }
+.marca-logo { width: 2rem; height: 2rem; color: var(--tinta); flex: none; }
 .marca-logo svg { width: 100%; height: 100%; display: block; }
-.marca-nome { display: grid; line-height: 1.1; }
-.marca-nome strong { font-family: var(--fonte-titulo); font-size: 1.3rem; font-weight: var(--peso-titulo); letter-spacing: -0.01em; }
-.marca-nome small { font-family: var(--fonte-rotulo); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--acento); }
+.marca-nome { font-family: var(--fonte-titulo); font-size: 1.25rem; font-weight: var(--peso-titulo); letter-spacing: -0.01em; }
 .portal-topo-acoes { display: flex; gap: 0.15rem; }
 
 /* ---------- Abertura ---------- */
@@ -35,120 +29,53 @@
 .abertura {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(1.5rem, 4vw, 4rem);
-  padding: clamp(1.5rem, 5vw, 3.5rem) 0 clamp(2rem, 5vw, 3.5rem);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  padding: clamp(1.5rem, 4vw, 3.5rem) 0 clamp(3rem, 6vw, 5rem);
   isolation: isolate;
 }
-.abertura.compacta { grid-template-columns: minmax(0, 1fr); padding-bottom: 2rem; }
-.abertura-texto-bloco { display: grid; gap: 1.1rem; align-content: center; }
-.abertura-sobre {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-family: var(--fonte-rotulo);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--tinta-3);
-}
-.abertura-icone {
-  display: grid;
-  place-items: center;
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 0.75rem;
-  background: var(--acento);
-  color: var(--sobre-acento);
-  flex: none;
-}
-.abertura-icone .icone { width: 1.4rem; height: 1.4rem; }
+.abertura-texto-bloco { display: grid; gap: 1.4rem; }
 .abertura h1 {
-  font-size: clamp(2.6rem, 5.8vw, 4.8rem);
-  line-height: 1;
+  font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+  line-height: 1.06;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .abertura h1 em { font-style: normal; color: var(--acento); }
-.abertura.compacta h1 { font-size: clamp(2.3rem, 5vw, 3.8rem); }
-.abertura-texto { max-width: 36rem; font-size: 1.15rem; line-height: 1.5; color: var(--tinta-2); text-wrap: pretty; }
-.abertura-texto.menor { font-size: 0.95rem; color: var(--tinta-3); }
-.abertura-numeros { display: flex; flex-wrap: wrap; gap: clamp(1.5rem, 4vw, 3rem); margin: 0.5rem 0 0; }
-.abertura-numeros div { display: flex; flex-direction: column-reverse; }
-.abertura-numeros dt { font-size: 0.82rem; color: var(--tinta-3); }
-.abertura-numeros dd {
-  margin: 0;
-  font-family: var(--fonte-titulo);
-  font-size: 2.4rem;
-  font-weight: var(--peso-titulo);
-  line-height: 1.1;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.abertura-titulo-sub { display: flex; align-items: center; gap: 1rem; }
+.abertura-texto { max-width: 34ch; font-size: clamp(1.1rem, 1.6vw, 1.25rem); line-height: 1.5; color: var(--tinta-2); text-wrap: pretty; }
 
-/* O que dá para fazer nos projetos */
-.gestos {
-  list-style: none;
-  margin: 0.25rem 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6rem;
-  max-width: 38rem;
-}
-.gestos li {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.7rem 0.85rem 0.8rem;
-  border: 1px solid var(--linha);
-  border-radius: var(--raio);
-  background: color-mix(in srgb, var(--superficie) 75%, transparent);
-  font-size: 0.88rem;
-  line-height: 1.35;
+/* Página de submatéria */
+.abertura.compacta { display: block; padding-bottom: 2.25rem; }
+.abertura.compacta h1 { display: flex; align-items: center; gap: 0.9rem; margin-top: 1.25rem; font-size: clamp(2.3rem, 5vw, 3.6rem); }
+.abertura.compacta .abertura-texto { margin-top: 0.9rem; max-width: 48ch; }
+.abertura-icone { display: inline-grid; color: var(--acento); }
+.abertura-icone .icone { width: 0.95em; height: 0.95em; }
+.trilha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.95rem;
   color: var(--tinta-2);
+  text-decoration: none;
 }
-.gestos strong {
-  font-family: var(--fonte-titulo);
-  font-size: 1.25rem;
-  font-weight: var(--peso-titulo);
-  line-height: 1.1;
-  color: var(--acento);
-}
-
-.trilha { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.88rem; color: var(--tinta-3); }
-.trilha a { color: var(--acento); text-decoration: none; font-weight: 500; }
-.trilha a:hover { text-decoration: underline; }
-
-/* Selo com o ícone da submatéria */
-.selo-sub {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  flex: none;
-  border-radius: 0.8rem;
-  background: color-mix(in srgb, var(--acento) 13%, var(--superficie));
-  color: var(--acento);
-}
-.selo-sub .icone { width: 1.55rem; height: 1.55rem; }
-.selo-sub.grande { width: 4rem; height: 4rem; border-radius: 1.1rem; }
-.selo-sub.grande .icone { width: 2.3rem; height: 2.3rem; }
+.trilha .icone { width: 1.1em; height: 1.1em; }
+.trilha:hover { color: var(--acento); }
 
 /* ---------- Vitrine 3D ---------- */
 
-.vitrine { margin: 0; display: grid; gap: 1rem; min-width: 0; }
+.vitrine { margin: 0; display: grid; gap: 1.1rem; min-width: 0; }
 .vitrine-palco {
   position: relative;
   aspect-ratio: 1;
   width: 100%;
-  max-width: 34rem;
+  max-width: 33rem;
   justify-self: center;
   touch-action: pan-y;
 }
 .vitrine-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-.vitrine .arrastando .vitrine-canvas, .vitrine-palco.arrastando .vitrine-canvas { cursor: grabbing; }
+.vitrine-palco.arrastando .vitrine-canvas { cursor: grabbing; }
 .vitrine-dica {
   position: absolute;
   left: 50%;
@@ -157,28 +84,26 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.3rem 0.75rem;
+  padding: 0.3rem 0.8rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--superficie) 85%, transparent);
-  border: 1px solid var(--linha);
-  font-size: 0.76rem;
+  background: color-mix(in srgb, var(--superficie) 90%, transparent);
+  font-size: 0.82rem;
   color: var(--tinta-2);
   white-space: nowrap;
   pointer-events: none;
-  backdrop-filter: blur(4px);
   transition: opacity 0.4s;
 }
 .vitrine-palco.arrastando .vitrine-dica { opacity: 0; }
 .vitrine-dica .icone { width: 1.1em; height: 1.1em; color: var(--acento); }
-.vitrine-legenda-bloco { display: grid; gap: 0.5rem; max-width: 34rem; justify-self: center; width: 100%; }
-.vitrine-titulo { font-family: var(--fonte-titulo); font-size: 1.25rem; font-weight: var(--peso-titulo); }
-.vitrine-texto { font-size: 0.92rem; color: var(--tinta-2); }
-.vitrine-legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.84rem; color: var(--tinta-2); }
+.vitrine-legenda-bloco { display: grid; gap: 0.45rem; max-width: 33rem; justify-self: center; width: 100%; }
+.vitrine-titulo { font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: var(--peso-titulo); }
+.vitrine-texto { font-size: 0.95rem; color: var(--tinta-2); }
+.vitrine-legenda { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: 0.88rem; color: var(--tinta-2); }
 .vitrine-legenda li { display: inline-flex; align-items: center; gap: 0.4rem; }
-.vitrine-legenda .ponto { width: 0.75rem; height: 0.75rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+.vitrine-legenda .ponto { width: 0.7rem; height: 0.7rem; border-radius: 50%; }
 .vitrine.sem-3d .vitrine-palco { display: none; }
 
-/* ---------- Filtros ---------- */
+/* ---------- Busca e atalhos ---------- */
 
 .filtros {
   position: sticky;
@@ -187,182 +112,133 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1rem;
-  padding: 0.9rem 0;
-  background: color-mix(in srgb, var(--papel) 90%, transparent);
-  backdrop-filter: blur(10px);
-  border-top: 1px solid var(--linha);
+  gap: 0.75rem;
+  padding: 0.85rem 0;
+  background: color-mix(in srgb, var(--papel) 94%, transparent);
   border-bottom: 1px solid var(--linha);
 }
 .busca {
-  flex: 1 1 16rem;
+  flex: 0 1 19rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 2.75rem;
   padding: 0 1rem;
-  min-height: 2.8rem;
-  border: 1.5px solid var(--linha);
+  border: 1px solid var(--linha);
   border-radius: 999px;
   background: var(--superficie);
   color: var(--tinta-3);
   transition: border-color var(--duracao);
 }
 .busca:focus-within { border-color: var(--acento); }
-.busca-campo { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); font-size: 0.98rem; }
+.busca .icone { width: 1.15em; height: 1.15em; }
+.busca-campo { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--tinta); }
 .busca-campo::placeholder { color: var(--tinta-3); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.chip {
+.atalhos { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.atalho {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 2.4rem;
-  padding: 0.3rem 0.85rem;
-  border: 1.5px solid var(--linha);
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
   border-radius: 999px;
-  background: var(--superficie);
-  font-size: 0.88rem;
-  transition: background var(--duracao), border-color var(--duracao), color var(--duracao);
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--tinta-2);
+  text-decoration: none;
+  transition: background var(--duracao), color var(--duracao);
 }
-.chip .icone { width: 1.15em; height: 1.15em; color: var(--acento); }
-.chip:hover { border-color: var(--acento); }
-.chip[aria-pressed='true'] { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
-.chip[aria-pressed='true'] .icone { color: inherit; }
+.atalho .icone { width: 1.15em; height: 1.15em; color: var(--acento); }
+.atalho:hover { background: color-mix(in srgb, var(--acento) 10%, transparent); color: var(--tinta); }
 
-.interruptor.pequeno { font-size: 0.88rem; color: var(--tinta-2); display: inline-flex; align-items: center; gap: 0.6rem; cursor: pointer; position: relative; }
-.interruptor.pequeno input { position: absolute; opacity: 0; width: 2.5rem; height: 1.5rem; margin: 0; cursor: pointer; }
-.interruptor-trilho { flex: none; width: 2.5rem; height: 1.5rem; border-radius: 999px; background: var(--linha); position: relative; transition: background var(--duracao); }
-.interruptor-trilho::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: calc(1.5rem - 6px);
-  height: calc(1.5rem - 6px);
-  border-radius: 50%;
-  background: var(--superficie);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
-  transition: transform var(--duracao);
-}
-.interruptor input:checked + .interruptor-trilho { background: var(--acento); }
-.interruptor input:checked + .interruptor-trilho::after { transform: translateX(1rem); }
-.interruptor input:focus-visible + .interruptor-trilho { outline: 3px solid var(--destaque); outline-offset: 2px; }
-
-.contagem { padding-top: 1rem; font-size: 0.88rem; color: var(--tinta-3); }
+.contagem { padding-top: 1.25rem; font-size: 0.92rem; color: var(--tinta-3); }
 .contagem:empty { display: none; }
 
-/* ---------- Submatérias e cartões ---------- */
+/* ---------- Submatérias e projetos ---------- */
 
-.lista { display: grid; gap: clamp(2.75rem, 6vw, 4.25rem); padding: 2.5rem 0 4rem; }
+.lista { display: grid; gap: clamp(3.5rem, 7vw, 5rem); padding: 3rem 0 5rem; }
 
-.sub { display: grid; gap: 1.1rem; scroll-margin-top: 6rem; }
-.sub-topo { display: flex; align-items: center; gap: 1rem; }
-.sub-cabeca { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
-.sub-topo h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -0.015em; }
-.sub-topo h2 a { text-decoration: none; }
+.sub { display: grid; gap: 1.5rem; scroll-margin-top: 6rem; }
+.sub-topo { display: grid; gap: 0.35rem; }
+.sub-topo h2 { font-size: clamp(1.65rem, 3vw, 2.15rem); letter-spacing: -0.02em; }
+.sub-topo h2 a { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; }
 .sub-topo h2 a:hover { color: var(--acento); }
-.sub-descricao { color: var(--tinta-2); font-size: 0.95rem; max-width: 46rem; }
-.sub-link {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--acento);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.sub-link:hover { text-decoration: underline; }
-.sub-link .icone { width: 1.1em; height: 1.1em; }
+.sub-icone { display: inline-grid; color: var(--acento); }
+.sub-icone .icone { width: 0.9em; height: 0.9em; }
+.sub-descricao { color: var(--tinta-2); max-width: 60ch; }
 
-.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.8rem; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1.75rem 1.5rem; }
 
+/* Projeto que ainda não existe: só texto, sem caixa. */
 .cartao {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  min-height: 10rem;
-  padding: 1rem 1.1rem 0.95rem;
-  border: 1px solid var(--linha);
-  border-radius: var(--raio);
-  background: color-mix(in srgb, var(--superficie) 70%, transparent);
-  text-decoration: none;
+  gap: 0.35rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--linha);
   color: var(--tinta-2);
 }
-.cartao-numero {
-  font-family: var(--fonte-rotulo);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--tinta-3);
-}
-.cartao-titulo { font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: var(--peso-titulo); line-height: 1.15; color: var(--tinta); margin: 0; }
-.cartao-texto { font-size: 0.92rem; line-height: 1.45; flex: 1; }
-.cartao-status {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin-top: 0.3rem;
-  font-family: var(--fonte-rotulo);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--tinta-3);
-}
-.cartao-status .icone { width: 1.1em; height: 1.1em; }
-.cartao.pronto { background: var(--superficie); box-shadow: var(--sombra); transition: transform var(--duracao), border-color var(--duracao); }
-.cartao.pronto .cartao-numero, .cartao.pronto .cartao-status { color: var(--acento); }
-.cartao.pronto:hover { transform: translateY(-3px); border-color: var(--acento); }
-.cartao[aria-disabled='true'] .cartao-titulo { color: color-mix(in srgb, var(--tinta) 82%, var(--papel)); }
+.cartao-titulo { font-family: var(--fonte-titulo); font-size: 1.15rem; font-weight: var(--peso-titulo); line-height: 1.2; color: var(--tinta); }
+.cartao-texto { font-size: 0.95rem; line-height: 1.45; flex: 1; }
+.cartao-breve { font-size: 0.82rem; color: var(--tinta-3); }
 
-.vazio { padding: 3rem 0; text-align: center; display: grid; gap: 0.5rem; font-family: var(--fonte-titulo); font-size: 1.3rem; }
-.vazio .nota { font-family: var(--fonte-texto); }
+/* Projeto pronto: cartão que se destaca e abre. */
+.cartao.pronto {
+  padding: 1.1rem 1.2rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  text-decoration: none;
+  transition: transform var(--duracao), border-color var(--duracao);
+}
+.cartao.pronto:hover { transform: translateY(-2px); border-color: var(--acento); }
+.cartao.pronto:active { transform: translateY(0); }
+.cartao-abrir { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.4rem; font-weight: 600; color: var(--acento); }
+.cartao-abrir .icone { width: 1.05em; height: 1.05em; }
+
+.vazio { padding: 2rem 0; font-size: 1.1rem; color: var(--tinta-2); }
 
 /* ---------- Outras submatérias ---------- */
 
-.outras { display: grid; gap: 1rem; padding: 0 0 4rem; }
-.outras h2 { font-size: 1.5rem; }
-.outras ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
+.outras { display: grid; gap: 1rem; padding: 0 0 4.5rem; }
+.outras h2 { font-size: 1.4rem; }
+.outras ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .outras a {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.75rem 0.9rem;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
   border: 1px solid var(--linha);
-  border-radius: var(--raio);
-  background: color-mix(in srgb, var(--superficie) 70%, transparent);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-weight: 500;
   text-decoration: none;
-  transition: border-color var(--duracao), transform var(--duracao);
+  transition: border-color var(--duracao);
 }
-.outras a:hover { border-color: var(--acento); transform: translateY(-2px); }
-.outras a > span:last-child { display: grid; }
-.outras strong { font-weight: 700; }
-.outras small { font-size: 0.8rem; color: var(--tinta-3); }
+.outras a .icone { width: 1.2em; height: 1.2em; color: var(--acento); }
+.outras a:hover { border-color: var(--acento); }
 
 /* ---------- Rodapé ---------- */
 
-.portal-rodape { display: grid; gap: 0.35rem; padding: 2rem 0 3rem; border-top: 1px solid var(--linha); font-size: 0.92rem; color: var(--tinta-2); }
-.portal-rodape strong { color: var(--tinta); font-weight: 700; }
+.portal-rodape { padding: 1.75rem 0 2.5rem; border-top: 1px solid var(--linha); font-size: 0.9rem; color: var(--tinta-3); }
 
 /* ==========================================================================
-   CIÊNCIAS · caderno de laboratório
+   CIÊNCIAS · campo do microscópio
    ========================================================================== */
 
+[data-materia='ciencias'] { --raio: 14px; }
 [data-materia='ciencias'] .vitrine-palco {
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 45%, #ffffff 0%, #f3f7f0 45%, #dfe8db 72%, #b9c8b6 100%);
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f3f7f0 45%, #dfe8db 72%, #b9c8b6 100%);
   box-shadow:
     0 0 0 10px #1c2622,
     0 0 0 13px #3a4943,
     0 0 0 14px #0c1210,
-    0 24px 60px -24px rgb(10 30 22 / 0.6),
-    inset 0 0 50px rgb(40 70 55 / 0.35);
+    0 24px 60px -24px rgb(10 30 22 / 0.55),
+    inset 0 0 50px rgb(40 70 55 / 0.3);
   overflow: hidden;
   margin: 14px;
   width: calc(100% - 28px);
@@ -370,45 +246,16 @@
 [data-tema='escuro'][data-materia='ciencias'] .vitrine-palco {
   background: radial-gradient(circle at 50% 45%, #2a3a33 0%, #1d2a25 55%, #121b17 100%);
 }
-.reticulo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  fill: none;
-  stroke: rgb(19 33 28 / 0.28);
-  stroke-width: 0.5;
-}
-[data-tema='escuro'] .reticulo { stroke: rgb(230 239 233 / 0.25); }
+.reticulo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: rgb(15 31 26 / 0.25); stroke-width: 0.5; }
+[data-tema='escuro'] .reticulo { stroke: rgb(228 239 233 / 0.22); }
 [data-materia='ciencias'] .vitrine-dica { bottom: 12%; }
-[data-materia='ciencias'] .cartao { border-radius: 14px; }
-[data-materia='ciencias'] .cartao-numero::before {
-  content: '';
-  display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: 0.45rem;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.55;
-  vertical-align: 0.02rem;
-}
-[data-materia='ciencias'] .selo-sub { border-radius: 50%; }
-/* As três cores da bancada: verde, eosina e hematoxilina. */
-[data-materia='ciencias'] .abertura-numeros div:nth-child(2) dd,
-[data-materia='ciencias'] .gestos li:nth-child(2) strong { color: var(--acento-2); }
-[data-materia='ciencias'] .abertura-numeros div:nth-child(3) dd,
-[data-materia='ciencias'] .gestos li:nth-child(3) strong { color: var(--acento-3); }
-[data-materia='ciencias'] .abertura h1 { font-variation-settings: 'wdth' 90; letter-spacing: -0.035em; }
-[data-materia='ciencias'] .gestos li { border-radius: 12px; border-top: 3px solid var(--acento); }
-[data-materia='ciencias'] .gestos li:nth-child(2) { border-top-color: var(--acento-2); }
-[data-materia='ciencias'] .gestos li:nth-child(3) { border-top-color: var(--acento-3); }
+[data-materia='ciencias'] .abertura h1 { letter-spacing: -0.035em; }
 
 /* ==========================================================================
    GEOGRAFIA · atlas
    ========================================================================== */
 
+[data-materia='geografia'] { --raio: 4px; }
 .curvas-de-nivel {
   position: absolute;
   inset: 0 calc(50% - 50vw);
@@ -417,26 +264,14 @@
   z-index: -1;
   pointer-events: none;
   /* Some embaixo e fica bem fraco atrás do texto, para não atrapalhar a leitura. */
-  --mascara: linear-gradient(to bottom, #000 70%, transparent), linear-gradient(to right, rgb(0 0 0 / 0.18) 0 48%, #000 72%);
+  --mascara: linear-gradient(to bottom, #000 70%, transparent), linear-gradient(to right, rgb(0 0 0 / 0.15) 0 48%, #000 72%);
   -webkit-mask: var(--mascara);
   -webkit-mask-composite: source-in;
   mask: var(--mascara);
   mask-composite: intersect;
 }
-@media (max-width: 860px) {
-  .curvas-de-nivel {
-    --mascara: linear-gradient(to bottom, rgb(0 0 0 / 0.35), transparent 60%), linear-gradient(#000, #000);
-  }
-}
 [data-materia='geografia'] .vitrine-palco {
-  background: var(--superficie);
-  border: 1px solid var(--tinta);
-  outline: 8px solid transparent;
   /* Moldura de mapa: régua em faixas alternadas, como nos atlas. */
-  box-shadow:
-    0 0 0 6px var(--superficie),
-    0 0 0 7px var(--tinta),
-    0 20px 50px -24px rgb(60 40 20 / 0.5);
   background-image:
     repeating-linear-gradient(90deg, var(--tinta) 0 24px, transparent 24px 48px),
     repeating-linear-gradient(90deg, var(--tinta) 0 24px, transparent 24px 48px),
@@ -446,129 +281,73 @@
   background-position: top left, bottom left, top left, top right;
   background-repeat: no-repeat;
   background-color: var(--superficie);
+  border: 1px solid var(--tinta);
+  box-shadow: 0 0 0 6px var(--superficie), 0 0 0 7px var(--tinta), 0 20px 50px -24px rgb(60 40 20 / 0.45);
   margin: 8px;
   width: calc(100% - 16px);
 }
-/* Rótulos de mapa: condensada, caixa-alta, espaçada. */
-[data-materia='geografia'] .vitrine-titulo { font-family: var(--fonte-rotulo); text-transform: uppercase; letter-spacing: 0.12em; font-size: 1.05rem; font-weight: 700; }
-[data-materia='geografia'] .abertura-sobre,
-[data-materia='geografia'] .marca-nome small { letter-spacing: 0.2em; font-size: 0.8rem; }
-/* Nomes de água ficam em itálico azul, como nos atlas. */
-[data-materia='geografia'] .abertura h1 em { font-style: italic; font-weight: 500; color: var(--acento-2); }
-[data-materia='geografia'] .abertura h1 { letter-spacing: -0.02em; }
-[data-materia='geografia'] .gestos li { border-radius: 3px; background: var(--superficie); box-shadow: inset 0 0 0 3px var(--superficie), inset 0 0 0 4px var(--linha); }
-[data-materia='geografia'] .gestos strong { font-family: var(--fonte-rotulo); text-transform: uppercase; letter-spacing: 0.1em; font-size: 1.05rem; }
-[data-materia='geografia'] .gestos li:nth-child(2) strong { color: var(--acento-2); }
-[data-materia='geografia'] .gestos li:nth-child(3) strong { color: var(--acento-3); }
-[data-materia='geografia'] .cartao {
-  border-radius: 4px;
-  border-color: color-mix(in srgb, var(--tinta) 35%, var(--linha));
-  box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--linha);
-  padding: 1.15rem 1.2rem 1rem;
-}
-[data-materia='geografia'] .cartao.pronto { box-shadow: inset 0 0 0 3px var(--superficie), inset 0 0 0 4px var(--acento), var(--sombra); }
-[data-materia='geografia'] .cartao-numero { letter-spacing: 0.18em; font-size: 0.8rem; }
-[data-materia='geografia'] .cartao-status { letter-spacing: 0.14em; font-size: 0.78rem; }
-[data-materia='geografia'] .selo-sub { border-radius: 4px; background: transparent; border: 1.5px solid var(--acento); }
-[data-materia='geografia'] .sub-topo { padding-bottom: 0.9rem; border-bottom: 1px solid color-mix(in srgb, var(--tinta) 30%, transparent); }
+/* Nomes de água vão em itálico azul, como nos atlas. */
+[data-materia='geografia'] .abertura h1 { letter-spacing: -0.02em; line-height: 1.1; }
+[data-materia='geografia'] .abertura h1 em { font-style: italic; font-weight: 500; color: var(--acento-2); padding-bottom: 0.05em; }
+[data-materia='geografia'] .cartao { border-top-color: color-mix(in srgb, var(--tinta) 22%, transparent); }
 
 /* ==========================================================================
-   HISTÓRIA · museu e arquivo
+   HISTÓRIA · museu
    ========================================================================== */
 
+[data-materia='historia'] { --raio: 3px; }
 [data-materia='historia'] .vitrine-palco {
   aspect-ratio: 4 / 5;
-  max-width: 30rem;
-  border-radius: 6px 6px 2px 2px;
+  max-width: 29rem;
+  border-radius: 4px;
   background:
-    radial-gradient(ellipse 60% 45% at 50% 22%, rgb(255 226 180 / 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 50% 22%, rgb(255 226 180 / 0.2), transparent 70%),
     linear-gradient(#20150f, #120b08 70%, #0b0705);
   box-shadow:
-    inset 0 0 0 1px rgb(255 230 190 / 0.08),
     inset 0 -40px 60px -30px rgb(0 0 0 / 0.8),
     0 0 0 10px #3b2416,
     0 0 0 11px #a57a2a,
-    0 30px 60px -28px rgb(40 20 10 / 0.7);
+    0 30px 60px -28px rgb(40 20 10 / 0.6);
   margin: 11px;
   width: calc(100% - 22px);
 }
-[data-materia='historia'] .vitrine-dica { background: rgb(20 12 8 / 0.7); color: #e9d9bf; border-color: rgb(255 230 190 / 0.15); }
-[data-materia='historia'] .vitrine-legenda-bloco {
-  max-width: 30rem;
-  padding: 1rem 1.2rem 1.1rem;
-  background: var(--superficie);
-  border: 1px solid var(--linha);
-  border-top: 3px solid var(--acento-2);
-  box-shadow: var(--sombra);
-  justify-items: start;
-}
-.etiqueta-acervo, .etiqueta-figura {
-  font-family: var(--fonte-rotulo);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--acento-2);
-}
-[data-materia='historia'] .abertura h1 { font-weight: 500; letter-spacing: -0.015em; line-height: 1.02; }
+[data-materia='historia'] .vitrine-dica { background: rgb(20 12 8 / 0.72); color: #e9d9bf; }
+[data-materia='historia'] .vitrine-legenda-bloco { max-width: 29rem; padding: 1rem 1.2rem 1.1rem; background: var(--superficie); border: 1px solid var(--linha); box-shadow: var(--sombra); justify-items: start; }
+[data-materia='historia'] .vitrine-titulo { font-size: 1.45rem; font-weight: 500; }
+[data-materia='historia'] .abertura h1 { font-weight: 500; letter-spacing: -0.015em; }
 [data-materia='historia'] .abertura h1 em { font-style: italic; font-weight: 450; }
-[data-materia='historia'] .abertura-numeros dd { font-style: italic; font-weight: 500; }
-/* Etiquetas de acervo em versalete (letras maiúsculas pequenas). */
-[data-materia='historia'] .abertura-sobre,
-[data-materia='historia'] .marca-nome small,
-[data-materia='historia'] .etiqueta-acervo,
-[data-materia='historia'] .cartao-status {
-  text-transform: none;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
-  font-size: 0.98rem;
-}
-[data-materia='historia'] .sub-topo h2 { font-weight: 500; }
-[data-materia='historia'] .gestos li { border-radius: 2px; border-top: 3px solid color-mix(in srgb, var(--acento-2) 60%, var(--linha)); }
-[data-materia='historia'] .gestos strong { font-style: italic; font-weight: 500; font-size: 1.45rem; }
-[data-materia='historia'] .cartao {
-  border-radius: 2px;
-  border-top: 3px solid color-mix(in srgb, var(--acento-2) 55%, var(--linha));
-  padding-top: 0.9rem;
-}
-[data-materia='historia'] .cartao.pronto { border-top-color: var(--acento); }
-[data-materia='historia'] .cartao-numero { font-style: italic; text-transform: none; font-size: 0.98rem; letter-spacing: 0.01em; font-weight: 500; }
-[data-materia='historia'] .cartao-titulo { font-size: 1.35rem; font-weight: 550; }
-[data-materia='historia'] .selo-sub {
-  border-radius: 50%;
-  background: var(--superficie);
-  box-shadow: 0 0 0 2px var(--acento-2), 0 0 0 5px var(--superficie), 0 0 0 6px color-mix(in srgb, var(--acento-2) 50%, transparent);
-}
-/* Linha do tempo: as submatérias seguem a ordem cronológica. */
+[data-materia='historia'] .sub-topo h2,
+[data-materia='historia'] .cartao-titulo { font-weight: 500; }
+[data-materia='historia'] .cartao-titulo { font-size: 1.3rem; }
+/* As submatérias seguem a ordem do tempo: uma linha liga as épocas. */
 [data-materia='historia'] .lista { position: relative; padding-left: 2.25rem; }
 [data-materia='historia'] .lista::before {
   content: '';
   position: absolute;
-  left: 0.65rem;
-  top: 3.5rem;
-  bottom: 4rem;
+  left: 0.6rem;
+  top: 3.6rem;
+  bottom: 5rem;
   width: 2px;
-  background: linear-gradient(var(--acento-2), color-mix(in srgb, var(--acento-2) 25%, transparent));
+  background: linear-gradient(var(--acento-2), color-mix(in srgb, var(--acento-2) 20%, transparent));
 }
 [data-materia='historia'] .sub { position: relative; }
 [data-materia='historia'] .sub::before {
   content: '';
   position: absolute;
   left: -2.05rem;
-  top: 1.1rem;
-  width: 0.9rem;
-  height: 0.9rem;
+  top: 0.8rem;
+  width: 0.85rem;
+  height: 0.85rem;
   border-radius: 50%;
   background: var(--papel);
   border: 3px solid var(--acento);
 }
-[data-materia='historia'] .sub-topo { padding-bottom: 0.8rem; border-bottom: 3px double var(--linha); }
-[data-materia='historia'] .portal-topo { border-bottom: 3px double var(--linha); }
 
 /* ==========================================================================
    MATEMÁTICA · caderno quadriculado
    ========================================================================== */
 
+[data-materia='matematica'] { --raio: 6px; }
 /* Margem vermelha de caderno, à esquerda da página. */
 @media (min-width: 900px) {
   [data-materia='matematica'] body::before {
@@ -576,22 +355,22 @@
     position: fixed;
     top: 0;
     bottom: 0;
-    left: max(1rem, calc(50% - 39rem - 1rem));
+    left: max(1rem, calc(50% - 38rem - 1rem));
     width: 2px;
-    background: color-mix(in srgb, var(--acento-2) 55%, transparent);
+    background: color-mix(in srgb, var(--acento-2) 50%, transparent);
     pointer-events: none;
   }
 }
 [data-materia='matematica'] .vitrine-palco {
-  border-radius: 6px;
+  border-radius: var(--raio);
   background:
     linear-gradient(var(--quadricula-forte) 1px, transparent 1px) -1px -1px / 64px 64px,
     linear-gradient(90deg, var(--quadricula-forte) 1px, transparent 1px) -1px -1px / 64px 64px,
     linear-gradient(var(--quadricula) 1px, transparent 1px) -1px -1px / 16px 16px,
     linear-gradient(90deg, var(--quadricula) 1px, transparent 1px) -1px -1px / 16px 16px,
     var(--superficie);
-  border: 1.5px solid var(--tinta);
-  box-shadow: 8px 8px 0 color-mix(in srgb, var(--acento) 22%, transparent);
+  border: 1px solid var(--linha);
+  box-shadow: var(--sombra);
 }
 [data-materia='matematica'] .vitrine-dica { bottom: auto; top: 0.8rem; }
 .euler {
@@ -602,20 +381,18 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.3rem 0.9rem;
-  padding: 0.5rem 0.8rem;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--superficie) 88%, transparent);
-  border: 1px solid var(--linha);
-  font-size: 0.88rem;
+  gap: 0.2rem 1rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--raio);
+  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 .euler b { color: var(--acento); font-weight: 700; }
 .euler .conta { flex-basis: 100%; text-align: center; color: var(--tinta-2); }
-.euler .conta strong { color: var(--acento-2); font-size: 1.05rem; }
-[data-materia='matematica'] .vitrine-titulo { font-size: 1.05rem; }
-[data-materia='matematica'] .abertura h1 { letter-spacing: -0.045em; }
+.euler .conta strong { color: var(--acento-2); font-size: 1.1rem; }
+[data-materia='matematica'] .abertura h1 { letter-spacing: -0.04em; }
 /* Destaque com marca-texto amarelo, como num caderno estudado. */
 [data-materia='matematica'] .abertura h1 em {
   color: inherit;
@@ -624,26 +401,6 @@
   box-decoration-break: clone;
   padding: 0 0.06em;
 }
-[data-materia='matematica'] .abertura-numeros dd { font-family: var(--fonte-mono); font-weight: 700; letter-spacing: -0.02em; }
-/* Anotações à mão, de caneta vermelha. */
-[data-materia='matematica'] .gestos strong { font-family: var(--fonte-mao); font-size: 1.7rem; font-weight: 600; color: var(--acento-2); }
-[data-materia='matematica'] .gestos li { border-radius: 4px; background: var(--superficie); border-color: color-mix(in srgb, var(--tinta) 30%, var(--linha)); }
-[data-materia='matematica'] .etiqueta-figura { color: var(--acento-2); }
-[data-materia='matematica'] .cartao {
-  border-radius: 4px;
-  background: var(--superficie);
-  /* Marcas de canto, como figuras numeradas de um caderno. */
-  background-image:
-    linear-gradient(var(--tinta-3), var(--tinta-3)), linear-gradient(var(--tinta-3), var(--tinta-3)),
-    linear-gradient(var(--tinta-3), var(--tinta-3)), linear-gradient(var(--tinta-3), var(--tinta-3));
-  background-size: 10px 1.5px, 1.5px 10px, 10px 1.5px, 1.5px 10px;
-  background-position: right 6px top 6px, right 6px top 6px, left 6px bottom 6px, left 6px bottom 6px;
-  background-repeat: no-repeat;
-}
-[data-materia='matematica'] .cartao-numero { font-family: var(--fonte-mao); text-transform: none; letter-spacing: 0; font-size: 1.25rem; line-height: 1; color: var(--acento-2); }
-[data-materia='matematica'] .cartao.pronto .cartao-numero { color: var(--acento-2); }
-[data-materia='matematica'] .cartao-titulo { letter-spacing: -0.02em; }
-[data-materia='matematica'] .selo-sub { border-radius: 6px; background: var(--superficie); border: 1.5px solid var(--tinta); box-shadow: 3px 3px 0 color-mix(in srgb, var(--acento) 30%, transparent); }
 
 /* ---------- Telas menores ---------- */
 
@@ -651,12 +408,14 @@
   .abertura { grid-template-columns: minmax(0, 1fr); }
   .vitrine-palco { max-width: 26rem; }
   [data-materia='historia'] .vitrine-palco { max-width: 22rem; }
-  .sub-link { display: none; }
   [data-materia='historia'] .lista { padding-left: 1.75rem; }
   [data-materia='historia'] .sub::before { left: -1.55rem; }
   [data-materia='historia'] .lista::before { left: 0.4rem; }
+  .curvas-de-nivel { --mascara: linear-gradient(to bottom, rgb(0 0 0 / 0.3), transparent 60%), linear-gradient(#000, #000); }
 }
-@media (max-width: 560px) {
-  .gestos { grid-template-columns: minmax(0, 1fr); }
-  .gestos li { grid-template-columns: auto 1fr; align-items: baseline; gap: 0.5rem; }
+@media (max-width: 640px) {
+  .filtros { gap: 0.5rem; }
+  .busca { flex-basis: 100%; }
+  .atalhos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -1.1rem; padding: 0 1.1rem; }
+  .atalho { white-space: nowrap; }
 }

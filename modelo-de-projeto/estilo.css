@@ -10,12 +10,13 @@
 :root {
   --sombra: 0 1px 0 rgb(34 29 23 / 0.05), 0 14px 34px -16px rgb(34 29 23 / 0.35);
   --destaque: #f2b632;
-  --raio: 14px;
   --escala: 1;
   --duracao: 0.2s;
   --largura-bancada: 21rem;
   color-scheme: light;
+  accent-color: var(--acento);
 }
+::selection { background: color-mix(in srgb, var(--acento) 25%, transparent); }
 [data-tema='escuro'] {
   --sombra: 0 1px 0 rgb(0 0 0 / 0.3), 0 16px 36px -16px rgb(0 0 0 / 0.8);
   color-scheme: dark;
@@ -96,17 +97,13 @@ button { cursor: pointer; }
 }
 .barra-titulo { flex: 1; min-width: 0; display: grid; }
 .barra-sobre {
-  font-family: var(--fonte-rotulo);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--acento);
+  font-size: 0.82rem;
+  color: var(--tinta-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.barra-sobre a { color: inherit; text-decoration: none; }
+.barra-sobre a { color: inherit; font-weight: 600; text-decoration: none; }
 .barra-sobre a:hover { text-decoration: underline; }
 .barra h1 {
   font-family: var(--fonte-titulo);
@@ -175,8 +172,7 @@ button { cursor: pointer; }
   background: color-mix(in srgb, var(--superficie) 92%, transparent);
   border: 1px solid var(--linha);
   box-shadow: var(--sombra);
-  font-family: var(--fonte-rotulo);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
   will-change: transform;
@@ -195,7 +191,6 @@ button { cursor: pointer; }
   border-radius: var(--raio);
   background: var(--superficie);
   border: 1px solid var(--linha);
-  border-left: 5px solid var(--acento);
   box-shadow: var(--sombra);
   animation: subir var(--duracao) ease-out;
 }
@@ -235,12 +230,9 @@ button { cursor: pointer; }
 
 .grupo { display: grid; gap: 0.9rem; }
 .grupo h3 {
-  font-family: var(--fonte-rotulo);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--acento);
+  font-family: var(--fonte-titulo);
+  font-weight: var(--peso-titulo, 650);
+  font-size: 1.05rem;
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--linha);
 }
@@ -248,7 +240,6 @@ button { cursor: pointer; }
 .controle { display: grid; gap: 0.35rem; font-size: 0.95rem; }
 .controle-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-weight: 600; }
 .controle output {
-  font-family: var(--fonte-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--acento);
@@ -355,18 +346,12 @@ button { cursor: pointer; }
 
 /* ---------- Toques de cada matéria ---------- */
 
-[data-materia='geografia'] .grupo h3,
-[data-materia='geografia'] .barra-sobre { letter-spacing: 0.18em; font-size: 0.8rem; }
-[data-materia='geografia'] .ficha { border-radius: 3px; border-left-color: var(--acento-2); }
-
-[data-materia='historia'] .grupo h3,
-[data-materia='historia'] .barra-sobre { text-transform: none; font-variant-caps: all-small-caps; font-size: 0.98rem; letter-spacing: 0.1em; }
-[data-materia='historia'] .rotulo { font-style: italic; font-weight: 500; font-size: 0.95rem; border-radius: 2px; }
-[data-materia='historia'] .ficha { border-radius: 2px; border-left: 1px solid var(--linha); border-top: 4px solid var(--acento-2); }
-
-[data-materia='matematica'] .grupo h3 { color: var(--acento-2); }
-[data-materia='matematica'] .rotulo { border-radius: 4px; }
-[data-materia='matematica'] .ficha { border-radius: 4px; border-left-color: var(--acento-2); }
+[data-materia='ciencias'] { --raio: 14px; }
+[data-materia='geografia'] { --raio: 4px; }
+[data-materia='historia'] { --raio: 3px; }
+[data-materia='historia'] .rotulo { font-family: var(--fonte-titulo); font-style: italic; font-size: 0.95rem; border-radius: 3px; }
+[data-materia='matematica'] { --raio: 6px; }
+[data-materia='matematica'] .rotulo { border-radius: 6px; }
 
 /* ---------- Celular e telas estreitas: bancada vira gaveta ---------- */
 
@@ -397,12 +382,9 @@ button { cursor: pointer; }
     min-height: 3rem;
     border: 0;
     background: transparent;
-    font-family: var(--fonte-rotulo);
-    font-weight: 700;
-    font-size: 0.85rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--acento);
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--tinta);
     position: sticky;
     top: 0;
     background: var(--superficie);

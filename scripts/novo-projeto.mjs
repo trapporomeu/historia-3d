@@ -2,7 +2,7 @@
  * Cria um projeto novo a partir do modelo-de-projeto/.
  *   npm run novo -- <submatéria>/<projeto>
  *   ex.: npm run novo -- fisica/movimento
- * Copia a pasta do modelo e preenche título, descrição e número com os dados
+ * Copia a pasta do modelo e preenche título e descrição com os dados
  * do catálogo (inicio/catalogo.ts). Depois disso o projeto é independente:
  * mudar o modelo não muda os projetos já criados.
  */
@@ -33,14 +33,12 @@ if (existsSync(join(pasta, 'index.html'))) {
   process.exit(1);
 }
 
-const PREFIXO = { ciencias: 'Experimento', geografia: 'Prancha', historia: 'Acervo nº', matematica: 'Fig.' };
 const valores = {
   MATERIA: materia.id,
   SITE: `${materia.nome} 3D`,
   SUBMATERIA: sub.nome,
   TITULO: projeto.titulo,
   DESCRICAO: projeto.descricao,
-  NUMERO: `${PREFIXO[materia.id]} ${String(projeto.numero).padStart(3, '0')}`,
 };
 
 cpSync(join(raiz, 'modelo-de-projeto'), pasta, { recursive: true });
@@ -52,4 +50,4 @@ for (const nome of readdirSync(pasta)) {
   const texto = readFileSync(caminho, 'utf8').replace(/\{\{(\w+)\}\}/g, (tudo, chave) => (chave in valores ? escapar(valores[chave]) : tudo));
   writeFileSync(caminho, texto);
 }
-console.log(`Projeto criado em ${slugSub}/${slugProjeto}/ (${valores.NUMERO}: ${projeto.titulo}).`);
+console.log(`Projeto criado em ${slugSub}/${slugProjeto}/ (${projeto.titulo}).`);
