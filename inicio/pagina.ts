@@ -1,6 +1,8 @@
 /*
  * CRÉDITOS desta página: ícones Puffy Filled por Icons8 (https://icons8.com);
- * 3D com Three.js (MIT); fontes Lexend e Fraunces (SIL Open Font License).
+ * 3D com Three.js (MIT); fontes Atkinson Hyperlegible Next e Mono (Braille
+ * Institute), Bricolage Grotesque, Source Serif 4, Sofia Sans Condensed,
+ * EB Garamond, Space Grotesk e Caveat, todas sob a SIL Open Font License.
  */
 
 /**
@@ -8,16 +10,16 @@
  * - página inicial (/): vitrine 3D interativa, todas as submatérias e projetos, busca e filtros;
  * - página de submatéria (/<submateria>/): os projetos daquela submatéria.
  * Projetos ainda não criados aparecem como "Em breve".
- * O visual muda por matéria (nucleo/estilos/temas.css e inicio/inicio.css).
+ * O visual muda por matéria (inicio/comum/estilos/temas.css e inicio/inicio.css).
+ * Cada projeto é independente: esta página só aponta para a pasta dele.
  */
-import '@fontsource-variable/lexend';
-import '@fontsource-variable/fraunces';
-import '../nucleo/estilos/base.css';
+import './fontes';
+import './comum/estilos/base.css';
 import './inicio.css';
-import { h, normalizar, preencher } from '../nucleo/dom';
-import { icone, iconeSubmateria } from '../nucleo/icones';
-import { aoMudarPreferencias, aplicarNoDocumento, mudarPreferencias, preferencias, temaEfetivo } from '../nucleo/preferencias';
-import type { Materia } from '../nucleo/tipos';
+import { h, normalizar, preencher } from './comum/dom';
+import { icone, iconeSubmateria } from './comum/icones';
+import { aoMudarPreferencias, aplicarNoDocumento, mudarPreferencias, preferencias, temaEfetivo } from './comum/preferencias';
+import type { Materia } from './tipos-catalogo';
 import { MATERIA } from './catalogo';
 import type { Projeto, Submateria } from './tipos-catalogo';
 
@@ -32,6 +34,13 @@ const ESTILO: Record<Materia, { apelido: string; prefixo: string; dica: string }
   matematica: { apelido: 'Caderno 3D', prefixo: 'Fig.', dica: 'Arraste para girar o sólido' },
 };
 const estilo = ESTILO[MATERIA.id];
+
+/** Como as pessoas interagem nos projetos (não há modos nem quiz: é um lugar para mexer). */
+const GESTOS: [string, string][] = [
+  ['Gire', 'e aproxime com o dedo ou o mouse'],
+  ['Toque', 'nas partes para ver o nome e o que fazem'],
+  ['Mude', 'os valores e veja o que acontece'],
+];
 
 const nomeSite = `${MATERIA.nome} 3D`;
 const prontos = new Set(__PROJETOS_PRONTOS__);
@@ -104,10 +113,11 @@ const abertura = subAtual
         h('h1', {}, MATERIA.chamada[0], h('em', {}, MATERIA.chamada[1]), MATERIA.chamada[2]),
         h('p', { class: 'abertura-texto' }, MATERIA.frase),
         h(
-          'p',
-          { class: 'abertura-texto menor' },
-          'Cada projeto tem três modos: explorar livremente, seguir uma aula guiada e responder a um quiz. Funciona no computador da sala, no projetor, no tablet e no celular.',
+          'ul',
+          { class: 'gestos', 'aria-label': 'O que dá para fazer nos projetos' },
+          ...GESTOS.map(([verbo, texto]) => h('li', {}, h('strong', {}, verbo), h('span', {}, texto))),
         ),
+        h('p', { class: 'abertura-texto menor' }, 'Para o professor mostrar na sala e para o aluno mexer sozinho: no computador, no projetor, no tablet e no celular.'),
         numeros([
           ['projetos', total],
           ['já disponíveis', totalProntos],

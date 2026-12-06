@@ -2,7 +2,7 @@
  * Fundo de curvas de nível para Geografia: desenha isolinhas de um relevo
  * imaginário num <canvas> atrás do conteúdo, como num mapa topográfico.
  */
-import { aoMudarPreferencias } from '../../nucleo/preferencias';
+import { aoMudarPreferencias } from '../comum/preferencias';
 import { fbm, ruido2d } from './util';
 
 export function fundoCurvasDeNivel(alvo: HTMLElement): void {

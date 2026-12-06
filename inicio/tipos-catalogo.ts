@@ -1,4 +1,5 @@
-import type { Materia } from '../nucleo/tipos';
+/** As quatro matérias (cada uma é um site). */
+export type Materia = 'ciencias' | 'geografia' | 'historia' | 'matematica';
 
 /** Um projeto (site 3D) dentro de uma submatéria. A URL é /<submatéria>/<projeto>/. */
 export interface Projeto {

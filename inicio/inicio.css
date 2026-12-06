@@ -26,8 +26,8 @@
 .marca-logo { width: 2.3rem; height: 2.3rem; color: var(--tinta); flex: none; }
 .marca-logo svg { width: 100%; height: 100%; display: block; }
 .marca-nome { display: grid; line-height: 1.1; }
-.marca-nome strong { font-family: var(--fonte-titulo); font-size: 1.3rem; font-weight: 650; letter-spacing: -0.01em; }
-.marca-nome small { font-size: 0.72rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--acento); }
+.marca-nome strong { font-family: var(--fonte-titulo); font-size: 1.3rem; font-weight: var(--peso-titulo); letter-spacing: -0.01em; }
+.marca-nome small { font-family: var(--fonte-rotulo); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--acento); }
 .portal-topo-acoes { display: flex; gap: 0.15rem; }
 
 /* ---------- Abertura ---------- */
@@ -47,6 +47,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  font-family: var(--fonte-rotulo);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -65,15 +66,14 @@
 }
 .abertura-icone .icone { width: 1.4rem; height: 1.4rem; }
 .abertura h1 {
-  font-size: clamp(2.5rem, 5.6vw, 4.6rem);
-  font-weight: 500;
-  line-height: 1.02;
+  font-size: clamp(2.6rem, 5.8vw, 4.8rem);
+  line-height: 1;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
-.abertura h1 em { font-style: italic; color: var(--acento); }
+.abertura h1 em { font-style: normal; color: var(--acento); }
 .abertura.compacta h1 { font-size: clamp(2.3rem, 5vw, 3.8rem); }
-.abertura-texto { max-width: 36rem; font-size: 1.08rem; color: var(--tinta-2); text-wrap: pretty; }
+.abertura-texto { max-width: 36rem; font-size: 1.15rem; line-height: 1.5; color: var(--tinta-2); text-wrap: pretty; }
 .abertura-texto.menor { font-size: 0.95rem; color: var(--tinta-3); }
 .abertura-numeros { display: flex; flex-wrap: wrap; gap: clamp(1.5rem, 4vw, 3rem); margin: 0.5rem 0 0; }
 .abertura-numeros div { display: flex; flex-direction: column-reverse; }
@@ -81,12 +81,41 @@
 .abertura-numeros dd {
   margin: 0;
   font-family: var(--fonte-titulo);
-  font-size: 2.3rem;
-  font-weight: 500;
+  font-size: 2.4rem;
+  font-weight: var(--peso-titulo);
   line-height: 1.1;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .abertura-titulo-sub { display: flex; align-items: center; gap: 1rem; }
+
+/* O que dá para fazer nos projetos */
+.gestos {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  max-width: 38rem;
+}
+.gestos li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.85rem 0.8rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: color-mix(in srgb, var(--superficie) 75%, transparent);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--tinta-2);
+}
+.gestos strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.25rem;
+  font-weight: var(--peso-titulo);
+  line-height: 1.1;
+  color: var(--acento);
+}
 
 .trilha { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.88rem; color: var(--tinta-3); }
 .trilha a { color: var(--acento); text-decoration: none; font-weight: 500; }
@@ -142,7 +171,7 @@
 .vitrine-palco.arrastando .vitrine-dica { opacity: 0; }
 .vitrine-dica .icone { width: 1.1em; height: 1.1em; color: var(--acento); }
 .vitrine-legenda-bloco { display: grid; gap: 0.5rem; max-width: 34rem; justify-self: center; width: 100%; }
-.vitrine-titulo { font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: 600; }
+.vitrine-titulo { font-family: var(--fonte-titulo); font-size: 1.25rem; font-weight: var(--peso-titulo); }
 .vitrine-texto { font-size: 0.92rem; color: var(--tinta-2); }
 .vitrine-legenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.84rem; color: var(--tinta-2); }
 .vitrine-legenda li { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -229,7 +258,7 @@
 .sub { display: grid; gap: 1.1rem; scroll-margin-top: 6rem; }
 .sub-topo { display: flex; align-items: center; gap: 1rem; }
 .sub-cabeca { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
-.sub-topo h2 { font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 500; letter-spacing: -0.015em; }
+.sub-topo h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -0.015em; }
 .sub-topo h2 a { text-decoration: none; }
 .sub-topo h2 a:hover { color: var(--acento); }
 .sub-descricao { color: var(--tinta-2); font-size: 0.95rem; max-width: 46rem; }
@@ -263,20 +292,22 @@
   color: var(--tinta-2);
 }
 .cartao-numero {
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 0.72rem;
+  font-family: var(--fonte-rotulo);
+  font-size: 0.74rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--tinta-3);
 }
-.cartao-titulo { font-family: var(--fonte-titulo); font-size: 1.12rem; font-weight: 600; line-height: 1.2; color: var(--tinta); margin: 0; }
-.cartao-texto { font-size: 0.86rem; line-height: 1.45; flex: 1; }
+.cartao-titulo { font-family: var(--fonte-titulo); font-size: 1.2rem; font-weight: var(--peso-titulo); line-height: 1.15; color: var(--tinta); margin: 0; }
+.cartao-texto { font-size: 0.92rem; line-height: 1.45; flex: 1; }
 .cartao-status {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   margin-top: 0.3rem;
+  font-family: var(--fonte-rotulo);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -295,7 +326,7 @@
 /* ---------- Outras submatérias ---------- */
 
 .outras { display: grid; gap: 1rem; padding: 0 0 4rem; }
-.outras h2 { font-size: 1.4rem; font-weight: 500; }
+.outras h2 { font-size: 1.5rem; }
 .outras ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
 .outras a {
   display: flex;
@@ -310,13 +341,13 @@
 }
 .outras a:hover { border-color: var(--acento); transform: translateY(-2px); }
 .outras a > span:last-child { display: grid; }
-.outras strong { font-weight: 550; }
+.outras strong { font-weight: 700; }
 .outras small { font-size: 0.8rem; color: var(--tinta-3); }
 
 /* ---------- Rodapé ---------- */
 
 .portal-rodape { display: grid; gap: 0.35rem; padding: 2rem 0 3rem; border-top: 1px solid var(--linha); font-size: 0.92rem; color: var(--tinta-2); }
-.portal-rodape strong { color: var(--tinta); font-weight: 550; }
+.portal-rodape strong { color: var(--tinta); font-weight: 700; }
 
 /* ==========================================================================
    CIÊNCIAS · caderno de laboratório
@@ -364,6 +395,15 @@
   vertical-align: 0.02rem;
 }
 [data-materia='ciencias'] .selo-sub { border-radius: 50%; }
+/* As três cores da bancada: verde, eosina e hematoxilina. */
+[data-materia='ciencias'] .abertura-numeros div:nth-child(2) dd,
+[data-materia='ciencias'] .gestos li:nth-child(2) strong { color: var(--acento-2); }
+[data-materia='ciencias'] .abertura-numeros div:nth-child(3) dd,
+[data-materia='ciencias'] .gestos li:nth-child(3) strong { color: var(--acento-3); }
+[data-materia='ciencias'] .abertura h1 { font-variation-settings: 'wdth' 90; letter-spacing: -0.035em; }
+[data-materia='ciencias'] .gestos li { border-radius: 12px; border-top: 3px solid var(--acento); }
+[data-materia='ciencias'] .gestos li:nth-child(2) { border-top-color: var(--acento-2); }
+[data-materia='ciencias'] .gestos li:nth-child(3) { border-top-color: var(--acento-3); }
 
 /* ==========================================================================
    GEOGRAFIA · atlas
@@ -409,9 +449,17 @@
   margin: 8px;
   width: calc(100% - 16px);
 }
-[data-materia='geografia'] .vitrine-titulo,
-[data-materia='geografia'] .sub-topo h2,
-[data-materia='geografia'] .marca-nome strong { font-variant: small-caps; letter-spacing: 0.02em; }
+/* Rótulos de mapa: condensada, caixa-alta, espaçada. */
+[data-materia='geografia'] .vitrine-titulo { font-family: var(--fonte-rotulo); text-transform: uppercase; letter-spacing: 0.12em; font-size: 1.05rem; font-weight: 700; }
+[data-materia='geografia'] .abertura-sobre,
+[data-materia='geografia'] .marca-nome small { letter-spacing: 0.2em; font-size: 0.8rem; }
+/* Nomes de água ficam em itálico azul, como nos atlas. */
+[data-materia='geografia'] .abertura h1 em { font-style: italic; font-weight: 500; color: var(--acento-2); }
+[data-materia='geografia'] .abertura h1 { letter-spacing: -0.02em; }
+[data-materia='geografia'] .gestos li { border-radius: 3px; background: var(--superficie); box-shadow: inset 0 0 0 3px var(--superficie), inset 0 0 0 4px var(--linha); }
+[data-materia='geografia'] .gestos strong { font-family: var(--fonte-rotulo); text-transform: uppercase; letter-spacing: 0.1em; font-size: 1.05rem; }
+[data-materia='geografia'] .gestos li:nth-child(2) strong { color: var(--acento-2); }
+[data-materia='geografia'] .gestos li:nth-child(3) strong { color: var(--acento-3); }
 [data-materia='geografia'] .cartao {
   border-radius: 4px;
   border-color: color-mix(in srgb, var(--tinta) 35%, var(--linha));
@@ -419,7 +467,8 @@
   padding: 1.15rem 1.2rem 1rem;
 }
 [data-materia='geografia'] .cartao.pronto { box-shadow: inset 0 0 0 3px var(--superficie), inset 0 0 0 4px var(--acento), var(--sombra); }
-[data-materia='geografia'] .cartao-numero { font-family: var(--fonte-texto); text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.68rem; }
+[data-materia='geografia'] .cartao-numero { letter-spacing: 0.18em; font-size: 0.8rem; }
+[data-materia='geografia'] .cartao-status { letter-spacing: 0.14em; font-size: 0.78rem; }
 [data-materia='geografia'] .selo-sub { border-radius: 4px; background: transparent; border: 1.5px solid var(--acento); }
 [data-materia='geografia'] .sub-topo { padding-bottom: 0.9rem; border-bottom: 1px solid color-mix(in srgb, var(--tinta) 30%, transparent); }
 
@@ -454,22 +503,37 @@
   justify-items: start;
 }
 .etiqueta-acervo, .etiqueta-figura {
+  font-family: var(--fonte-rotulo);
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--acento-2);
 }
-[data-materia='historia'] .abertura h1 { font-weight: 450; }
-[data-materia='historia'] .abertura h1 em { font-weight: 400; }
-[data-materia='historia'] .abertura-numeros dd { font-style: italic; }
+[data-materia='historia'] .abertura h1 { font-weight: 500; letter-spacing: -0.015em; line-height: 1.02; }
+[data-materia='historia'] .abertura h1 em { font-style: italic; font-weight: 450; }
+[data-materia='historia'] .abertura-numeros dd { font-style: italic; font-weight: 500; }
+/* Etiquetas de acervo em versalete (letras maiúsculas pequenas). */
+[data-materia='historia'] .abertura-sobre,
+[data-materia='historia'] .marca-nome small,
+[data-materia='historia'] .etiqueta-acervo,
+[data-materia='historia'] .cartao-status {
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.98rem;
+}
+[data-materia='historia'] .sub-topo h2 { font-weight: 500; }
+[data-materia='historia'] .gestos li { border-radius: 2px; border-top: 3px solid color-mix(in srgb, var(--acento-2) 60%, var(--linha)); }
+[data-materia='historia'] .gestos strong { font-style: italic; font-weight: 500; font-size: 1.45rem; }
 [data-materia='historia'] .cartao {
   border-radius: 2px;
   border-top: 3px solid color-mix(in srgb, var(--acento-2) 55%, var(--linha));
   padding-top: 0.9rem;
 }
 [data-materia='historia'] .cartao.pronto { border-top-color: var(--acento); }
-[data-materia='historia'] .cartao-numero { font-family: var(--fonte-titulo); font-style: italic; font-size: 0.82rem; letter-spacing: 0.02em; font-weight: 500; }
+[data-materia='historia'] .cartao-numero { font-style: italic; text-transform: none; font-size: 0.98rem; letter-spacing: 0.01em; font-weight: 500; }
+[data-materia='historia'] .cartao-titulo { font-size: 1.35rem; font-weight: 550; }
 [data-materia='historia'] .selo-sub {
   border-radius: 50%;
   background: var(--superficie);
@@ -551,9 +615,20 @@
 .euler .conta { flex-basis: 100%; text-align: center; color: var(--tinta-2); }
 .euler .conta strong { color: var(--acento-2); font-size: 1.05rem; }
 [data-materia='matematica'] .vitrine-titulo { font-size: 1.05rem; }
-[data-materia='matematica'] .abertura h1 { font-weight: 600; letter-spacing: -0.04em; }
-[data-materia='matematica'] .abertura h1 em { font-style: normal; text-decoration: underline wavy color-mix(in srgb, var(--acento-2) 70%, transparent) 2px; text-underline-offset: 0.18em; }
-[data-materia='matematica'] .abertura-numeros dd { font-weight: 600; }
+[data-materia='matematica'] .abertura h1 { letter-spacing: -0.045em; }
+/* Destaque com marca-texto amarelo, como num caderno estudado. */
+[data-materia='matematica'] .abertura h1 em {
+  color: inherit;
+  background: linear-gradient(transparent 58%, var(--acento-3) 58% 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 0.06em;
+}
+[data-materia='matematica'] .abertura-numeros dd { font-family: var(--fonte-mono); font-weight: 700; letter-spacing: -0.02em; }
+/* Anotações à mão, de caneta vermelha. */
+[data-materia='matematica'] .gestos strong { font-family: var(--fonte-mao); font-size: 1.7rem; font-weight: 600; color: var(--acento-2); }
+[data-materia='matematica'] .gestos li { border-radius: 4px; background: var(--superficie); border-color: color-mix(in srgb, var(--tinta) 30%, var(--linha)); }
+[data-materia='matematica'] .etiqueta-figura { color: var(--acento-2); }
 [data-materia='matematica'] .cartao {
   border-radius: 4px;
   background: var(--superficie);
@@ -565,8 +640,9 @@
   background-position: right 6px top 6px, right 6px top 6px, left 6px bottom 6px, left 6px bottom 6px;
   background-repeat: no-repeat;
 }
-[data-materia='matematica'] .cartao-numero { font-style: italic; }
-[data-materia='matematica'] .cartao-titulo { font-weight: 600; letter-spacing: -0.01em; }
+[data-materia='matematica'] .cartao-numero { font-family: var(--fonte-mao); text-transform: none; letter-spacing: 0; font-size: 1.25rem; line-height: 1; color: var(--acento-2); }
+[data-materia='matematica'] .cartao.pronto .cartao-numero { color: var(--acento-2); }
+[data-materia='matematica'] .cartao-titulo { letter-spacing: -0.02em; }
 [data-materia='matematica'] .selo-sub { border-radius: 6px; background: var(--superficie); border: 1.5px solid var(--tinta); box-shadow: 3px 3px 0 color-mix(in srgb, var(--acento) 30%, transparent); }
 
 /* ---------- Telas menores ---------- */
@@ -579,4 +655,8 @@
   [data-materia='historia'] .lista { padding-left: 1.75rem; }
   [data-materia='historia'] .sub::before { left: -1.55rem; }
   [data-materia='historia'] .lista::before { left: 0.4rem; }
+}
+@media (max-width: 560px) {
+  .gestos { grid-template-columns: minmax(0, 1fr); }
+  .gestos li { grid-template-columns: auto 1fr; align-items: baseline; gap: 0.5rem; }
 }

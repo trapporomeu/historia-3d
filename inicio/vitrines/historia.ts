@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import type { Vitrine } from '../vitrine';
-import { movimentoReduzido } from '../../nucleo/preferencias';
+import { movimentoReduzido } from '../comum/preferencias';
 
 const DURACAO = 14; // segundos para a areia passar toda
 const ALTURA_BULBO = 0.62;

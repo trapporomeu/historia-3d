@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { aoMudarPreferencias, movimentoReduzido, temaEfetivo } from '../nucleo/preferencias';
+import { aoMudarPreferencias, movimentoReduzido, temaEfetivo } from './comum/preferencias';
 
 export interface Vitrine {
   readonly renderer: THREE.WebGLRenderer;

@@ -1,0 +1,174 @@
+/* ==========================================================================
+   Identidade de cada matéria: tipografia e cores
+   Texto corrido em todas: Atkinson Hyperlegible Next (feita pelo Braille
+   Institute para máxima legibilidade, boa no projetor e para quem está
+   aprendendo a ler). Números e códigos: Atkinson Hyperlegible Mono.
+
+   - Ciências · Laboratório. Bricolage Grotesque. Verde de bancada e as duas
+     cores da coloração de lâminas (H&E): hematoxilina (roxo) e eosina (rosa).
+   - Geografia · Atlas. Source Serif 4 nos títulos, Sofia Sans Condensed nos
+     rótulos em caixa-alta, como num mapa. Terracota do relevo, azul da
+     hidrografia (em itálico, como os nomes de rios) e verde das planícies.
+   - História · Museu. EB Garamond, versaletes nas etiquetas de acervo.
+     Papel de arquivo, vermelho de lacre e dourado de moldura.
+   - Matemática · Caderno. Space Grotesk e anotações à mão em Caveat.
+     Papel quadriculado, caneta azul, caneta vermelha do professor e
+     marca-texto amarelo.
+   O atributo data-materia fica no <html>; data-tema (claro/escuro) também.
+   ========================================================================== */
+
+:root {
+  --fonte-texto: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+  --fonte-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+}
+
+/* ---------- Ciências ---------- */
+:root[data-materia='ciencias'] {
+  --fonte-titulo: 'Bricolage Grotesque Variable', 'Segoe UI', sans-serif;
+  --fonte-rotulo: var(--fonte-mono);
+  --peso-titulo: 700;
+  --papel: #f2f6f2;
+  --papel-2: #e3ebe4;
+  --superficie: #fbfdfb;
+  --tinta: #0f1f1a;
+  --tinta-2: #3d524a;
+  --tinta-3: #5f736b;
+  --linha: #cddbd2;
+  --acento: #0a7356;
+  --acento-2: #c8326b; /* eosina */
+  --acento-3: #4b3aa6; /* hematoxilina */
+  --sobre-acento: #ffffff;
+  --padrao: radial-gradient(circle at 1px 1px, rgb(15 31 26 / 0.1) 1px, transparent 1.4px) 0 0 / 22px 22px;
+}
+:root[data-materia='ciencias'][data-tema='escuro'] {
+  --papel: #0b1311;
+  --papel-2: #121d19;
+  --superficie: #15211d;
+  --tinta: #e4efe9;
+  --tinta-2: #a9bcb3;
+  --tinta-3: #7d9188;
+  --linha: #24342e;
+  --acento: #43d1a4;
+  --acento-2: #ff7aa6;
+  --acento-3: #a99bff;
+  --sobre-acento: #0b1311;
+  --padrao: radial-gradient(circle at 1px 1px, rgb(228 239 233 / 0.07) 1px, transparent 1.4px) 0 0 / 22px 22px;
+}
+
+/* ---------- Geografia ---------- */
+:root[data-materia='geografia'] {
+  --fonte-titulo: 'Source Serif 4 Variable', Georgia, serif;
+  --fonte-rotulo: 'Sofia Sans Condensed Variable', 'Arial Narrow', sans-serif;
+  --peso-titulo: 600;
+  --papel: #f5efe2;
+  --papel-2: #ebe1cc;
+  --superficie: #fcf8ef;
+  --tinta: #2b2117;
+  --tinta-2: #5a4a39;
+  --tinta-3: #7a6852;
+  --linha: #dccdb1;
+  --acento: #a24c17; /* terracota do relevo */
+  --acento-2: #1f6f8f; /* hidrografia */
+  --acento-3: #4f7d32; /* planície */
+  --sobre-acento: #ffffff;
+  --padrao: none;
+}
+:root[data-materia='geografia'][data-tema='escuro'] {
+  --papel: #14110c;
+  --papel-2: #1e1912;
+  --superficie: #221c14;
+  --tinta: #f1e8d8;
+  --tinta-2: #c4b49c;
+  --tinta-3: #988670;
+  --linha: #3a3024;
+  --acento: #f0a05a;
+  --acento-2: #6cc3dd;
+  --acento-3: #9ccc76;
+  --sobre-acento: #14110c;
+}
+
+/* ---------- História ---------- */
+:root[data-materia='historia'] {
+  --fonte-titulo: 'EB Garamond Variable', Garamond, Georgia, serif;
+  --fonte-rotulo: 'EB Garamond Variable', Garamond, Georgia, serif;
+  --peso-titulo: 550;
+  --papel: #f2e9d8;
+  --papel-2: #e6d8bf;
+  --superficie: #faf4e8;
+  --tinta: #2a1c13;
+  --tinta-2: #5a4334;
+  --tinta-3: #7c6452;
+  --linha: #d8c5a6;
+  --acento: #9b2d1f; /* lacre */
+  --acento-2: #8a6720; /* dourado de moldura */
+  --acento-3: #3f5a4a; /* pátina */
+  --sobre-acento: #fff8ec;
+  /* Granulado de papel antigo, gerado por ruído SVG. */
+  --padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px;
+}
+:root[data-materia='historia'][data-tema='escuro'] {
+  --papel: #140e0a;
+  --papel-2: #1f1610;
+  --superficie: #231913;
+  --tinta: #f2e6d3;
+  --tinta-2: #c8b298;
+  --tinta-3: #9a8269;
+  --linha: #3b2b1f;
+  --acento: #e8806a;
+  --acento-2: #d8b062;
+  --acento-3: #8fb39d;
+  --sobre-acento: #140e0a;
+  --padrao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .9 0 0 0 0 .8 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 220px 220px;
+}
+
+/* ---------- Matemática ---------- */
+:root[data-materia='matematica'] {
+  --fonte-titulo: 'Space Grotesk Variable', 'Segoe UI', sans-serif;
+  --fonte-rotulo: var(--fonte-mono);
+  --fonte-mao: 'Caveat Variable', 'Segoe Print', cursive;
+  --peso-titulo: 650;
+  --papel: #f7f9fd;
+  --papel-2: #e8edf7;
+  --superficie: #ffffff;
+  --tinta: #141a33; /* grafite */
+  --tinta-2: #444d73;
+  --tinta-3: #636c93;
+  --linha: #d3daeb;
+  --acento: #1d3fcc; /* caneta azul */
+  --acento-2: #d33a2c; /* caneta vermelha */
+  --acento-3: #ffe14d; /* marca-texto */
+  --sobre-acento: #ffffff;
+  --quadricula: rgb(29 63 204 / 0.075);
+  --quadricula-forte: rgb(29 63 204 / 0.14);
+  --padrao:
+    linear-gradient(var(--quadricula-forte) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, var(--quadricula-forte) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(var(--quadricula) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--quadricula) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+:root[data-materia='matematica'][data-tema='escuro'] {
+  --papel: #0c1020;
+  --papel-2: #141a2e;
+  --superficie: #161d33;
+  --tinta: #e8ecfa;
+  --tinta-2: #aab3d8;
+  --tinta-3: #8089ad;
+  --linha: #252e4b;
+  --acento: #8ea2ff;
+  --acento-2: #ff7d6e;
+  --acento-3: rgb(255 225 77 / 0.32);
+  --sobre-acento: #0c1020;
+  --quadricula: rgb(142 162 255 / 0.065);
+  --quadricula-forte: rgb(142 162 255 / 0.12);
+}
+
+/* Modo projetor: mais contraste, em qualquer matéria. */
+:root.projetor[data-materia][data-tema] {
+  --tinta-2: var(--tinta);
+  --tinta-3: var(--tinta-2);
+  --linha: color-mix(in srgb, var(--tinta) 35%, var(--papel));
+}
+
+body {
+  background: var(--padrao, none), var(--papel);
+}

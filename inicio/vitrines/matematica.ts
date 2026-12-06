@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Vitrine } from '../vitrine';
-import { movimentoReduzido } from '../../nucleo/preferencias';
+import { movimentoReduzido } from '../comum/preferencias';
 
 export interface Solido {
   nome: string;

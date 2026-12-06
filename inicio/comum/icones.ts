@@ -1,5 +1,5 @@
 /**
- * Ícones Puffy Filled (Icons8), copiados do banco de ícones do projeto.
+ * Ícones Puffy Filled (Icons8) das páginas do site, copiados do banco de ícones.
  * São PNGs pretos usados como máscara: a cor vem do CSS (currentColor).
  */
 import { h } from './dom';
@@ -16,11 +16,8 @@ for (const [caminho, url] of Object.entries(arquivos)) {
 }
 
 export type NomeIcone =
-  | 'voltar' | 'avancar' | 'subir' | 'descer' | 'buscar' | 'play' | 'pausa' | 'reiniciar'
-  | 'camadas' | 'corte' | 'visivel' | 'oculto' | 'info' | 'quiz' | 'aula' | 'explorar'
-  | 'config' | 'projetor' | 'sol' | 'lua' | 'zoom-mais' | 'zoom-menos' | 'enquadrar'
-  | 'fechar' | 'tela-cheia' | 'certo' | 'rotulos' | 'velocidade' | 'embaralhar'
-  | 'inicio' | 'trofeu' | 'ciencias' | 'geografia' | 'historia' | 'matematica';
+  | 'voltar' | 'avancar' | 'buscar' | 'reiniciar' | 'explorar' | 'projetor' | 'sol' | 'lua'
+  | 'ciencias' | 'geografia' | 'historia' | 'matematica';
 
 export function urlIcone(nome: NomeIcone): string {
   return urls[nome] ?? '';

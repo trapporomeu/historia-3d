@@ -1,0 +1,114 @@
+/* ==========================================================================
+   Base visual das páginas do site (inicial e submatérias).
+   Os projetos NÃO usam este arquivo: cada projeto tem o próprio estilo.
+   Tokens neutros aqui; a identidade de cada matéria fica em temas.css.
+   ========================================================================== */
+
+@import './temas.css';
+
+:root {
+  --sombra: 0 1px 0 rgb(34 29 23 / 0.05), 0 12px 32px -16px rgb(34 29 23 / 0.32);
+  --destaque: #f2b632;
+  --raio: 14px;
+  --escala: 1;
+  --duracao: 0.22s;
+  color-scheme: light;
+}
+
+[data-tema='escuro'] {
+  --sombra: 0 1px 0 rgb(0 0 0 / 0.3), 0 14px 34px -16px rgb(0 0 0 / 0.75);
+  color-scheme: dark;
+}
+
+/* Modo projetor: letras maiores. */
+.projetor { --escala: 1.25; }
+
+.sem-movimento { --duracao: 0s; }
+.sem-movimento *,
+.sem-movimento *::before,
+.sem-movimento *::after {
+  animation-duration: 0s !important;
+  transition-duration: 0s !important;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-size: calc(16px * var(--escala));
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fonte-texto);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--tinta);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 {
+  font-family: var(--fonte-titulo);
+  font-weight: var(--peso-titulo, 600);
+  line-height: 1.1;
+  margin: 0;
+  font-optical-sizing: auto;
+}
+
+p { margin: 0; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+[hidden] { display: none !important; }
+
+::selection { background: color-mix(in srgb, var(--acento) 25%, transparent); }
+
+.icone {
+  display: inline-block;
+  flex: none;
+  width: 1.35em;
+  height: 1.35em;
+  background-color: currentColor;
+  -webkit-mask: var(--icone) center / contain no-repeat;
+  mask: var(--icone) center / contain no-repeat;
+}
+
+.nota { font-size: 0.85rem; color: var(--tinta-3); }
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 2.75rem;
+  padding: 0.55em 1.1em;
+  border: 1.5px solid var(--linha);
+  border-radius: 999px;
+  background: var(--superficie);
+  font-weight: 600;
+  transition: background var(--duracao), border-color var(--duracao), transform var(--duracao);
+}
+.botao:hover { border-color: var(--tinta-3); }
+.botao:active { transform: translateY(1px); }
+
+.botao-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  transition: background var(--duracao), color var(--duracao);
+}
+.botao-icone:hover { background: color-mix(in srgb, var(--tinta) 9%, transparent); }
+.botao-icone.alternavel[aria-pressed='true'] { background: var(--acento); color: var(--sobre-acento); }

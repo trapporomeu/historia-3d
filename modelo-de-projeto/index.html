@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR" data-materia="{{MATERIA}}">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="{{DESCRICAO}}" />
+    <link rel="icon" href="./icone.svg" type="image/svg+xml" />
+    <title>{{TITULO}} · {{SITE}}</title>
+  </head>
+  <body>
+    <div class="projeto">
+      <header class="barra">
+        <a class="voltar" href="../" title="Voltar para {{SUBMATERIA}}">
+          <span class="voltar-seta" aria-hidden="true"></span>
+          <span class="voltar-texto">{{SUBMATERIA}}</span>
+        </a>
+        <div class="barra-titulo">
+          <p class="barra-sobre"><a href="../../">{{SITE}}</a> · {{NUMERO}}</p>
+          <h1>{{TITULO}}</h1>
+        </div>
+        <div class="barra-acoes"></div>
+      </header>
+
+      <main class="palco" id="palco">
+        <p class="palco-dica" aria-hidden="true">Arraste para girar · role ou use dois dedos para aproximar · toque nas peças</p>
+        <aside class="ficha" hidden aria-live="polite">
+          <button type="button" class="ficha-fechar" aria-label="Fechar">×</button>
+          <h2></h2>
+          <p></p>
+        </aside>
+        <noscript><p class="sem-3d">Este projeto precisa de JavaScript ligado.</p></noscript>
+      </main>
+
+      <aside class="bancada" aria-label="Controles do projeto">
+        <button type="button" class="bancada-alternar" aria-expanded="false">Controles</button>
+        <div class="bancada-conteudo">
+          <p class="bancada-resumo">{{DESCRICAO}}</p>
+          <div class="bancada-controles"></div>
+        </div>
+      </aside>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

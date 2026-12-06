@@ -6,9 +6,9 @@
  * - Matemática: quadro quadriculado com os cinco poliedros e a relação de Euler.
  * Cada cena fica num arquivo separado, carregado só no site da matéria.
  */
-import { h, preencher } from '../nucleo/dom';
-import { icone } from '../nucleo/icones';
-import type { Materia } from '../nucleo/tipos';
+import { h, preencher } from './comum/dom';
+import { icone } from './comum/icones';
+import type { Materia } from './tipos-catalogo';
 import { criarVitrine, type OpcoesVitrine } from './vitrine';
 
 const CAMERA: Record<Materia, OpcoesVitrine> = {
