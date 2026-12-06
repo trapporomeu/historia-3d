@@ -1,8 +1,9 @@
 /**
  * Palco 3D do projeto: renderizador, câmera que gira e aproxima (mouse, toque,
- * teclado) e as peças. Cada peça ganha um botãozinho preso a ela na tela:
- * tocar no botão (ou na própria peça) mostra o nome e a explicação.
- * Faz parte do projeto (é uma cópia do modelo): pode ser mudado à vontade.
+ * teclado) e as peças. Cada peça tem uma chave (id): várias peças com a mesma
+ * chave (a mitocôndria da célula animal e a da vegetal) acendem juntas.
+ * Cada peça ganha um botãozinho preso a ela na tela; tocar no botão (ou na
+ * própria peça) seleciona a parte.
  */
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
@@ -11,19 +12,22 @@ import { movimentoReduzido } from './preferencias';
 
 CameraControls.install({ THREE });
 
-export interface InfoPeca {
-  nome: string;
-  /** Explicação curta que aparece quando a pessoa toca na peça. */
-  texto?: string;
+interface MaterialGuardado {
+  mat: THREE.MeshStandardMaterial;
+  emissivo: THREE.Color;
+  intensidade: number;
+  opacidade: number;
+  transparente: boolean;
+  depthWrite: boolean;
 }
 
 interface Peca {
+  id: string;
   objeto: THREE.Object3D;
-  info: InfoPeca;
   rotulo: HTMLButtonElement;
   /** Ponto (no espaço da peça) onde o botão fica preso. */
   ancora: THREE.Vector3;
-  materiais: { mat: THREE.MeshStandardMaterial; emissivo: THREE.Color; intensidade: number }[];
+  materiais: MaterialGuardado[];
 }
 
 export type Tema = 'claro' | 'escuro';
@@ -33,26 +37,33 @@ export interface Palco {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   controles: CameraControls;
-  /** Função chamada a cada quadro (dt e tempo total em segundos). */
   aoQuadro(f: (dt: number, t: number) => void): void;
   /** Torna um objeto tocável e põe um botão com o nome dele preso na tela. */
-  peca(objeto: THREE.Object3D, info: InfoPeca): void;
-  aoSelecionar(f: (info: InfoPeca | null) => void): void;
-  selecionar(objeto: THREE.Object3D | null): void;
+  peca(objeto: THREE.Object3D, id: string, nome: string, ancora?: THREE.Vector3): void;
+  aoSelecionar(f: (id: string | null) => void): void;
+  selecionar(id: string | null): void;
+  selecionada(): string | null;
+  /** Deixa só as peças dessa chave bem visíveis (as outras ficam quase transparentes). */
+  isolar(id: string | null): void;
+  mostrarParte(id: string, sim: boolean): void;
   /** Com false, os botões das peças mostram só o ponto, sem o nome. */
   mostrarRotulos(sim: boolean): void;
-  /** Enquadra a cena (ou um objeto) na câmera. */
-  enquadrar(objeto?: THREE.Object3D, suave?: boolean): void;
+  enquadrar(objeto?: THREE.Object3D, suave?: boolean, folga?: number): void;
   aoMudarTema(f: (tema: Tema) => void): void;
 }
 
+/** Visível de verdade: o objeto e todos os "pais" dele. */
+function visivel(o: THREE.Object3D | null): boolean {
+  for (; o; o = o.parent) if (!o.visible) return false;
+  return true;
+}
+
 export function criarPalco(host: HTMLElement): Palco {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.localClippingEnabled = true;
   renderer.domElement.className = 'palco-canvas';
   host.append(renderer.domElement);
 
@@ -63,33 +74,25 @@ export function criarPalco(host: HTMLElement): Palco {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.7;
+  const sol = new THREE.DirectionalLight(0xffffff, 1.8);
+  sol.position.set(4, 7, 6);
+  scene.add(sol, new THREE.HemisphereLight(0xffffff, 0x9a948a, 0.9));
 
-  const sol = new THREE.DirectionalLight(0xffffff, 2.2);
-  sol.position.set(4, 7, 5);
-  sol.castShadow = true;
-  sol.shadow.mapSize.set(2048, 2048);
-  sol.shadow.radius = 4;
-  sol.shadow.bias = -0.0005;
-  Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
-  scene.add(sol, new THREE.HemisphereLight(0xffffff, 0x8a8170, 0.9));
-
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
-  camera.position.set(4, 3, 6);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
+  camera.position.set(5, 3.5, 6);
   const controles = new CameraControls(camera, renderer.domElement);
   controles.dollyToCursor = true;
-  controles.smoothTime = 0.18;
-  controles.minDistance = 1;
-  controles.maxDistance = 40;
+  controles.smoothTime = 0.2;
+  controles.minDistance = 1.2;
+  controles.maxDistance = 30;
 
-  // ---------- Tamanho ----------
   const ajustar = (): void => {
     const { clientWidth: l, clientHeight: a } = host;
     if (!l || !a) return;
     renderer.setSize(l, a, false);
     camera.aspect = l / a;
-    // Tela em pé (celular): abre o campo de visão para caber a cena.
-    camera.fov = camera.aspect < 0.8 ? 52 : 40;
+    camera.fov = camera.aspect < 0.8 ? 50 : 38;
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(ajustar).observe(host);
@@ -103,11 +106,11 @@ export function criarPalco(host: HTMLElement): Palco {
     attributeFilter: ['data-tema'],
   });
 
-  // ---------- Peças, seleção e rótulos ----------
+  // ---------- Peças ----------
   const pecas: Peca[] = [];
-  const corSelecao = new THREE.Color();
-  let selecionada: Peca | null = null;
-  const ouvintesSelecao = new Set<(info: InfoPeca | null) => void>();
+  let atual: string | null = null;
+  let isolada: string | null = null;
+  const ouvintesSelecao = new Set<(id: string | null) => void>();
 
   const pecaDe = (obj: THREE.Object3D | null): Peca | null => {
     for (let o = obj; o; o = o.parent) {
@@ -117,74 +120,95 @@ export function criarPalco(host: HTMLElement): Palco {
     return null;
   };
 
-  const destacar = (p: Peca, ligado: boolean): void => {
-    corSelecao.set(getComputedStyle(document.documentElement).getPropertyValue('--acento').trim() || '#f59e0b');
-    for (const m of p.materiais) {
-      m.mat.emissive.copy(ligado ? corSelecao : m.emissivo);
-      m.mat.emissiveIntensity = ligado ? 0.45 : m.intensidade;
+  const aplicarAparencia = (): void => {
+    for (const p of pecas) {
+      const acesa = p.id === atual;
+      const apagada = isolada !== null && p.id !== isolada;
+      p.rotulo.setAttribute('aria-pressed', String(acesa));
+      p.rotulo.classList.toggle('apagado', apagada);
+      for (const m of p.materiais) {
+        m.mat.transparent = apagada || m.transparente;
+        m.mat.opacity = apagada ? Math.min(m.opacidade, 0.08) : m.opacidade;
+        m.mat.depthWrite = apagada ? false : m.depthWrite;
+        if (!acesa) {
+          m.mat.emissive.copy(m.emissivo);
+          m.mat.emissiveIntensity = m.intensidade;
+        }
+        m.mat.needsUpdate = true;
+      }
     }
-    p.rotulo.setAttribute('aria-pressed', String(ligado));
   };
 
-  const selecionar = (objeto: THREE.Object3D | null): void => {
-    const p = pecaDe(objeto);
-    if (p === selecionada) return;
-    if (selecionada) destacar(selecionada, false);
-    selecionada = p;
-    if (p) destacar(p, true);
-    ouvintesSelecao.forEach((f) => f(p?.info ?? null));
+  const selecionar = (id: string | null): void => {
+    if (id === atual) return;
+    atual = id;
+    if (isolada && isolada !== id) isolada = null;
+    aplicarAparencia();
+    ouvintesSelecao.forEach((f) => f(id));
   };
 
-  const peca = (objeto: THREE.Object3D, info: InfoPeca): void => {
-    const materiais: Peca['materiais'] = [];
+  const peca = (objeto: THREE.Object3D, id: string, nome: string, ancora?: THREE.Vector3): void => {
+    const materiais: MaterialGuardado[] = [];
+    const vistos = new Set<THREE.Material>();
     objeto.traverse((o) => {
       const malha = o as THREE.Mesh;
       if (!malha.isMesh) return;
-      // Material próprio, para o destaque não pintar outras peças.
       const lista = Array.isArray(malha.material) ? malha.material : [malha.material];
-      const copias = lista.map((m) => m.clone());
-      malha.material = Array.isArray(malha.material) ? copias : copias[0];
-      for (const m of copias) {
-        if ('emissive' in m) {
-          const mat = m as THREE.MeshStandardMaterial;
-          materiais.push({ mat, emissivo: mat.emissive.clone(), intensidade: mat.emissiveIntensity });
-        }
+      for (const m of lista) {
+        if (vistos.has(m) || !('emissive' in m)) continue;
+        vistos.add(m);
+        const mat = m as THREE.MeshStandardMaterial;
+        materiais.push({
+          mat,
+          emissivo: mat.emissive.clone(),
+          intensidade: mat.emissiveIntensity,
+          opacidade: mat.opacity,
+          transparente: mat.transparent,
+          depthWrite: mat.depthWrite,
+        });
       }
     });
     objeto.updateWorldMatrix(true, true);
-    const caixa = new THREE.Box3().setFromObject(objeto);
-    // O botão fica no meio da peça. Para outro ponto, mude a âncora depois de criar a peça.
-    const ancora = objeto.worldToLocal(caixa.getCenter(new THREE.Vector3()));
+    const local =
+      ancora?.clone() ?? objeto.worldToLocal(new THREE.Box3().setFromObject(objeto).getCenter(new THREE.Vector3()));
+
     const rotulo = document.createElement('button');
     rotulo.type = 'button';
     rotulo.className = 'rotulo';
     rotulo.setAttribute('aria-pressed', 'false');
-    rotulo.setAttribute('aria-label', info.nome);
+    rotulo.setAttribute('aria-label', nome);
     const ponto = document.createElement('span');
     ponto.className = 'rotulo-ponto';
-    const nome = document.createElement('span');
-    nome.className = 'rotulo-nome';
-    nome.textContent = info.nome;
-    rotulo.append(ponto, nome);
-    rotulo.addEventListener('click', () => selecionar(selecionada?.objeto === objeto ? null : objeto));
+    const texto = document.createElement('span');
+    texto.className = 'rotulo-nome';
+    texto.textContent = nome;
+    rotulo.append(ponto, texto);
+    rotulo.addEventListener('click', () => selecionar(atual === id ? null : id));
     camadaRotulos.append(rotulo);
-    pecas.push({ objeto, info, rotulo, ancora, materiais });
+    pecas.push({ id, objeto, rotulo, ancora: local, materiais });
   };
 
   // Toque/clique sem arrastar seleciona; arrastar só gira a câmera.
   const raio = new THREE.Raycaster();
   const ponteiro = new THREE.Vector2();
-  const tocar = (e: PointerEvent): THREE.Object3D | null => {
+  const tocar = (e: PointerEvent): Peca | null => {
     const r = renderer.domElement.getBoundingClientRect();
     ponteiro.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raio.setFromCamera(ponteiro, camera);
-    const alvos = pecas.filter((p) => p.objeto.visible).map((p) => p.objeto);
-    return raio.intersectObjects(alvos, true)[0]?.object ?? null;
+    const alvos = pecas.filter((p) => visivel(p.objeto) && (isolada === null || p.id === isolada)).map((p) => p.objeto);
+    for (const hit of raio.intersectObjects(alvos, true)) {
+      // Ignora o pedaço que o corte escondeu.
+      const mat = (hit.object as THREE.Mesh).material as THREE.Material;
+      const planos = mat?.clippingPlanes;
+      if (planos?.length && planos.every((pl) => pl.distanceToPoint(hit.point) < 0)) continue;
+      return pecaDe(hit.object);
+    }
+    return null;
   };
   let inicio = { x: 0, y: 0 };
   renderer.domElement.addEventListener('pointerdown', (e) => (inicio = { x: e.clientX, y: e.clientY }));
   renderer.domElement.addEventListener('pointerup', (e) => {
-    if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 6) selecionar(tocar(e));
+    if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 6) selecionar(tocar(e)?.id ?? null);
   });
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (e.buttons) return;
@@ -196,24 +220,22 @@ export function criarPalco(host: HTMLElement): Palco {
     const a = host.clientHeight;
     const p = new THREE.Vector3();
     for (const peca of pecas) {
-      const visivel = peca.objeto.visible;
       p.copy(peca.ancora);
       peca.objeto.localToWorld(p);
       p.project(camera);
-      const naFrente = p.z < 1;
-      peca.rotulo.hidden = !visivel || !naFrente;
-      if (peca.rotulo.hidden) continue;
-      peca.rotulo.style.transform = `translate(${((p.x + 1) / 2) * l}px, ${((1 - p.y) / 2) * a}px) translate(-50%, -50%)`;
+      const mostrar = visivel(peca.objeto) && p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
+      peca.rotulo.hidden = !mostrar;
+      if (!mostrar) continue;
+      peca.rotulo.style.transform = `translate(${((p.x + 1) / 2) * l}px, ${((1 - p.y) / 2) * a}px) translate(-0.7rem, -50%)`;
     }
   };
 
   // ---------- Enquadrar ----------
-  const enquadrar = (objeto?: THREE.Object3D, suave = true): void => {
-    const alvo = objeto ?? scene;
-    const caixa = new THREE.Box3().setFromObject(alvo);
+  const enquadrar = (objeto?: THREE.Object3D, suave = true, folga = 1.1): void => {
+    const caixa = new THREE.Box3().setFromObject(objeto ?? scene, true);
     if (caixa.isEmpty()) return;
     const esfera = caixa.getBoundingSphere(new THREE.Sphere());
-    esfera.radius *= 1.15;
+    esfera.radius *= folga;
     void controles.fitToSphere(esfera, suave && !movimentoReduzido());
   };
 
@@ -223,8 +245,20 @@ export function criarPalco(host: HTMLElement): Palco {
   renderer.setAnimationLoop((tempo) => {
     relogio.update(tempo);
     const dt = Math.min(relogio.getDelta(), 0.1);
+    const t = relogio.getElapsed();
     controles.update(dt);
-    ouvintesQuadro.forEach((f) => f(dt, relogio.getElapsed()));
+    ouvintesQuadro.forEach((f) => f(dt, t));
+    // A parte escolhida "respira" na própria cor.
+    if (atual) {
+      const brilho = movimentoReduzido() ? 0.3 : 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(t * 3.2));
+      for (const p of pecas) {
+        if (p.id !== atual) continue;
+        for (const m of p.materiais) {
+          m.mat.emissive.copy(m.mat.color);
+          m.mat.emissiveIntensity = brilho;
+        }
+      }
+    }
     renderer.render(scene, camera);
     posicionarRotulos();
   });
@@ -238,6 +272,14 @@ export function criarPalco(host: HTMLElement): Palco {
     peca,
     aoSelecionar: (f) => void ouvintesSelecao.add(f),
     selecionar,
+    selecionada: () => atual,
+    isolar: (id) => {
+      isolada = id;
+      aplicarAparencia();
+    },
+    mostrarParte: (id, sim) => {
+      for (const p of pecas) if (p.id === id) p.objeto.visible = sim;
+    },
     mostrarRotulos: (sim) => void camadaRotulos.classList.toggle('so-pontos', !sim),
     enquadrar,
     aoMudarTema: (f) => {

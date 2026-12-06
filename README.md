@@ -30,7 +30,7 @@ npm run preview  # abre a versão final localmente (com modo offline)
 index.html, inicio/        página inicial e páginas de submatéria (catálogo em inicio/catalogo.ts)
   comum/                   estilos, ícones e preferências das páginas do site
 modelo-de-projeto/         ponto de partida de cada projeto novo (não é publicado)
-<submatéria>/<projeto>/    o projeto: index.html, main.ts, palco.ts, bancada.ts, estilo.css, tema.css...
+<submatéria>/<projeto>/    o projeto: index.html, main.ts, partes.ts, palco.ts, controles.ts, estilo.css, tema.css...
 scripts/novo-projeto.mjs   cria um projeto a partir do modelo
 ```
 
@@ -45,7 +45,7 @@ npm run novo -- <submatéria>/<projeto>
 ```
 
 1. O comando copia o `modelo-de-projeto/` para a pasta do projeto e preenche título, descrição e número com os dados do catálogo.
-2. No `main.ts`, troque o exemplo pela cena de verdade: `palco.peca(objeto, { nome, texto })` deixa uma peça tocável (mostra nome e explicação), e `deslizante`, `interruptor`, `escolha` e `acao` põem controles na bancada.
+2. Troque o exemplo pela cena de verdade. Em `partes.ts` vai a lista de partes (nome, cor, texto). No `main.ts`, `palco.peca(objeto, id, nome)` deixa uma peça tocável: tocar nela ou na lista abre a ficha da parte. Se o projeto precisar, `grupo`, `deslizante`, `interruptor`, `escolha` e `acao` (em `controles.ts`) põem controles embaixo da lista. Modelo pronto para copiar ideias: `celula-e-microscopia/celula-animal-e-vegetal` no site de Ciências.
 3. Estilo, tema e fontes são do projeto: dá para mudar sem afetar os outros.
 4. Confira cada informação em fontes confiáveis antes de publicar. Créditos de modelos, texturas e dados vão no comentário do topo do `main.ts`.
 5. A página inicial marca o projeto como "Disponível" sozinha.
