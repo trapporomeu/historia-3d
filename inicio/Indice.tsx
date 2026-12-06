@@ -104,23 +104,39 @@ function useTopoFixo(): React.RefObject<HTMLDivElement | null> {
   return ref;
 }
 
-/** Marca na faixa a submatéria que está na tela. */
+/**
+ * Marca na faixa a submatéria que está na tela: a última seção cujo topo já
+ * passou da borda de baixo do cabeçalho preso (no fim da página, a última).
+ * Calcula pela posição de rolagem, não por IntersectionObserver: assim já vem
+ * marcada no primeiro quadro e nunca fica sem nenhuma marcada.
+ */
 function useSecaoAtual(ativo: boolean): string | null {
   const [atual, setAtual] = useState<string | null>(null);
   useEffect(() => {
     if (!ativo) return;
-    const topo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topo-fixo')) || 72;
-    const visiveis = new Map<string, boolean>();
-    const obs = new IntersectionObserver(
-      (entradas) => {
-        for (const e of entradas) visiveis.set(e.target.id, e.isIntersecting);
-        const primeira = MATERIA.submaterias.find((s) => visiveis.get(s.slug));
-        if (primeira) setAtual(primeira.slug);
-      },
-      { rootMargin: `-${topo + 8}px 0px -55% 0px` },
-    );
-    document.querySelectorAll('.secao').forEach((s) => obs.observe(s));
-    return () => obs.disconnect();
+    const calcular = (): void => {
+      const secoes = [...document.querySelectorAll<HTMLElement>('.secao')];
+      if (!secoes.length) return;
+      const topo = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topo-fixo')) || 0;
+      const linha = topo + 24;
+      const noFim = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+      let escolhida = secoes[0];
+      if (noFim) {
+        // No fim da página a última está à vista; mas se a pessoa clicou numa
+        // submatéria que não tem como subir até o topo, mantém a que ela clicou.
+        const clicada = secoes.find((s) => `#${s.id}` === decodeURIComponent(location.hash));
+        escolhida = clicada && clicada.getBoundingClientRect().top < innerHeight ? clicada : secoes[secoes.length - 1];
+      }
+      else for (const s of secoes) if (s.getBoundingClientRect().top <= linha) escolhida = s;
+      setAtual(escolhida.id);
+    };
+    calcular();
+    addEventListener('scroll', calcular, { passive: true });
+    addEventListener('resize', calcular);
+    return () => {
+      removeEventListener('scroll', calcular);
+      removeEventListener('resize', calcular);
+    };
   }, [ativo]);
   return atual;
 }
