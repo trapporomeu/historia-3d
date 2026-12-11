@@ -44,7 +44,7 @@ function BotaoProjeto({ sub, projeto }: { sub: Submateria; projeto: Projeto }) {
     return (
       <div className="projeto breve" aria-disabled="true">
         <span className="projeto-texto">
-          <span className="projeto-selo">Em breve{projeto.medio && ' · Ensino médio'}</span>
+          <span className="projeto-selo">Em breve</span>
           <span className="projeto-nome">{projeto.titulo}</span>
           <span className="projeto-linha">{projeto.descricao}</span>
         </span>
@@ -55,7 +55,6 @@ function BotaoProjeto({ sub, projeto }: { sub: Submateria; projeto: Projeto }) {
     <a className="projeto" href={`./${chave}/`}>
       {capa && <img className="projeto-capa" src={capa} alt="" loading="lazy" decoding="async" />}
       <span className="projeto-texto">
-        {projeto.medio && <span className="projeto-selo projeto-nivel">Ensino médio</span>}
         <span className="projeto-nome">{projeto.titulo}</span>
         <span className="projeto-linha">{projeto.descricao}</span>
       </span>
@@ -153,7 +152,7 @@ export function Indice() {
         .map((sub) => ({
           sub,
           projetos: buscando
-            ? sub.projetos.filter((p) => normalizar(`${p.titulo} ${p.descricao} ${sub.nome}${p.medio ? ' ensino medio' : ''}`).includes(termo))
+            ? sub.projetos.filter((p) => normalizar(`${p.titulo} ${p.descricao} ${sub.nome}`).includes(termo))
             : sub.projetos,
         }))
         .filter((g) => g.projetos.length),

@@ -1,5 +1,5 @@
 /**
- * Catálogo de História 3D: submatérias e projetos, na ordem da lista geral (1 a 232; do 120 em diante, os temas acrescentados depois; "medio": ensino médio).
+ * Catálogo de História 3D: submatérias e projetos, na ordem da lista geral (1 a 323; do 120 em diante, os temas acrescentados depois).
  * A URL de cada projeto é /<submatéria>/<projeto>/, igual às pastas.
  * Um projeto aparece como "Disponível" assim que a pasta dele ganha um index.html.
  */
@@ -67,6 +67,18 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "hebreus-fenicios-e-persas",
           "titulo": "Hebreus, fenícios e persas",
           "descricao": "Povos do Oriente antigo: religião, comércio e impérios."
+        },
+        {
+          "numero": 285,
+          "slug": "india-antiga",
+          "titulo": "Índia Antiga",
+          "descricao": "O vale do Indo, as castas, o hinduísmo e o budismo."
+        },
+        {
+          "numero": 286,
+          "slug": "primeiros-povos-da-america",
+          "titulo": "Primeiros povos da América",
+          "descricao": "Como os humanos chegaram ao continente e a Luzia."
         }
       ]
     },
@@ -139,8 +151,31 @@ export const MATERIA: MateriaCatalogo = {
           "numero": 210,
           "slug": "revolucoes-inglesas",
           "titulo": "Revoluções inglesas",
-          "descricao": "O Parlamento contra o rei no século 17.",
-          "medio": true
+          "descricao": "O Parlamento contra o rei no século 17."
+        },
+        {
+          "numero": 287,
+          "slug": "vikings",
+          "titulo": "Vikings",
+          "descricao": "Navegadores e comerciantes do norte da Europa."
+        },
+        {
+          "numero": 288,
+          "slug": "peste-negra",
+          "titulo": "Peste negra e crise do século 14",
+          "descricao": "A epidemia que matou milhões na Europa."
+        },
+        {
+          "numero": 289,
+          "slug": "conquista-da-america",
+          "titulo": "Conquista da América",
+          "descricao": "O choque com os povos americanos e a colonização espanhola."
+        },
+        {
+          "numero": 290,
+          "slug": "trafico-atlantico",
+          "titulo": "Tráfico atlântico de escravizados",
+          "descricao": "A rota entre África, América e Europa."
         }
       ]
     },
@@ -261,8 +296,43 @@ export const MATERIA: MateriaCatalogo = {
           "numero": 215,
           "slug": "primeira-republica",
           "titulo": "Primeira República",
-          "descricao": "Coronelismo, política do café com leite e revoltas.",
-          "medio": true
+          "descricao": "Coronelismo, política do café com leite e revoltas."
+        },
+        {
+          "numero": 291,
+          "slug": "quilombo-dos-palmares",
+          "titulo": "Quilombo dos Palmares",
+          "descricao": "Zumbi, Dandara e a maior comunidade quilombola."
+        },
+        {
+          "numero": 292,
+          "slug": "brasil-holandes",
+          "titulo": "Brasil holandês",
+          "descricao": "Nassau e o Recife no século 17."
+        },
+        {
+          "numero": 293,
+          "slug": "guerra-do-paraguai",
+          "titulo": "Guerra do Paraguai",
+          "descricao": "O maior conflito da América do Sul."
+        },
+        {
+          "numero": 294,
+          "slug": "abolicao",
+          "titulo": "Abolição da escravidão",
+          "descricao": "Leis, lutas abolicionistas e a Lei Áurea."
+        },
+        {
+          "numero": 295,
+          "slug": "cultura-afro-brasileira",
+          "titulo": "Cultura afro-brasileira",
+          "descricao": "Religiões, música, capoeira e comida de origem africana."
+        },
+        {
+          "numero": 296,
+          "slug": "republica-de-1945-a-1964",
+          "titulo": "Brasil de 1945 a 1964",
+          "descricao": "Vargas, JK, Jango e o caminho até o golpe."
         }
       ]
     },
@@ -347,15 +417,55 @@ export const MATERIA: MateriaCatalogo = {
           "numero": 218,
           "slug": "imperialismo",
           "titulo": "Imperialismo e partilha da África",
-          "descricao": "A Conferência de Berlim e a dominação europeia.",
-          "medio": true
+          "descricao": "A Conferência de Berlim e a dominação europeia."
         },
         {
           "numero": 219,
           "slug": "nova-ordem-mundial",
           "titulo": "O mundo depois da Guerra Fria",
-          "descricao": "Globalização, novos conflitos e potências.",
-          "medio": true
+          "descricao": "Globalização, novos conflitos e potências."
+        },
+        {
+          "numero": 297,
+          "slug": "revolucao-haitiana",
+          "titulo": "Revolução Haitiana",
+          "descricao": "A primeira independência feita por escravizados."
+        },
+        {
+          "numero": 298,
+          "slug": "movimento-operario",
+          "titulo": "Movimento operário e socialismo",
+          "descricao": "Sindicatos, greves e as ideias do século 19."
+        },
+        {
+          "numero": 299,
+          "slug": "direitos-das-mulheres",
+          "titulo": "Luta pelos direitos das mulheres",
+          "descricao": "Do voto feminino às conquistas de hoje."
+        },
+        {
+          "numero": 300,
+          "slug": "holocausto",
+          "titulo": "Holocausto",
+          "descricao": "A perseguição e o extermínio de judeus e outros grupos."
+        },
+        {
+          "numero": 301,
+          "slug": "direitos-civis-e-apartheid",
+          "titulo": "Direitos civis e apartheid",
+          "descricao": "Martin Luther King, Mandela e a luta contra o racismo."
+        },
+        {
+          "numero": 302,
+          "slug": "corrida-espacial",
+          "titulo": "Corrida espacial",
+          "descricao": "Sputnik, Gagarin e a chegada à Lua."
+        },
+        {
+          "numero": 303,
+          "slug": "ditaduras-na-america-latina",
+          "titulo": "Ditaduras na América Latina",
+          "descricao": "Chile, Argentina e outros países no século 20."
         }
       ]
     }
