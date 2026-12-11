@@ -1,5 +1,5 @@
 /**
- * Catálogo de História 3D: submatérias e projetos, na ordem da lista geral (1 a 169; do 120 em diante, os temas acrescentados depois).
+ * Catálogo de História 3D: submatérias e projetos, na ordem da lista geral (1 a 232; do 120 em diante, os temas acrescentados depois; "medio": ensino médio).
  * A URL de cada projeto é /<submatéria>/<projeto>/, igual às pastas.
  * Um projeto aparece como "Disponível" assim que a pasta dele ganha um index.html.
  */
@@ -61,6 +61,12 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "china-antiga",
           "titulo": "China Antiga",
           "descricao": "Dinastias, a Grande Muralha, a seda e o papel."
+        },
+        {
+          "numero": 206,
+          "slug": "hebreus-fenicios-e-persas",
+          "titulo": "Hebreus, fenícios e persas",
+          "descricao": "Povos do Oriente antigo: religião, comércio e impérios."
         }
       ]
     },
@@ -110,6 +116,31 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "reforma-protestante",
           "titulo": "Reformas religiosas",
           "descricao": "Lutero, a imprensa e a Contrarreforma."
+        },
+        {
+          "numero": 207,
+          "slug": "bizantinos-e-islamicos",
+          "titulo": "Império Bizantino e mundo islâmico",
+          "descricao": "Constantinopla, a expansão do Islã e Al-Andalus."
+        },
+        {
+          "numero": 208,
+          "slug": "cruzadas",
+          "titulo": "Cruzadas",
+          "descricao": "As expedições à Terra Santa e o contato entre culturas."
+        },
+        {
+          "numero": 209,
+          "slug": "absolutismo-e-mercantilismo",
+          "titulo": "Absolutismo e mercantilismo",
+          "descricao": "O rei com todo o poder e a economia das metrópoles."
+        },
+        {
+          "numero": 210,
+          "slug": "revolucoes-inglesas",
+          "titulo": "Revoluções inglesas",
+          "descricao": "O Parlamento contra o rei no século 17.",
+          "medio": true
         }
       ]
     },
@@ -201,6 +232,37 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "ditadura-e-redemocratizacao",
           "titulo": "Ditadura militar e redemocratização",
           "descricao": "De 1964 às Diretas Já e à Constituição de 1988."
+        },
+        {
+          "numero": 211,
+          "slug": "revoltas-coloniais",
+          "titulo": "Inconfidência e revoltas coloniais",
+          "descricao": "Beckman, Mascates, Inconfidência Mineira e Conjuração Baiana."
+        },
+        {
+          "numero": 212,
+          "slug": "brasil-imperio",
+          "titulo": "Brasil Império",
+          "descricao": "Primeiro Reinado, Regência e Segundo Reinado."
+        },
+        {
+          "numero": 213,
+          "slug": "imigracao",
+          "titulo": "Imigração no Brasil",
+          "descricao": "Italianos, japoneses, alemães, árabes e outros povos."
+        },
+        {
+          "numero": 214,
+          "slug": "povos-indigenas-hoje",
+          "titulo": "Povos indígenas hoje",
+          "descricao": "Terras, direitos e culturas vivas no Brasil atual."
+        },
+        {
+          "numero": 215,
+          "slug": "primeira-republica",
+          "titulo": "Primeira República",
+          "descricao": "Coronelismo, política do café com leite e revoltas.",
+          "medio": true
         }
       ]
     },
@@ -268,6 +330,32 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "descolonizacao",
           "titulo": "Descolonização da África e da Ásia",
           "descricao": "Como dezenas de países conquistaram a independência no século 20."
+        },
+        {
+          "numero": 216,
+          "slug": "independencias-hispano-americanas",
+          "titulo": "Independências da América espanhola",
+          "descricao": "Bolívar, San Martín e as novas repúblicas."
+        },
+        {
+          "numero": 217,
+          "slug": "crise-de-1929-e-totalitarismos",
+          "titulo": "Crise de 1929 e totalitarismos",
+          "descricao": "A quebra da Bolsa, o fascismo e o nazismo."
+        },
+        {
+          "numero": 218,
+          "slug": "imperialismo",
+          "titulo": "Imperialismo e partilha da África",
+          "descricao": "A Conferência de Berlim e a dominação europeia.",
+          "medio": true
+        },
+        {
+          "numero": 219,
+          "slug": "nova-ordem-mundial",
+          "titulo": "O mundo depois da Guerra Fria",
+          "descricao": "Globalização, novos conflitos e potências.",
+          "medio": true
         }
       ]
     }
