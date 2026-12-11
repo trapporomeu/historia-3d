@@ -1,5 +1,5 @@
 /**
- * Catálogo de História 3D: submatérias e projetos, na ordem da lista geral (1 a 119).
+ * Catálogo de História 3D: submatérias e projetos, na ordem da lista geral (1 a 169; do 120 em diante, os temas acrescentados depois).
  * A URL de cada projeto é /<submatéria>/<projeto>/, igual às pastas.
  * Um projeto aparece como "Disponível" assim que a pasta dele ganha um index.html.
  */
@@ -55,6 +55,12 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "roma-antiga",
           "titulo": "Roma Antiga",
           "descricao": "Coliseu, aquedutos e fórum."
+        },
+        {
+          "numero": 147,
+          "slug": "china-antiga",
+          "titulo": "China Antiga",
+          "descricao": "Dinastias, a Grande Muralha, a seda e o papel."
         }
       ]
     },
@@ -86,6 +92,24 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "astecas-incas-e-maias",
           "titulo": "Astecas, incas e maias",
           "descricao": "Tenochtitlán, Machu Picchu e cidades maias."
+        },
+        {
+          "numero": 148,
+          "slug": "reinos-africanos",
+          "titulo": "Reinos africanos",
+          "descricao": "Kush, Gana, Mali e o Congo: cidades, ouro e comércio."
+        },
+        {
+          "numero": 149,
+          "slug": "renascimento",
+          "titulo": "Renascimento",
+          "descricao": "Arte, ciência e a cidade de Florença."
+        },
+        {
+          "numero": 150,
+          "slug": "reforma-protestante",
+          "titulo": "Reformas religiosas",
+          "descricao": "Lutero, a imprensa e a Contrarreforma."
         }
       ]
     },
@@ -153,6 +177,30 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "construcao-de-brasilia",
           "titulo": "Construção de Brasília",
           "descricao": "O plano piloto saindo do papel."
+        },
+        {
+          "numero": 151,
+          "slug": "independencia-do-brasil",
+          "titulo": "Independência do Brasil",
+          "descricao": "De 1808 a 1822: como o Brasil deixou de ser colônia."
+        },
+        {
+          "numero": 152,
+          "slug": "proclamacao-da-republica",
+          "titulo": "Proclamação da República",
+          "descricao": "O fim do Império em 1889."
+        },
+        {
+          "numero": 153,
+          "slug": "era-vargas",
+          "titulo": "Era Vargas",
+          "descricao": "Indústria, leis trabalhistas e o Estado Novo."
+        },
+        {
+          "numero": 154,
+          "slug": "ditadura-e-redemocratizacao",
+          "titulo": "Ditadura militar e redemocratização",
+          "descricao": "De 1964 às Diretas Já e à Constituição de 1988."
         }
       ]
     },
@@ -196,6 +244,30 @@ export const MATERIA: MateriaCatalogo = {
           "slug": "linha-do-tempo-geral",
           "titulo": "Linha do tempo da História",
           "descricao": "Navegue pelas eras em 3D."
+        },
+        {
+          "numero": 155,
+          "slug": "iluminismo",
+          "titulo": "Iluminismo",
+          "descricao": "As ideias de liberdade, razão e direitos."
+        },
+        {
+          "numero": 156,
+          "slug": "independencia-dos-eua",
+          "titulo": "Independência dos Estados Unidos",
+          "descricao": "As Treze Colônias e a Declaração de 1776."
+        },
+        {
+          "numero": 157,
+          "slug": "revolucao-russa",
+          "titulo": "Revolução Russa",
+          "descricao": "O fim do czar e o nascimento da União Soviética."
+        },
+        {
+          "numero": 158,
+          "slug": "descolonizacao",
+          "titulo": "Descolonização da África e da Ásia",
+          "descricao": "Como dezenas de países conquistaram a independência no século 20."
         }
       ]
     }

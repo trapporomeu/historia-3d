@@ -3,7 +3,7 @@ export type Materia = 'ciencias' | 'geografia' | 'historia' | 'matematica';
 
 /** Um projeto (site 3D) dentro de uma submatéria. A URL é /<submatéria>/<projeto>/. */
 export interface Projeto {
-  /** Número na lista geral de 1 a 119. */
+  /** Número na lista geral de 1 a 169. */
   numero: number;
   slug: string;
   titulo: string;
