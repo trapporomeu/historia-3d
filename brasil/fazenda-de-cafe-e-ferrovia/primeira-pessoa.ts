@@ -212,6 +212,13 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       const d = THREE.MathUtils.clamp(embalo * (1 - Math.exp(-dt * (movimentoReduzido() ? 30 : 6))), -0.15, 0.15);
       embalo = Math.abs(embalo - d) < 0.003 ? 0 : embalo - d;
       if (!andar(rumo.x * d, rumo.z * d)) embalo = 0;
+      // Andando para a frente, a visão vira aos poucos para onde se está indo.
+      if (d > 0) {
+        const f = olhando();
+        const falta = Math.atan2(f.x * rumo.z - f.z * rumo.x, f.x * rumo.x + f.z * rumo.z);
+        const vira = falta * (1 - Math.exp(-dt * (movimentoReduzido() ? 30 : 4)));
+        if (Math.abs(vira) > 1e-4) void controles.rotate(-vira, 0, false);
+      }
     }
     if (anda || lado) {
       const f = olhando();
