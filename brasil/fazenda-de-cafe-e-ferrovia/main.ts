@@ -14,6 +14,15 @@
  *   - UNESCO, lista indicativa: São Paulo Railway (1867) e o sistema funicular;
  *   - Revista Pesquisa FAPESP: Companhia Paulista de Estradas de Ferro (1868);
  *   - Lei 581/1850 (Eusébio de Queirós) e Lei 3.353/1888 (Lei Áurea).
+ * - Por dentro das casas:
+ *   - Carrilho (2006): arrumação dos cômodos da casa-grande, inventário da
+ *     Fazenda Resgate (Bananal, 1878) e as senzalas em quartos com varanda;
+ *   - Revista Pesquisa FAPESP, "Moradas do pretérito": pinturas nas paredes,
+ *     papel de parede, pianos e saraus;
+ *   - Jornal da USP: arqueologia da senzala da Fazenda do Pinhal (São Carlos),
+ *     com fogueiras no chão de terra, cachimbos, contas e moedas de 1827;
+ *   - Costa e Bortolucci (IAU/USP): as casas de colono nas fazendas de
+ *     Ribeirão Preto (sala, cozinha, quartos, sem forro).
  */
 
 /**
@@ -21,12 +30,16 @@
  * que era comum no Vale do Paraíba e no Oeste Paulista) em duas épocas: até
  * 1888, com trabalho escravo, e depois, com colonos imigrantes. Na frente, a
  * estrada de ferro que levava o café até o porto. Tocar numa parte, no 3D ou na
- * lista, abre a ficha dela.
+ * lista, abre a ficha dela. Na casa-grande, na senzala e na colônia dá para
+ * entrar e andar por dentro, em primeira pessoa e em tamanho real.
  * O estilo (com a fonte) vem pelo <link> do index.html, não por import aqui.
  */
+import * as THREE from 'three';
 import { criarFazenda } from './fazenda';
+import { criarInteriores, type Interior } from './interiores';
 import { criarPalco } from './palco';
-import { ONDE_TEXTO, PARTES, TIPO_TEXTO, parte } from './partes';
+import { criarPrimeiraPessoa } from './primeira-pessoa';
+import { CASA_TEXTO, ENTRADAS, ONDE_TEXTO, PARTES, TIPO_TEXTO, TIPO_TEXTO_DENTRO, parte, type Casa } from './partes';
 import { icone } from './controles';
 import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
 
@@ -47,24 +60,51 @@ palco.controles.maxPolarAngle = Math.PI * 0.46;
 palco.controles.minDistance = 1.5;
 palco.controles.maxDistance = 70;
 
+// Por dentro: as três casas em tamanho real, longe da maquete, escondidas até entrar.
+const visivel = (o: THREE.Object3D | null): boolean => {
+  for (; o; o = o.parent) if (!o.visible) return false;
+  return true;
+};
+/** Materiais só da peça, para ela acender sozinha (sem acender os móveis iguais). */
+function materiaisProprios(objeto: THREE.Object3D): void {
+  objeto.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !Array.isArray(m.material)) m.material = m.material.clone();
+  });
+}
+const interiores = criarInteriores();
+for (const i of interiores) {
+  palco.scene.add(i.grupo);
+  for (const p of i.pecas) {
+    materiaisProprios(p.objeto);
+    palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
+  }
+}
+const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement);
+let dentro: Interior | null = null;
+
 // ---------- Estado ----------
 let modo: Modo = 'escravidao';
 let nomes = true;
 const escondidas = new Set<string>();
-const existe = (id: string): boolean => parte(id).onde === 'ambas' || parte(id).onde === modo;
+const noLugar = (id: string): boolean => parte(id).dentro === dentro?.casa;
+const existe = (id: string): boolean => noLugar(id) && (parte(id).onde === 'ambas' || parte(id).onde === modo);
 
 // ---------- Lista de partes ----------
 const lista = document.querySelector<HTMLUListElement>('.partes-lista')!;
 const linhas = new Map<string, { li: HTMLLIElement; botao: HTMLButtonElement; olho: HTMLButtonElement; selo: HTMLSpanElement }>();
-let tipoAnterior = '';
+const titulos: { li: HTMLLIElement; casa: Casa | undefined }[] = [];
+let blocoAnterior = '';
 for (const p of PARTES) {
-  // Título de cada bloco da lista: Lugares, Pessoas, Animais.
-  if (p.tipo !== tipoAnterior) {
-    tipoAnterior = p.tipo;
+  // Título de cada bloco da lista: Lugares, Pessoas, Animais (ou, dentro de uma casa, Cômodos e objetos, Pessoas).
+  const bloco = `${p.dentro ?? ''}|${p.tipo}`;
+  if (bloco !== blocoAnterior) {
+    blocoAnterior = bloco;
     const titulo = document.createElement('li');
     titulo.className = 'partes-grupo';
-    titulo.textContent = TIPO_TEXTO[p.tipo];
+    titulo.textContent = p.dentro ? TIPO_TEXTO_DENTRO[p.tipo] : TIPO_TEXTO[p.tipo];
     lista.append(titulo);
+    titulos.push({ li: titulo, casa: p.dentro });
   }
   const li = document.createElement('li');
   li.className = 'parte';
@@ -83,6 +123,7 @@ for (const p of PARTES) {
   botao.append(amostra, nome, selo);
   botao.addEventListener('click', () => {
     palco.selecionar(palco.selecionada() === p.id ? null : p.id);
+    if (dentro && palco.selecionada() === p.id) olharPara(p.id);
     if (telaPequena()) abrirLista(false);
   });
   const olho = document.createElement('button');
@@ -104,6 +145,17 @@ const fichaOnde = ficha.querySelector<HTMLElement>('.ficha-onde')!;
 const fichaNome = ficha.querySelector('h2')!;
 const fichaTexto = ficha.querySelector<HTMLElement>('.ficha-texto')!;
 const isolar = ficha.querySelector<HTMLButtonElement>('.ficha-isolar')!;
+const entrar = ficha.querySelector<HTMLButtonElement>('.ficha-entrar')!;
+const entrarTexto = entrar.querySelector<HTMLElement>('.ficha-entrar-texto')!;
+const ENTRAR_TEXTO: Record<Casa, string> = {
+  'casa-grande': 'Entrar na casa-grande',
+  senzala: 'Entrar na senzala',
+  colonia: 'Entrar numa casa de colono',
+};
+entrar.addEventListener('click', () => {
+  const e = ENTRADAS[palco.selecionada() ?? ''];
+  if (e) entrarEm(e.casa);
+});
 let isolada = false;
 ficha.querySelector('.ficha-fechar')!.addEventListener('click', () => palco.selecionar(null));
 isolar.addEventListener('click', () => {
@@ -122,6 +174,10 @@ palco.aoSelecionar((id) => {
   if (!id) return;
   const p = parte(id);
   if (escondidas.delete(id)) atualizar();
+  const e = ENTRADAS[id];
+  entrar.hidden = !e || dentro !== null || (e.onde !== 'ambas' && e.onde !== modo);
+  if (e) entrarTexto.textContent = ENTRAR_TEXTO[e.casa];
+  isolar.hidden = dentro !== null;
   fichaOnde.textContent = ONDE_TEXTO[p.onde];
   fichaNome.textContent = p.nome;
   fichaTexto.textContent = p.texto;
@@ -132,8 +188,14 @@ palco.aoSelecionar((id) => {
 const trocas = [...document.querySelectorAll<HTMLButtonElement>('.troca [data-modo]')];
 function mudarModo(m: Modo): void {
   modo = m;
-  fazenda.escravidao.visible = m === 'escravidao';
-  fazenda.colonos.visible = m === 'colonos';
+  fazenda.comum.visible = !dentro;
+  fazenda.escravidao.visible = !dentro && m === 'escravidao';
+  fazenda.colonos.visible = !dentro && m === 'colonos';
+  for (const i of interiores) {
+    i.grupo.visible = i === dentro;
+    i.escravidao.visible = m === 'escravidao';
+    i.colonos.visible = m === 'colonos';
+  }
   trocas.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modo === m)));
   const sel = palco.selecionada();
   if (sel && !existe(sel)) palco.selecionar(null);
@@ -179,6 +241,90 @@ ferramenta('recomecar').addEventListener('click', () => {
   enquadrar();
 });
 
+// ---------- Entrar e sair das casas ----------
+const troca = document.querySelector<HTMLElement>('.troca')!;
+const partesTitulo = document.getElementById('partes-titulo')!;
+const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
+const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
+const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
+const fora = { nota: partesNota.textContent!, mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
+const NOTA_DENTRO: Record<Casa, string> = {
+  'casa-grande':
+    'Em tamanho real. Os cômodos seguem a arrumação comum nas casas-grandes do Vale do Paraíba, e os móveis, o inventário da Fazenda Resgate (Bananal, 1878).',
+  senzala:
+    'Em tamanho real. Um quarto de senzala do tamanho que os manuais do século 19 recomendavam, com o que a arqueologia achou numa senzala de São Carlos (SP).',
+  colonia: 'Em tamanho real. Uma casa de colono como as estudadas nas fazendas de café de Ribeirão Preto (SP).',
+};
+const parede = new THREE.Raycaster();
+const direcao = new THREE.Vector3();
+
+/** Lá dentro, o botão de uma peça some quando uma parede está na frente ou ela está longe. */
+function tapadoPorParede(ponto: THREE.Vector3): boolean {
+  if (!dentro) return false;
+  const olho = palco.camera.position;
+  const d = olho.distanceTo(ponto);
+  if (d > 9) return true;
+  parede.set(olho, direcao.subVectors(ponto, olho).normalize());
+  parede.far = Math.max(0, d - 0.25);
+  return parede.intersectObjects(dentro.paredes, false).length > 0;
+}
+
+/** Vira o rosto para a peça (escolhida na lista). */
+function olharPara(id: string): void {
+  const p = dentro?.pecas.find((x) => x.id === id && visivel(x.objeto));
+  if (!p) return;
+  const alvo = p.objeto.localToWorld(p.ancora.clone());
+  void palco.controles.lookInDirectionOf(alvo.x, alvo.y - 0.5, alvo.z, !movimentoReduzido());
+}
+
+function entrarEm(casa: Casa): void {
+  palco.selecionar(null);
+  palco.isolar(null);
+  escondidas.clear();
+  dentro = interiores.find((i) => i.casa === casa)!;
+  andar.entrar(dentro);
+  palco.bloquearToque(dentro.paredes);
+  palco.ocultarRotuloSe(tapadoPorParede);
+  // Só a casa-grande existe nas duas épocas.
+  troca.hidden = casa !== 'casa-grande';
+  ferramenta('sair').hidden = false;
+  ferramenta('recomecar').hidden = true;
+  partesTitulo.textContent = `Dentro da ${CASA_TEXTO[casa]}`;
+  partesNota.textContent = NOTA_DENTRO[casa];
+  dicaMouse.textContent = 'Arraste para olhar em volta. Clique no chão para andar até lá, ou use as setas e a rodinha do mouse.';
+  dicaToque.textContent = 'Arraste para olhar em volta. Toque no chão para andar até lá.';
+  mudarModo(modo);
+  ferramenta('sair').focus();
+}
+
+function sairDeDentro(): void {
+  if (!dentro) return;
+  const casa = dentro.casa;
+  palco.selecionar(null);
+  escondidas.clear();
+  dentro = null;
+  andar.sair();
+  palco.bloquearToque([]);
+  palco.ocultarRotuloSe(null);
+  troca.hidden = false;
+  ferramenta('sair').hidden = true;
+  ferramenta('recomecar').hidden = false;
+  partesTitulo.textContent = 'Partes';
+  partesNota.textContent = fora.nota;
+  dicaMouse.textContent = fora.mouse;
+  dicaToque.textContent = fora.toque;
+  mudarModo(modo);
+  // Volta com a ficha da casa aberta, de onde se entrou.
+  palco.selecionar(casa);
+}
+
+ferramenta('sair').addEventListener('click', sairDeDentro);
+palco.aoTocarVazio((raio) => {
+  if (!dentro) return;
+  const hit = raio.intersectObject(dentro.grupo, true).find((h) => visivel(h.object));
+  if (hit?.object.userData.chao) andar.irPara(hit.point);
+});
+
 const painel = document.querySelector<HTMLElement>('.partes')!;
 function abrirLista(sim: boolean): void {
   painel.classList.toggle('aberta', sim);
@@ -190,8 +336,10 @@ document.querySelector('.partes-fechar')!.addEventListener('click', () => abrirL
 function atualizar(): void {
   ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
   palco.mostrarRotulos(nomes);
+  for (const t of titulos) t.li.hidden = t.casa !== dentro?.casa;
   for (const p of PARTES) {
     const l = linhas.get(p.id)!;
+    l.li.hidden = !noLugar(p.id);
     const tem = existe(p.id);
     const escondida = escondidas.has(p.id);
     palco.mostrarParte(p.id, !escondida);
@@ -239,7 +387,19 @@ addEventListener('keydown', (e) => {
   }
 });
 
-palco.aoQuadro((dt, t) => fazenda.animar(dt, t, !movimentoReduzido() && !capa));
+palco.aoQuadro((dt, t) => {
+  // Lá dentro, a visão fica mais aberta (como a dos olhos), para caber o cômodo.
+  const { camera } = palco;
+  const fov = dentro ? (camera.aspect < 0.8 ? 72 : 62) : camera.aspect < 0.8 ? 50 : 38;
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+  if (dentro) {
+    andar.quadro(dt);
+    dentro.animar(t, !movimentoReduzido());
+  } else fazenda.animar(dt, t, !movimentoReduzido() && !capa);
+});
 
 // No celular começa só com os pontos, para não cobrir a cena.
 nomes = !telaPequena();

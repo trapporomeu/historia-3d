@@ -11,6 +11,8 @@
  */
 export type Onde = 'escravidao' | 'colonos' | 'ambas';
 export type Tipo = 'lugar' | 'pessoa' | 'animal';
+/** As construções onde dá para entrar e andar por dentro. */
+export type Casa = 'casa-grande' | 'senzala' | 'colonia';
 
 export interface Parte {
   id: string;
@@ -19,12 +21,34 @@ export interface Parte {
   tipo: Tipo;
   cor: string;
   texto: string;
+  /** Só aparece dentro desta construção (no modo de andar por dentro). */
+  dentro?: Casa;
 }
 
 export const TIPO_TEXTO: Record<Tipo, string> = {
   lugar: 'Lugares',
   pessoa: 'Pessoas',
   animal: 'Animais',
+};
+
+/** Título dos blocos da lista quando se está dentro de uma casa. */
+export const TIPO_TEXTO_DENTRO: Record<Tipo, string> = {
+  lugar: 'Cômodos e objetos',
+  pessoa: 'Pessoas',
+  animal: 'Animais',
+};
+
+export const CASA_TEXTO: Record<Casa, string> = {
+  'casa-grande': 'casa-grande',
+  senzala: 'senzala',
+  colonia: 'casa de colono',
+};
+
+/** Que parte da maquete leva para dentro de qual casa, e em que época dá para entrar. */
+export const ENTRADAS: Record<string, { casa: Casa; onde: Onde }> = {
+  'casa-grande': { casa: 'casa-grande', onde: 'ambas' },
+  senzala: { casa: 'senzala', onde: 'escravidao' },
+  colonia: { casa: 'colonia', onde: 'colonos' },
 };
 
 export const ONDE_TEXTO: Record<Onde, string> = {
@@ -280,6 +304,285 @@ export const PARTES: Parte[] = [
     tipo: 'animal',
     cor: '#b98a55',
     texto: 'Guardava as casas e acompanhava as pessoas pelas estradas e pelo terreiro.',
+  },
+  // ---------- Dentro da casa-grande ----------
+  // Fontes: Carrilho (Anais do Museu Paulista, 2006), que usa o inventário da
+  // Fazenda Resgate (Bananal, 1878); Revista Pesquisa FAPESP, "Moradas do pretérito" (2008).
+  {
+    id: 'sala-entrada',
+    nome: 'Sala de entrada',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#d9c9a8',
+    texto:
+      'A primeira sala, logo depois da porta, onde se recebia quem chegava. Não era só passagem: no inventário da Fazenda Resgate, em Bananal (1878), ela tinha um sofá, quatro cadeiras de braços e doze cadeiras simples.',
+  },
+  {
+    id: 'sala-visitas',
+    nome: 'Sala de visitas',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#b45a4a',
+    texto:
+      'A sala mais enfeitada, na frente da casa. Na Fazenda Resgate tinha piano, consolos com tampo de mármore e muitas cadeiras para os saraus, reuniões com música e poesia. As casas mais ricas tinham paredes pintadas à mão ou forradas com papel de parede, assoalho encerado e móveis importados.',
+  },
+  {
+    id: 'piano',
+    nome: 'Piano',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#3a2620',
+    texto:
+      'O piano mostrava a riqueza da família e era o centro dos saraus. Ter um piano numa fazenda do interior era caro: ele vinha de navio da Europa e subia a serra até a fazenda.',
+  },
+  {
+    id: 'escritorio',
+    nome: 'Escritório',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#5f7a5a',
+    texto:
+      'Onde o fazendeiro cuidava dos negócios: as contas da safra, as cartas para os comissários que vendiam o café no Rio de Janeiro ou em Santos, os papéis da fazenda. A casa da Fazenda Resgate tinha um escritório entre as salas.',
+  },
+  {
+    id: 'alcovas',
+    nome: 'Alcovas',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#c9bfae',
+    texto:
+      'Os quartos do meio da casa, entre as salas da frente e a sala de jantar. Muitas alcovas não tinham janela: eram escuras e abafadas, o jeito comum de construir na época. A vida da família, principalmente a das mulheres, ficava longe dos olhos das visitas.',
+  },
+  {
+    id: 'sala-jantar',
+    nome: 'Sala de jantar',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#c79a5a',
+    texto:
+      'No fundo da casa, a sala de jantar (também chamada de varanda) era o lugar de convivência da família. Na Fazenda Resgate tinha uma mesa de jantar com dezoito cadeiras e um consolo de mármore. Dela se passava para a cozinha.',
+  },
+  {
+    id: 'oratorio',
+    nome: 'Oratório',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#8a5a8a',
+    texto:
+      'Um armário com imagens de santos, onde a família rezava. As fazendas grandes costumavam ter também uma capela, e havia casas com um cômodo onde se rezava missa.',
+  },
+  {
+    id: 'cozinha-casa',
+    nome: 'Cozinha',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#8a6a4a',
+    texto:
+      'Ficava no puxado, nos fundos, separada das salas por causa do calor, da fumaça e do cheiro. Tinha fogão a lenha, panelas de ferro e de barro e potes de água. Até 1888, quem trabalhava ali eram pessoas escravizadas; depois, empregadas pagas.',
+  },
+  {
+    id: 'senhora',
+    nome: 'Esposa do fazendeiro',
+    onde: 'ambas',
+    tipo: 'pessoa',
+    dentro: 'casa-grande',
+    cor: '#6a3a5a',
+    texto:
+      'Comandava a casa: dava as ordens do serviço doméstico, cuidava da educação das filhas e recebia as visitas. Os escravizados a chamavam de sinhá. Bordar e costurar eram tarefas esperadas das mulheres ricas da época.',
+  },
+  {
+    id: 'moca-piano',
+    nome: 'Filha ao piano',
+    onde: 'ambas',
+    tipo: 'pessoa',
+    dentro: 'casa-grande',
+    cor: '#a85a7a',
+    texto:
+      'As moças das famílias ricas aprendiam piano, francês e bordado, muitas vezes com professores que iam morar na fazenda. Tocar nos saraus era uma forma de mostrar a educação da família.',
+  },
+  {
+    id: 'fazendeiro-escritorio',
+    nome: 'Fazendeiro no escritório',
+    onde: 'ambas',
+    tipo: 'pessoa',
+    dentro: 'casa-grande',
+    cor: '#2a2a38',
+    texto:
+      'Fazendo as contas do café. O preço que o fazendeiro recebia dependia do mercado lá fora: o café brasileiro ia principalmente para os Estados Unidos e a Europa.',
+  },
+  {
+    id: 'mucama',
+    nome: 'Mucama',
+    onde: 'escravidao',
+    tipo: 'pessoa',
+    dentro: 'casa-grande',
+    cor: '#7a4a3a',
+    texto:
+      'Mulher escravizada que trabalhava dentro da casa-grande: servia a mesa, cuidava das roupas, acompanhava a sinhá e cuidava das crianças da família. Ficava perto dos senhores o dia inteiro, vigiada de perto e sem descanso certo.',
+  },
+  {
+    id: 'cozinheira-casa',
+    nome: 'Cozinheira escravizada',
+    onde: 'escravidao',
+    tipo: 'pessoa',
+    dentro: 'casa-grande',
+    cor: '#b0563f',
+    texto:
+      'Cozinhava para a família do fazendeiro desde antes de o dia clarear: acender o fogão, buscar água, socar o milho, preparar as refeições. Muitos pratos da cozinha brasileira nasceram do trabalho dessas mulheres.',
+  },
+  {
+    id: 'empregada',
+    nome: 'Empregada',
+    onde: 'colonos',
+    tipo: 'pessoa',
+    dentro: 'casa-grande',
+    cor: '#5a6a7a',
+    texto:
+      'Depois da abolição, o serviço da casa passou a ser feito por empregadas pagas, muitas delas mulheres que tinham sido escravizadas e as filhas delas. O salário era baixo e o dia de trabalho, longo.',
+  },
+
+  // ---------- Dentro da senzala ----------
+  // Fontes: Carrilho (2006), com as recomendações dos manuais do século 19;
+  // Jornal da USP (2026), sobre a arqueologia da senzala da Fazenda do Pinhal, em São Carlos (SP).
+  {
+    id: 'cubiculo',
+    nome: 'Quarto da senzala',
+    onde: 'escravidao',
+    tipo: 'lugar',
+    dentro: 'senzala',
+    cor: '#8a6a48',
+    texto:
+      'A senzala era dividida em quartos pequenos, cada um com uma porta e às vezes uma janelinha. Um manual de fazendeiro do século 19 recomendava quartos de 24 palmos (uns 5 metros) de lado. Ali dormiam várias pessoas: um grupo de homens, de mulheres ou uma família. Não havia forro: dava para ver as telhas.',
+  },
+  {
+    id: 'fogo-senzala',
+    nome: 'Fogo no chão',
+    onde: 'escravidao',
+    tipo: 'lugar',
+    dentro: 'senzala',
+    cor: '#d9762a',
+    texto:
+      'No chão de terra batida de uma senzala da Fazenda do Pinhal, em São Carlos (SP), arqueólogos encontraram restos de nove fogueiras, com carvão, cinzas, ossos de animais e sementes queimadas. O fogo servia para cozinhar, aquecer, iluminar e reunir as pessoas.',
+  },
+  {
+    id: 'esteiras',
+    nome: 'Esteiras',
+    onde: 'escravidao',
+    tipo: 'lugar',
+    dentro: 'senzala',
+    cor: '#c9b07a',
+    texto: 'Dormia-se no chão, sobre esteiras de palha, ou em estrados de madeira, com cobertas simples. Os poucos pertences ficavam num canto: roupas, uma cabaça, panelas de barro.',
+  },
+  {
+    id: 'achados',
+    nome: 'Cachimbos e contas',
+    onde: 'escravidao',
+    tipo: 'lugar',
+    dentro: 'senzala',
+    cor: '#3a6a8a',
+    texto:
+      'Na mesma senzala de São Carlos, os arqueólogos acharam cachimbos de barro, contas de colar e duas moedas de 1827. Os pesquisadores ligam os cachimbos e as contas a práticas de origem africana: mesmo na escravidão, as pessoas guardavam sua fé e seus costumes.',
+  },
+  {
+    id: 'varanda-senzala',
+    nome: 'Varanda da senzala',
+    onde: 'escravidao',
+    tipo: 'lugar',
+    dentro: 'senzala',
+    cor: '#a8845e',
+    texto:
+      'Na frente dos quartos, uma varanda coberta ligava uma porta à outra. Um manual do século 19 dizia que ela servia para a pessoa visitar o vizinho sem molhar os pés na chuva. A senzala ficava perto da casa-grande, para ser vigiada.',
+  },
+  {
+    id: 'familia-senzala',
+    nome: 'Família escravizada',
+    onde: 'escravidao',
+    tipo: 'pessoa',
+    dentro: 'senzala',
+    cor: '#5a3a28',
+    texto:
+      'Mesmo na escravidão, muitas pessoas formavam famílias, que davam apoio e ajudavam a manter vivas a língua, a fé e as tradições africanas. Mas a família podia ser separada a qualquer momento, se o senhor vendesse um dos seus membros.',
+  },
+
+  // ---------- Dentro da casa de colono ----------
+  // Fonte: Costa e Bortolucci, "Cotidiano do imigrante e estruturação espacial das
+  // colônias nas fazendas de café de Ribeirão Preto-SP" (USP, São Carlos).
+  {
+    id: 'sala-colono',
+    nome: 'Sala',
+    onde: 'colonos',
+    tipo: 'lugar',
+    dentro: 'colonia',
+    cor: '#c9a06a',
+    texto:
+      'As casas de colono tinham, em geral, uma sala, uma cozinha e alguns quartos. Muitas eram geminadas, uma colada na outra, e algumas eram antigas senzalas divididas em casas depois da abolição.',
+  },
+  {
+    id: 'cozinha-colono',
+    nome: 'Fogão a lenha',
+    onde: 'colonos',
+    tipo: 'lugar',
+    dentro: 'colonia',
+    cor: '#9a4a32',
+    texto:
+      'A cozinha dos imigrantes era a da roça de onde vieram. Nas casas de italianos, a polenta, um angu de milho, era comida de todo dia. A lenha vinha da própria fazenda.',
+  },
+  {
+    id: 'quarto-colono',
+    nome: 'Quartos',
+    onde: 'colonos',
+    tipo: 'lugar',
+    dentro: 'colonia',
+    cor: '#b8b0a0',
+    texto:
+      'O número de quartos variava, e às vezes famílias parentes dividiam a mesma casa. Uma moradora contou aos pesquisadores que morou com os sogros e a família de uma cunhada numa casa de quatro quartos. O baú trazido no navio guardava as roupas e os documentos.',
+  },
+  {
+    id: 'telhado-colono',
+    nome: 'Telhado sem forro',
+    onde: 'colonos',
+    tipo: 'lugar',
+    dentro: 'colonia',
+    cor: '#a9583a',
+    texto:
+      'Quase nenhum cômodo tinha forro: de dentro se viam as telhas de barro e a madeira do telhado. Isso ajudava a ventilar a casa, como recomendavam os médicos sanitaristas da época. As paredes eram de tijolo de barro e as portas e janelas, de madeira.',
+  },
+  {
+    id: 'mae-colona',
+    nome: 'Mãe colona',
+    onde: 'colonos',
+    tipo: 'pessoa',
+    dentro: 'colonia',
+    cor: '#8a4a3a',
+    texto:
+      'Além de cozinhar e cuidar dos filhos, também trabalhava no cafezal: no colonato, a família inteira era contratada, e o trabalho de cada um contava.',
+  },
+  {
+    id: 'pai-colono',
+    nome: 'Pai colono',
+    onde: 'colonos',
+    tipo: 'pessoa',
+    dentro: 'colonia',
+    cor: '#7a8fa8',
+    texto:
+      'Era quem assinava o contrato com a fazenda em nome da família. A casa era da fazenda: se a família saísse do trabalho, tinha de sair da casa também.',
+  },
+  {
+    id: 'criancas-colono',
+    nome: 'Crianças',
+    onde: 'colonos',
+    tipo: 'pessoa',
+    dentro: 'colonia',
+    cor: '#c9a04a',
+    texto: 'Os filhos dos colonos ajudavam desde pequenos: na colheita, na capina, buscando água e lenha, cuidando dos irmãos menores e das galinhas.',
   },
 ];
 

@@ -41,6 +41,8 @@ export interface OpcoesBoneco {
   /** Boné de pala (maquinista). */
   bone?: string;
   cabelo?: string;
+  /** Sentado: coxas para a frente e canelas para baixo (o banco fica a 0,46 da altura). */
+  sentado?: boolean;
 }
 
 /** Pessoa: pernas, tronco, cabeça e braços que giram no ombro. Base no chão (y = 0). */
@@ -48,16 +50,32 @@ export function boneco(o: OpcoesBoneco = {}): Boneco {
   const altura = o.altura ?? 1.75;
   const pele = mat(o.pele ?? '#8a5a3c');
   const camisa = mat(o.camisa ?? '#e8e0cf');
-  const calca = mat(o.calca ?? '#6d6250');
+  const calca = mat(o.calca ?? (o.saia ? (o.pele ?? '#8a5a3c') : '#6d6250'));
   const g = new THREE.Group();
   const corpo = new THREE.Group();
   corpo.scale.setScalar(altura);
   g.add(corpo);
 
-  if (o.saia) {
-    corpo.add(malha(new THREE.CylinderGeometry(0.13, 0.22, 0.52, 10), mat(o.saia), 0, 0.26, 0));
-  } else {
-    for (const x of [-0.075, 0.075]) corpo.add(malha(new THREE.CylinderGeometry(0.06, 0.055, 0.46, 6), calca, x, 0.23, 0));
+  // Pernas: quadril > coxa > joelho > canela, para poder sentar.
+  const pernas = o.saia ? mat(o.saia) : calca;
+  for (const x of [-0.075, 0.075]) {
+    const quadril = new THREE.Group();
+    quadril.position.set(x, 0.46, 0);
+    quadril.add(malha(new THREE.CylinderGeometry(o.saia ? 0.09 : 0.06, 0.057, 0.23, 6), pernas, 0, -0.115, 0));
+    const joelho = new THREE.Group();
+    joelho.position.y = -0.23;
+    joelho.add(malha(new THREE.CylinderGeometry(0.057, 0.055, 0.23, 6), o.saia && !o.sentado ? pernas : calca, 0, -0.115, 0));
+    quadril.add(joelho);
+    if (o.sentado) {
+      quadril.rotation.x = -Math.PI / 2;
+      joelho.rotation.x = Math.PI / 2;
+    }
+    corpo.add(quadril);
+  }
+  if (o.saia && !o.sentado) corpo.add(malha(new THREE.CylinderGeometry(0.13, 0.22, 0.52, 10), mat(o.saia), 0, 0.26, 0));
+  if (o.saia && o.sentado) {
+    const colo = malha(new THREE.BoxGeometry(0.3, 0.1, 0.3), mat(o.saia), 0, 0.46, 0.12);
+    corpo.add(colo, malha(new THREE.CylinderGeometry(0.15, 0.2, 0.46, 10, 1, true), mat(o.saia), 0, 0.23, 0.24));
   }
   corpo.add(malha(new THREE.CylinderGeometry(0.15, 0.13, 0.42, 8), camisa, 0, 0.66, 0));
   corpo.add(malha(new THREE.SphereGeometry(0.13, 10, 8), pele, 0, 1.0, 0));

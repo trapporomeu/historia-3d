@@ -594,3 +594,10 @@ html.capa, html.capa body { background: transparent; }
   .ferramenta { font-size: 0; gap: 0; padding: 0 0.7rem; }
   .ferramenta .icone { width: 1.3rem; height: 1.3rem; }
 }
+
+/* Andar por dentro das casas. */
+.troca[hidden], .ficha .botao[hidden], .parte[hidden], .partes-grupo[hidden] { display: none; }
+.ficha .ficha-entrar { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--texto); color: var(--fundo); }
+.ficha-entrar .icone { width: 1.1rem; height: 1.1rem; color: currentColor; }
+.ficha .ficha-entrar:hover { opacity: 0.88; }
+.ficha-entrar + .ficha-isolar { margin-top: 0.1rem; }

@@ -47,6 +47,12 @@ export interface Palco {
   mostrarRotulos(sim: boolean): void;
   enquadrar(objeto?: THREE.Object3D, suave?: boolean, folga?: number): void;
   aoMudarTema(f: (tema: Tema) => void): void;
+  /** Objetos que tapam o toque (paredes): tocar neles não escolhe o que está atrás. */
+  bloquearToque(objetos: THREE.Object3D[]): void;
+  /** Toque (sem arrastar) que não pegou nenhuma peça: recebe o raio do toque. */
+  aoTocarVazio(f: (raio: THREE.Raycaster) => void): void;
+  /** Esconde o botão de uma peça quando a função disser (recebe o ponto no mundo). */
+  ocultarRotuloSe(f: ((ponto: THREE.Vector3) => boolean) | null): void;
 }
 
 /** Visível de verdade: o objeto e todos os "pais" dele. */
@@ -219,12 +225,18 @@ export function criarPalco(host: HTMLElement): Palco {
   // Toque/clique sem arrastar seleciona; arrastar só gira a câmera.
   const raio = new THREE.Raycaster();
   const ponteiro = new THREE.Vector2();
+  let bloqueios: THREE.Object3D[] = [];
+  const ouvintesVazio = new Set<(raio: THREE.Raycaster) => void>();
+  let ocultarRotulo: ((ponto: THREE.Vector3) => boolean) | null = null;
   const tocar = (e: PointerEvent): Peca | null => {
     const r = renderer.domElement.getBoundingClientRect();
     ponteiro.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raio.setFromCamera(ponteiro, camera);
     const alvos = pecas.filter((p) => visivel(p.objeto) && (isolada === null || p.id === isolada)).map((p) => p.objeto);
+    alvos.push(...bloqueios.filter(visivel));
     for (const hit of raio.intersectObjects(alvos, true)) {
+      if (!visivel(hit.object)) continue;
+      if (bloqueios.includes(hit.object)) return null;
       // Ignora o pedaço que o corte escondeu.
       const mat = (hit.object as THREE.Mesh).material as THREE.Material;
       const planos = mat?.clippingPlanes;
@@ -236,7 +248,10 @@ export function criarPalco(host: HTMLElement): Palco {
   let inicio = { x: 0, y: 0 };
   renderer.domElement.addEventListener('pointerdown', (e) => (inicio = { x: e.clientX, y: e.clientY }));
   renderer.domElement.addEventListener('pointerup', (e) => {
-    if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 6) selecionar(tocar(e)?.id ?? null);
+    if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) >= 6) return;
+    const p = tocar(e);
+    selecionar(p?.id ?? null);
+    if (!p) ouvintesVazio.forEach((f) => f(raio));
   });
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (e.buttons) return;
@@ -250,8 +265,9 @@ export function criarPalco(host: HTMLElement): Palco {
     for (const peca of pecas) {
       p.copy(peca.ancora);
       peca.objeto.localToWorld(p);
+      const tapado = visivel(peca.objeto) && ocultarRotulo !== null && ocultarRotulo(p);
       p.project(camera);
-      const mostrar = visivel(peca.objeto) && p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
+      const mostrar = !tapado && visivel(peca.objeto) && p.z < 1 && Math.abs(p.x) < 1.05 && Math.abs(p.y) < 1.05;
       peca.rotulo.hidden = !mostrar;
       if (!mostrar) continue;
       peca.rotulo.style.transform = `translate(${((p.x + 1) / 2) * l}px, ${((1 - p.y) / 2) * a}px) translate(-0.7rem, -50%)`;
@@ -326,5 +342,8 @@ export function criarPalco(host: HTMLElement): Palco {
       ouvintesTema.add(f);
       f(temaAtual());
     },
+    bloquearToque: (objetos) => void (bloqueios = objetos),
+    aoTocarVazio: (f) => void ouvintesVazio.add(f),
+    ocultarRotuloSe: (f) => void (ocultarRotulo = f),
   };
 }

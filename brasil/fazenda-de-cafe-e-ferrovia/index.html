@@ -37,14 +37,15 @@
           <button type="button" role="radio" data-modo="colonos" aria-checked="false">Depois de 1888</button>
         </div>
         <p class="palco-dica" aria-hidden="true">
-          <span class="dica-mouse">Botão esquerdo do mouse gira a visão, o direito arrasta e a rodinha aproxima. Toque nos botões para ver cada parte.</span>
-          <span class="dica-toque">Um dedo gira a visão; dois dedos arrastam e aproximam. Toque nos botões para ver cada parte.</span>
+          <span class="dica-mouse">Botão esquerdo do mouse gira a visão, o direito arrasta e a rodinha aproxima. Toque nos botões para ver cada parte. Na casa-grande, na senzala e na colônia dá para entrar.</span>
+          <span class="dica-toque">Um dedo gira a visão; dois dedos arrastam e aproximam. Toque nos botões para ver cada parte. Na casa-grande, na senzala e na colônia dá para entrar.</span>
         </p>
 
         <aside class="ficha" hidden aria-live="polite">
           <p class="ficha-onde"></p>
           <h2></h2>
           <p class="ficha-texto"></p>
+          <button type="button" class="botao ficha-entrar" hidden><span class="icone" data-icone="entrar" aria-hidden="true"></span><span class="ficha-entrar-texto">Entrar</span></button>
           <button type="button" class="botao ficha-isolar" aria-pressed="false">Ver só esta parte</button>
           <button type="button" class="ficha-fechar" aria-label="Fechar">×</button>
         </aside>
@@ -55,6 +56,9 @@
           </button>
           <button type="button" class="ferramenta" data-acao="nomes" aria-pressed="true">
             <span class="icone" data-icone="nomes" aria-hidden="true"></span>Nomes
+          </button>
+          <button type="button" class="ferramenta" data-acao="sair" hidden>
+            <span class="icone" data-icone="sair" aria-hidden="true"></span>Sair
           </button>
           <button type="button" class="ferramenta" data-acao="recomecar">
             <span class="icone" data-icone="reiniciar" aria-hidden="true"></span>Recomeçar
