@@ -5,6 +5,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { MATERIA } from './catalogo';
+import { abrirAvatar } from './comum/avatar';
 import { urlIcone } from './comum/icones';
 import { aoMudarPreferencias, mudarPreferencias, temaEfetivo } from './comum/preferencias';
 import type { Projeto, Submateria } from './tipos-catalogo';
@@ -33,6 +34,15 @@ function BotaoTema() {
   return (
     <button type="button" className="botao-icone" title={rotulo} aria-label={rotulo} onClick={() => mudarPreferencias({ tema: escuro ? 'claro' : 'escuro' })}>
       <Icone nome={escuro ? 'sol' : 'lua'} />
+    </button>
+  );
+}
+
+/** Escolher o personagem que anda no modo primeira pessoa dos projetos. */
+function BotaoAvatar() {
+  return (
+    <button type="button" className="botao-icone" title="Seu personagem" aria-label="Seu personagem" onClick={abrirAvatar}>
+      <Icone nome="avatar" />
     </button>
   );
 }
@@ -204,6 +214,7 @@ export function Indice() {
             </button>
           )}
         </div>
+        <BotaoAvatar />
         <BotaoTema />
       </header>
 

@@ -40,6 +40,7 @@
  * O estilo (com a fonte) vem pelo <link> do index.html, não por import aqui.
  */
 import * as THREE from 'three';
+import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
 import { RAIO, criarFazenda } from './fazenda';
 import { criarInteriores, type Interior } from './interiores';
@@ -456,7 +457,11 @@ const cheia = botaoIcone('tela-cheia', 'Tela cheia', () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen?.();
 });
-document.querySelector('.barra-acoes')!.append(tema, cheia);
+const personagem = botaoIcone('avatar', 'Seu personagem', () => {
+  andar.soltarMouse();
+  abrirAvatar();
+});
+document.querySelector('.barra-acoes')!.append(personagem, tema, cheia);
 palco.aoMudarTema((t) => {
   const escuro = t === 'escuro';
   tema.replaceChildren(icone(escuro ? 'sol' : 'lua'));
