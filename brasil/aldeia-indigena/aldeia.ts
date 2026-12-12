@@ -21,6 +21,8 @@ export interface Aldeias {
   xingu: THREE.Group;
   yanomami: THREE.Group;
   pecas: PecaPronta[];
+  /** Onde está cada árvore da mata (para não atravessar os troncos andando). */
+  arvores: THREE.Vector2[];
   /** Corte: tira o pedaço da frente do telhado da casa yanomami. */
   cortar(sim: boolean): void;
   animar(dt: number, t: number, mover: boolean): void;
@@ -37,13 +39,13 @@ function sorteio(semente: number): () => number {
   };
 }
 
-const RAIO = 20; // raio da maquete
+export const RAIO = 20; // raio da maquete
 const material = (cor: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color: cor, roughness: 0.9, flatShading: true, ...extra });
 const corDe = (id: string): string => parte(id).cor;
 
 /** Linha do meio do rio (z em função de x). */
-const rioZ = (x: number): number => -14.6 + 1.2 * Math.sin(x * 0.22 + 0.6);
+export const rioZ = (x: number): number => -14.6 + 1.2 * Math.sin(x * 0.22 + 0.6);
 
 /** Faixa no chão a partir de uma linha do meio, cortada na borda da maquete. */
 function faixa(pontos: THREE.Vector2[], largura: number, y: number): THREE.BufferGeometry {
@@ -144,7 +146,7 @@ function roca(r: () => number): THREE.Group {
   return g;
 }
 
-function mata(r: () => number): THREE.Group {
+function mata(r: () => number): { grupo: THREE.Group; lugares: THREE.Vector3[] } {
   const g = new THREE.Group();
   const lugares: THREE.Vector3[] = [];
   const centroRoca = new THREE.Vector2(Math.cos(0.42) * 14.6, Math.sin(0.42) * 14.6);
@@ -182,7 +184,7 @@ function mata(r: () => number): THREE.Group {
     copa.setColorAt(i, base.clone().offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12));
   });
   g.add(tronco, copa);
-  return g;
+  return { grupo: g, lugares };
 }
 
 // ---------- Alto Xingu ----------
@@ -296,8 +298,9 @@ function yanomami(r: () => number): { grupo: THREE.Group; pecas: PecaPronta[]; c
   );
   const esteios = new THREE.Group();
   const matEsteio = material('#6b4e33');
-  for (let i = 0; i < 30; i++) {
-    const a = (i / 30) * Math.PI * 2;
+  // 24 esteios, um no meio de cada família e um entre elas (no corredor não fica nenhum).
+  for (let i = 0; i < 24; i++) {
+    const a = ((i + 0.5) / 24) * Math.PI * 2;
     if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < vao / 2 + 0.05) continue;
     const e = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 3.7, 5), matEsteio);
     e.position.set(Math.cos(a) * (DENTRO + 0.05), 1.85, Math.sin(a) * (DENTRO + 0.05));
@@ -361,6 +364,8 @@ function yanomami(r: () => number): { grupo: THREE.Group; pecas: PecaPronta[]; c
 // ---------- Pessoas e animais ----------
 
 const URUCUM = '#b8322a';
+/** Árvore seca onde a arara pousa (x, z). */
+const ARVORE_SECA = new THREE.Vector2(-11.4, 4.4);
 const JENIPAPO = '#22303a';
 
 /** Põe um objeto no chão em (x, z), virado para o ângulo dado. */
@@ -514,7 +519,7 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   galho.position.set(0.45, 2.7, 0);
   galho.rotation.z = -1.1;
   arvore.add(tronco, galho);
-  comum.add(por(arvore, -11.4, 4.4, 0.6));
+  comum.add(por(arvore, ARVORE_SECA.x, ARVORE_SECA.y, 0.6));
   const ave = arara();
   ave.scale.setScalar(3);
   ave.position.set(0.75, 2.95, 0);
@@ -569,7 +574,7 @@ export function criarAldeias(): Aldeias {
   const aRoca = roca(r);
   comum.add(aRoca);
   pecas.push({ id: 'roca', objeto: aRoca, ancora: new THREE.Vector3(Math.cos(0.42) * 14.6, 1.6, Math.sin(0.42) * 14.6) });
-  const aMata = mata(r);
+  const { grupo: aMata, lugares: arvores } = mata(r);
   comum.add(aMata);
   pecas.push({ id: 'mata', objeto: aMata, ancora: new THREE.Vector3(Math.cos(2.3) * 15.5, 4, Math.sin(2.3) * 15.5) });
 
@@ -583,6 +588,7 @@ export function criarAldeias(): Aldeias {
     xingu: x.grupo,
     yanomami: y.grupo,
     pecas,
+    arvores: [...arvores.map((p) => new THREE.Vector2(p.x, p.z)), new THREE.Vector2(ARVORE_SECA.x, ARVORE_SECA.y)],
     cortar: (sim) => void (y.frente.visible = !sim),
     animar: (_dt, t, mover) => {
       g.animar(t, mover);

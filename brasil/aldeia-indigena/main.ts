@@ -11,11 +11,17 @@
  * Aldeia indígena. Duas aldeias, de dois povos diferentes, para mostrar que não
  * existe "a" aldeia indígena: no Alto Xingu, casas ovais em roda em volta da
  * praça; entre os Yanomami, uma só casa em anel aberta para o pátio. Tocar numa
- * parte, no 3D ou na lista, abre a ficha dela.
+ * parte, no 3D ou na lista, abre a ficha dela. No modo primeira pessoa, anda-se
+ * pela aldeia como num jogo, vestido com o personagem escolhido no topo.
  * O estilo (com a fonte) vem pelo <link> do index.html, não por import aqui.
  */
-import { criarAldeias } from './aldeia';
+import * as THREE from 'three';
+import { RAIO, criarAldeias } from './aldeia';
+import { criarAndares } from './andar';
+import { abrirAvatar } from './avatar';
+import { criarCorpo } from './corpo';
 import { criarPalco } from './palco';
+import { criarPrimeiraPessoa } from './primeira-pessoa';
 import { ONDE_TEXTO, PARTES, TIPO_TEXTO, parte } from './partes';
 import { icone } from './controles';
 import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
@@ -36,6 +42,66 @@ for (const p of aldeias.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.an
 palco.controles.maxPolarAngle = Math.PI * 0.46;
 palco.controles.minDistance = 1.5;
 palco.controles.maxDistance = 70;
+
+// ---------- Primeira pessoa ----------
+// O corpo de quem anda: os braços vão presos na câmera.
+const corpo = criarCorpo();
+palco.scene.add(corpo.grupo, palco.camera);
+palco.camera.add(corpo.bracos);
+// Nesta aldeia não há interiores separados: anda-se numa cena só (nada entra nem sai por porta).
+const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, { corpo, aoSairPelaPorta: () => {}, aoEntrarPor: () => {} });
+const andares = criarAndares(aldeias);
+let pessoa = false;
+
+// Para andar pela aldeia: céu, neblina ao longe, o campo e uma mata em volta da maquete.
+const arredores = new THREE.Group();
+const campo = new THREE.Mesh(
+  new THREE.RingGeometry(RAIO - 0.05, 260, 96, 1),
+  new THREE.MeshStandardMaterial({ color: '#7f9a56', roughness: 1, flatShading: true }),
+);
+campo.rotation.x = -Math.PI / 2;
+arredores.add(campo);
+{
+  // Mata fechada além da borda (a aldeia fica numa clareira).
+  let a = 7;
+  const r = (): number => ((a = (a * 16807) % 2147483647) - 1) / 2147483646;
+  const n = 520;
+  const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 1, 5), new THREE.MeshStandardMaterial({ color: '#5e452e', flatShading: true }), n);
+  const copas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }), n);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const verde = new THREE.Color('#3f6b38');
+  for (let i = 0; i < n; i++) {
+    const ang = r() * Math.PI * 2;
+    const d = RAIO + 1.5 + Math.sqrt(r()) * 34;
+    const x = Math.cos(ang) * d;
+    const z = Math.sin(ang) * d;
+    const alt = 3 + r() * 4;
+    const larg = 1.3 + r() * 1.3;
+    m.compose(new THREE.Vector3(x, alt / 2, z), q, new THREE.Vector3(1.4, alt, 1.4));
+    troncos.setMatrixAt(i, m);
+    m.compose(new THREE.Vector3(x, alt + larg * 0.4, z), q.setFromEuler(new THREE.Euler(r(), r() * 3, r())), new THREE.Vector3(larg, larg * 1.1, larg));
+    copas.setMatrixAt(i, m);
+    copas.setColorAt(i, verde.clone().offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12));
+    q.identity();
+  }
+  arredores.add(troncos, copas);
+}
+arredores.traverse((o) => (o.raycast = () => {}));
+arredores.visible = false;
+palco.scene.add(arredores);
+const ceu = new THREE.Color();
+function ambienteDeFora(sim: boolean): void {
+  arredores.visible = sim;
+  if (!sim) {
+    palco.scene.background = null;
+    palco.scene.fog = null;
+    return;
+  }
+  ceu.set(temaEscuro() ? '#1d2a33' : '#cfe2ec');
+  palco.scene.background = ceu;
+  palco.scene.fog = new THREE.Fog(ceu, 30, 120);
+}
 
 // ---------- Estado ----------
 let modo: Modo = 'xingu';
@@ -126,6 +192,8 @@ function mudarModo(m: Modo): void {
   aldeias.xingu.visible = m === 'xingu';
   aldeias.yanomami.visible = m === 'yanomami';
   trocas.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modo === m)));
+  // Andando, trocar de aldeia leva para o começo da outra.
+  if (pessoa && andar.ativo() !== andares[m]) andar.entrar(andares[m]);
   const sel = palco.selecionada();
   if (sel && !existe(sel)) palco.selecionar(null);
   else if (sel) palco.selecionar(sel); // a ficha e o brilho passam para a peça da outra aldeia
@@ -164,6 +232,7 @@ ferramenta('nomes').addEventListener('click', () => {
   nomes = !nomes;
   atualizar();
 });
+ferramenta('pessoa').addEventListener('click', () => (pessoa ? desligarPessoa() : ligarPessoa()));
 ferramenta('recomecar').addEventListener('click', () => {
   palco.selecionar(null);
   palco.isolar(null);
@@ -172,6 +241,56 @@ ferramenta('recomecar').addEventListener('click', () => {
   nomes = !telaPequena();
   mudarModo(modo);
   enquadrar();
+});
+
+// ---------- Ligar e desligar a primeira pessoa ----------
+const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
+const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
+const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
+const DICA_PESSOA_MOUSE =
+  'Setas ou WASD andam para onde você olha. Clique na cena para olhar com o mouse (Esc solta). Na casa yanomami, dá para entrar pelo pátio.';
+const DICA_PESSOA_TOQUE = 'Arraste para olhar em volta. Toque no chão para andar até lá. Na casa yanomami, dá para entrar pelo pátio.';
+const mira = document.querySelector<HTMLElement>('.mira')!;
+document.addEventListener('pointerlockchange', () => (mira.hidden = !andar.mousePreso()));
+
+function arrumarTela(): void {
+  ferramenta('recomecar').hidden = pessoa;
+  ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
+  isolar.hidden = pessoa;
+  dicaMouse.textContent = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
+  dicaToque.textContent = pessoa ? DICA_PESSOA_TOQUE : fora.toque;
+  // Andando, só os nomes do que está por perto.
+  palco.ocultarRotuloSe(pessoa ? (p) => palco.camera.position.distanceTo(p) > 16 : null);
+  ambienteDeFora(pessoa);
+  atualizar();
+}
+
+/** Liga o modo primeira pessoa: começa na praça da aldeia que está na tela. */
+function ligarPessoa(): void {
+  if (pessoa) return;
+  palco.selecionar(null);
+  palco.isolar(null);
+  escondidas.clear();
+  pessoa = true;
+  andar.entrar(andares[modo]);
+  arrumarTela();
+}
+
+/** Desliga: volta para a maquete vista de cima, de onde estava. */
+function desligarPessoa(): void {
+  if (!pessoa) return;
+  palco.selecionar(null);
+  pessoa = false;
+  andar.sair();
+  arrumarTela();
+}
+
+// Tocar no chão (sem pegar nenhuma peça) anda até lá.
+const chao = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+palco.aoTocarVazio((raio) => {
+  if (!pessoa || andar.mousePreso()) return;
+  const p = raio.ray.intersectPlane(chao, new THREE.Vector3());
+  if (p) andar.irPara(p);
 });
 
 const painel = document.querySelector<HTMLElement>('.partes')!;
@@ -184,9 +303,10 @@ document.querySelector('.partes-fechar')!.addEventListener('click', () => abrirL
 
 function atualizar(): void {
   // O Corte só faz sentido na casa yanomami (o telhado esconde o fogo e as redes).
-  ferramenta('corte').hidden = modo !== 'yanomami';
+  // Andando, a casa fica inteira: dá para entrar embaixo do telhado.
+  ferramenta('corte').hidden = modo !== 'yanomami' || pessoa;
   ferramenta('corte').setAttribute('aria-pressed', String(corte));
-  aldeias.cortar(corte);
+  aldeias.cortar(corte && !pessoa);
   ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
   palco.mostrarRotulos(nomes);
   for (const p of PARTES) {
@@ -222,23 +342,39 @@ const cheia = botaoIcone('tela-cheia', 'Tela cheia', () => {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen?.();
 });
-document.querySelector('.barra-acoes')!.append(tema, cheia);
+const personagem = botaoIcone('avatar', 'Seu personagem', () => {
+  andar.soltarMouse();
+  abrirAvatar();
+});
+document.querySelector('.barra-acoes')!.append(personagem, tema, cheia);
 palco.aoMudarTema((t) => {
   const escuro = t === 'escuro';
   tema.replaceChildren(icone(escuro ? 'sol' : 'lua'));
+  if (pessoa) ambienteDeFora(true);
   const r = escuro ? 'Usar tema claro' : 'Usar tema escuro';
   tema.title = r;
   tema.setAttribute('aria-label', r);
 });
 
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+  // Com o mouse preso, o Esc só solta o mouse (o navegador cuida disso).
+  if (e.key === 'Escape' && !andar.mousePreso()) {
     palco.selecionar(null);
     abrirLista(false);
   }
 });
 
-palco.aoQuadro((dt, t) => aldeias.animar(dt, t, !movimentoReduzido() && !capa));
+palco.aoQuadro((dt, t) => {
+  // Andando, a visão fica mais aberta (como a dos olhos).
+  const { camera } = palco;
+  const fov = pessoa ? (camera.aspect < 0.8 ? 72 : 62) : camera.aspect < 0.8 ? 50 : 38;
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+  andar.quadro(dt);
+  aldeias.animar(dt, t, !movimentoReduzido() && !capa);
+});
 
 // No celular começa só com os pontos, para não cobrir a cena.
 nomes = !telaPequena();

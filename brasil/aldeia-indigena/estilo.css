@@ -594,3 +594,28 @@ html.capa, html.capa body { background: transparent; }
   .ferramenta { font-size: 0; gap: 0; padding: 0 0.7rem; }
   .ferramenta .icone { width: 1.3rem; height: 1.3rem; }
 }
+
+/* ---------- Primeira pessoa ---------- */
+
+/* Mira no meio da tela, quando o mouse está preso na cena. */
+.mira {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.25rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+.mira[hidden] { display: none; }
+
+.texto-curto { display: none; }
+@media (max-width: 480px) {
+  .texto-longo { display: none; }
+  .texto-curto { display: inline; }
+  .ferramenta { padding: 0 0.62rem 0 0.5rem; gap: 0.3rem; }
+}
