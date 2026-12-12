@@ -22,7 +22,12 @@
  *   - Jornal da USP: arqueologia da senzala da Fazenda do Pinhal (São Carlos),
  *     com fogueiras no chão de terra, cachimbos, contas e moedas de 1827;
  *   - Costa e Bortolucci (IAU/USP): as casas de colono nas fazendas de
- *     Ribeirão Preto (sala, cozinha, quartos, sem forro).
+ *     Ribeirão Preto (sala, cozinha, quartos, sem forro);
+ *   - L. C. Ribeiro, "A invenção como ofício", Anais do Museu Paulista (2006):
+ *     engenho de socar café tocado por água, abanador, peneira, sacas de
+ *     5 arrobas (von Tschudi) e as máquinas de beneficiar dos anos 1860-80;
+ *   - Secretaria de Meio Ambiente de SP e Edmundo Navarro de Andrade: os
+ *     eucaliptos plantados pela Companhia Paulista para virar lenha.
  */
 
 /**
@@ -37,6 +42,7 @@
 import * as THREE from 'three';
 import { criarFazenda } from './fazenda';
 import { criarInteriores, type Interior } from './interiores';
+import { criarInterioresDoTrabalho } from './interiores-trabalho';
 import { criarPalco } from './palco';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
 import { CASA_TEXTO, ENTRADAS, ONDE_TEXTO, PARTES, TIPO_TEXTO, TIPO_TEXTO_DENTRO, parte, type Casa } from './partes';
@@ -72,7 +78,7 @@ function materiaisProprios(objeto: THREE.Object3D): void {
     if (m.isMesh && !Array.isArray(m.material)) m.material = m.material.clone();
   });
 }
-const interiores = criarInteriores();
+const interiores = [...criarInteriores(), ...criarInterioresDoTrabalho()];
 for (const i of interiores) {
   palco.scene.add(i.grupo);
   for (const p of i.pecas) {
@@ -151,6 +157,10 @@ const ENTRAR_TEXTO: Record<Casa, string> = {
   'casa-grande': 'Entrar na casa-grande',
   senzala: 'Entrar na senzala',
   colonia: 'Entrar numa casa de colono',
+  tulha: 'Entrar na tulha',
+  engenho: 'Entrar no engenho',
+  estacao: 'Ir para a plataforma',
+  trem: 'Subir na locomotiva',
 };
 entrar.addEventListener('click', () => {
   const e = ENTRADAS[palco.selecionada() ?? ''];
@@ -254,6 +264,10 @@ const NOTA_DENTRO: Record<Casa, string> = {
   senzala:
     'Em tamanho real. Um quarto de senzala do tamanho que os manuais do século 19 recomendavam, com o que a arqueologia achou numa senzala de São Carlos (SP).',
   colonia: 'Em tamanho real. Uma casa de colono como as estudadas nas fazendas de café de Ribeirão Preto (SP).',
+  tulha: 'Em tamanho real. Uma tulha como as descritas nos inventários das fazendas do Vale do Paraíba: um depósito assoalhado sobre porão.',
+  engenho: 'Em tamanho real. Um engenho de socar café tocado por roda d’água, como os anunciados nos jornais da década de 1870.',
+  estacao: 'Em tamanho real. Uma pequena estação inventada, com sala de espera, bilheteria, armazém de cargas e plataforma.',
+  trem: 'Em tamanho real. A cabine de uma locomotiva a lenha do fim do século 19, com o trem andando entre os cafezais.',
 };
 const parede = new THREE.Raycaster();
 const direcao = new THREE.Vector3();
@@ -285,11 +299,11 @@ function entrarEm(casa: Casa): void {
   andar.entrar(dentro);
   palco.bloquearToque(dentro.paredes);
   palco.ocultarRotuloSe(tapadoPorParede);
-  // Só a casa-grande existe nas duas épocas.
-  troca.hidden = casa !== 'casa-grande';
+  // A senzala e a casa de colono só existem numa das épocas.
+  troca.hidden = casa === 'senzala' || casa === 'colonia';
   ferramenta('sair').hidden = false;
   ferramenta('recomecar').hidden = true;
-  partesTitulo.textContent = `Dentro da ${CASA_TEXTO[casa]}`;
+  partesTitulo.textContent = CASA_TEXTO[casa];
   partesNota.textContent = NOTA_DENTRO[casa];
   dicaMouse.textContent = 'Arraste para olhar em volta. Clique no chão para andar até lá, ou use as setas e a rodinha do mouse.';
   dicaToque.textContent = 'Arraste para olhar em volta. Toque no chão para andar até lá.';

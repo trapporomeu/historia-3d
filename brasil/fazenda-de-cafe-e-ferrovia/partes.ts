@@ -12,7 +12,7 @@
 export type Onde = 'escravidao' | 'colonos' | 'ambas';
 export type Tipo = 'lugar' | 'pessoa' | 'animal';
 /** As construções onde dá para entrar e andar por dentro. */
-export type Casa = 'casa-grande' | 'senzala' | 'colonia';
+export type Casa = 'casa-grande' | 'senzala' | 'colonia' | 'tulha' | 'engenho' | 'estacao' | 'trem';
 
 export interface Parte {
   id: string;
@@ -38,10 +38,15 @@ export const TIPO_TEXTO_DENTRO: Record<Tipo, string> = {
   animal: 'Animais',
 };
 
+/** Título da lista de partes quando se está dentro de cada lugar. */
 export const CASA_TEXTO: Record<Casa, string> = {
-  'casa-grande': 'casa-grande',
-  senzala: 'senzala',
-  colonia: 'casa de colono',
+  'casa-grande': 'Dentro da casa-grande',
+  senzala: 'Dentro da senzala',
+  colonia: 'Dentro da casa de colono',
+  tulha: 'Dentro da tulha',
+  engenho: 'Dentro do engenho',
+  estacao: 'Na estação',
+  trem: 'Na cabine da locomotiva',
 };
 
 /** Que parte da maquete leva para dentro de qual casa, e em que época dá para entrar. */
@@ -49,6 +54,10 @@ export const ENTRADAS: Record<string, { casa: Casa; onde: Onde }> = {
   'casa-grande': { casa: 'casa-grande', onde: 'ambas' },
   senzala: { casa: 'senzala', onde: 'escravidao' },
   colonia: { casa: 'colonia', onde: 'colonos' },
+  tulha: { casa: 'tulha', onde: 'ambas' },
+  engenho: { casa: 'engenho', onde: 'ambas' },
+  estacao: { casa: 'estacao', onde: 'ambas' },
+  trem: { casa: 'trem', onde: 'ambas' },
 };
 
 export const ONDE_TEXTO: Record<Onde, string> = {
@@ -583,6 +592,264 @@ export const PARTES: Parte[] = [
     dentro: 'colonia',
     cor: '#c9a04a',
     texto: 'Os filhos dos colonos ajudavam desde pequenos: na colheita, na capina, buscando água e lenha, cuidando dos irmãos menores e das galinhas.',
+  },
+  // ---------- Dentro da tulha ----------
+  // Fonte: Carrilho (2006): as tulhas dos inventários eram "assoalhadas sobre porão".
+  {
+    id: 'cafe-em-coco',
+    nome: 'Café em coco',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'tulha',
+    cor: '#6a3e24',
+    texto:
+      'Depois de seco no terreiro, o café ainda com a casca, chamado café em coco, era guardado na tulha, em montes separados por tábuas. Ali esperava a vez de ir para o engenho, onde seria descascado.',
+  },
+  {
+    id: 'porao-tulha',
+    nome: 'Assoalho sobre porão',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'tulha',
+    cor: '#7a5232',
+    texto:
+      'Nos inventários das fazendas, a tulha aparece quase sempre como uma construção assoalhada sobre porão: o piso de tábuas ficava acima do chão, com um vão embaixo. Assim o café ficava longe da umidade da terra, que podia estragar os grãos.',
+  },
+  {
+    id: 'balaios-tulha',
+    nome: 'Balaios e rodo',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'tulha',
+    cor: '#b08850',
+    texto:
+      'O café seco era juntado no terreiro com rodos de madeira e levado para a tulha em balaios, cestos de taquara, e em sacos.',
+  },
+  {
+    id: 'escravizados-tulha',
+    nome: 'Escravizados na tulha',
+    onde: 'escravidao',
+    tipo: 'pessoa',
+    dentro: 'tulha',
+    cor: '#5a3a28',
+    texto:
+      'Carregavam o café do terreiro até a tulha, em balaios na cabeça ou nas costas, despejavam os grãos nos repartimentos e os puxavam com o rodo. Era um trabalho pesado, que se somava aos outros do dia.',
+  },
+  {
+    id: 'camarada-tulha',
+    nome: 'Camarada na tulha',
+    onde: 'colonos',
+    tipo: 'pessoa',
+    dentro: 'tulha',
+    cor: '#6a7a4a',
+    texto:
+      'Depois de 1888, o serviço da tulha e do engenho ficou com camaradas, trabalhadores livres pagos por dia ou por mês. Os colonos cuidavam do cafezal.',
+  },
+
+  // ---------- Dentro do engenho ----------
+  // Fonte: L. C. Ribeiro, "A invenção como ofício", Anais do Museu Paulista (2006), com
+  // anúncios do Jornal do Commercio (1873) e o relato do viajante J. J. von Tschudi.
+  {
+    id: 'piloes',
+    nome: 'Pilões e eixo',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'engenho',
+    cor: '#4a3424',
+    texto:
+      'O eixo da roda d’água entrava no engenho com ressaltos que, a cada volta, levantavam os pilões de madeira. Ao cair, o pilão batia no café em coco dentro do cocho e quebrava a casca seca. Anúncios de venda de fazendas nos jornais da década de 1870 gabavam o “engenho de socar café” tocado por água.',
+  },
+  {
+    id: 'roda-dagua',
+    nome: 'Roda d’água',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'engenho',
+    cor: '#3a7aa0',
+    texto:
+      'A água do riacho, trazida por uma calha, caía sobre as pás e fazia a roda girar. Era essa força que movia o engenho. Algumas fazendas mais ricas passaram a usar máquinas a vapor no lugar da água.',
+  },
+  {
+    id: 'abanador',
+    nome: 'Abanador',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'engenho',
+    cor: '#7a5232',
+    texto:
+      'Do pilão, os grãos saíam misturados com as cascas. No abanador, uma caixa com pás giradas por manivela, o vento levava embora a casca leve e deixava os grãos. Os anúncios de fazendas da época citavam o “abanador” ou o “ventilador” junto com o engenho.',
+  },
+  {
+    id: 'sacas',
+    nome: 'Sacas de café',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'engenho',
+    cor: '#cdb88e',
+    texto:
+      'O café limpo ia para sacos de pano. O viajante suíço von Tschudi, que percorreu fazendas por volta de 1860, anotou que cada saca levava 5 arrobas, uns 73 quilos. As sacas seguiam em carros de boi ou em mulas até a estação.',
+  },
+  {
+    id: 'escravizada-peneira',
+    nome: 'Escravizada na peneira',
+    onde: 'escravidao',
+    tipo: 'pessoa',
+    dentro: 'engenho',
+    cor: '#b0563f',
+    texto:
+      'Depois do engenho, o café ainda passava pela peneira, que completava a limpeza, como anotou von Tschudi. Grãos quebrados ou escuros eram escolhidos à mão; só na década de 1880 apareceram máquinas brasileiras para escolher o café.',
+  },
+  {
+    id: 'escravizado-abanador',
+    nome: 'Escravizado no abanador',
+    onde: 'escravidao',
+    tipo: 'pessoa',
+    dentro: 'engenho',
+    cor: '#5a3a28',
+    texto: 'Girava a manivela do abanador por horas e levava o café do cocho para a máquina e da máquina para os sacos.',
+  },
+  {
+    id: 'camaradas-engenho',
+    nome: 'Camaradas no engenho',
+    onde: 'colonos',
+    tipo: 'pessoa',
+    dentro: 'engenho',
+    cor: '#6a7a4a',
+    texto:
+      'Depois da abolição, o engenho passou a ser tocado por camaradas. Nessa época, muitas fazendas já tinham trocado os pilões por máquinas que descascavam, ventilavam e separavam o café, inventadas e vendidas desde os anos 1860.',
+  },
+
+  // ---------- Na estação ----------
+  {
+    id: 'sala-espera',
+    nome: 'Sala de espera',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'estacao',
+    cor: '#c8553d',
+    texto:
+      'Os passageiros esperavam o trem sentados em bancos de madeira, de olho no relógio. Com a ferrovia, uma viagem que levava dias no lombo de mula passou a levar horas.',
+  },
+  {
+    id: 'bilheteria',
+    nome: 'Bilheteria',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'estacao',
+    cor: '#1e3a2a',
+    texto:
+      'Pela janelinha com grade, o agente da estação vendia as passagens e registrava as cargas que iam embarcar. Havia vagões de primeira e de segunda classe, com preços diferentes.',
+  },
+  {
+    id: 'armazem-estacao',
+    nome: 'Armazém de cargas',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'estacao',
+    cor: '#cdb88e',
+    texto:
+      'Ao lado das estações ficavam os armazéns, onde as sacas de café esperavam o trem empilhadas em lugar seco e coberto. Em volta das estações do café surgiram também hotéis, oficinas e lojas.',
+  },
+  {
+    id: 'plataforma',
+    nome: 'Plataforma',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'estacao',
+    cor: '#8a7a6a',
+    texto:
+      'Mais alta que os trilhos, a plataforma deixava passageiros e cargas na altura do piso dos vagões. A cobertura protegia do sol e da chuva.',
+  },
+  {
+    id: 'agente',
+    nome: 'Agente da estação',
+    onde: 'ambas',
+    tipo: 'pessoa',
+    dentro: 'estacao',
+    cor: '#2a3a5a',
+    texto:
+      'Era o responsável pela estação: vendia passagens, registrava as cargas, cuidava dos horários dos trens e comandava os outros empregados. Trabalhava para a companhia da estrada de ferro, não para a fazenda.',
+  },
+  {
+    id: 'passageiros',
+    nome: 'Passageiros',
+    onde: 'ambas',
+    tipo: 'pessoa',
+    dentro: 'estacao',
+    cor: '#5a3a5a',
+    texto:
+      'Fazendeiros, comerciantes e famílias viajavam de trem. A partir dos anos 1880, chegaram também muitos imigrantes: desembarcavam em Santos, subiam de trem até São Paulo e dali seguiam, também de trem, para as fazendas do interior.',
+  },
+  {
+    id: 'carregadores-esc',
+    nome: 'Carregadores escravizados',
+    onde: 'escravidao',
+    tipo: 'pessoa',
+    dentro: 'estacao',
+    cor: '#5a3a28',
+    texto:
+      'Até 1888, eram muitas vezes escravizados que levavam as pesadas sacas de café nos ombros, do carro de boi para o armazém e do armazém para o vagão.',
+  },
+  {
+    id: 'carregadores-livres',
+    nome: 'Carregadores',
+    onde: 'colonos',
+    tipo: 'pessoa',
+    dentro: 'estacao',
+    cor: '#7a8fa8',
+    texto: 'Depois de 1888, o carregamento das sacas ficou com trabalhadores livres e assalariados, muitos deles ex-escravizados e seus filhos.',
+  },
+
+  // ---------- Na cabine da locomotiva ----------
+  {
+    id: 'fornalha',
+    nome: 'Fornalha e caldeira',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'trem',
+    cor: '#ff8a2a',
+    texto:
+      'Pela portinhola, o foguista jogava lenha na fornalha. O calor fervia a água da caldeira, na frente da cabine, e o vapor, preso sob pressão, empurrava os pistões que giravam as rodas.',
+  },
+  {
+    id: 'comandos',
+    nome: 'Manômetro e alavancas',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'trem',
+    cor: '#c9a04a',
+    texto:
+      'O manômetro mostrava a pressão do vapor e o vidro de nível, quanta água havia na caldeira. Com a alavanca do regulador, o maquinista soltava mais ou menos vapor para os pistões; com a de reversão, escolhia ir para a frente ou para trás. Uma corda acionava o apito.',
+  },
+  {
+    id: 'tender-lenha',
+    nome: 'Tênder com lenha',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'trem',
+    cor: '#7a5232',
+    texto:
+      'O vagão engatado atrás da locomotiva levava a lenha e a água. As ferrovias gastavam tanta lenha que, no começo do século 20, a Companhia Paulista passou a plantar milhões de eucaliptos só para alimentar suas locomotivas.',
+  },
+  {
+    id: 'maquinista-cabine',
+    nome: 'Maquinista',
+    onde: 'ambas',
+    tipo: 'pessoa',
+    dentro: 'trem',
+    cor: '#2d4a6a',
+    texto:
+      'Dirigia a locomotiva olhando a linha pela janela, controlava o vapor e os freios e tocava o apito ao chegar nas estações e nas passagens.',
+  },
+  {
+    id: 'foguista',
+    nome: 'Foguista',
+    onde: 'ambas',
+    tipo: 'pessoa',
+    dentro: 'trem',
+    cor: '#6b4430',
+    texto:
+      'Alimentava a fornalha com lenha e cuidava da água da caldeira: sem água suficiente, a caldeira podia superaquecer e explodir. Era um trabalho quente e pesado, em pé numa cabine que sacudia o tempo todo.',
   },
 ];
 

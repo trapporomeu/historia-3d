@@ -42,10 +42,10 @@ export interface Interior {
 
 // ---------- Materiais e texturas ----------
 
-const mat = (cor: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
+export const mat = (cor: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color: cor, roughness: 0.85, ...extra });
 
-function textura(l: number, a: number, desenhar: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+export function textura(l: number, a: number, desenhar: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = l;
   canvas.height = a;
@@ -57,7 +57,7 @@ function textura(l: number, a: number, desenhar: (c: CanvasRenderingContext2D) =
   return t;
 }
 
-function sorteio(semente: number): () => number {
+export function sorteio(semente: number): () => number {
   let a = semente;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -66,10 +66,10 @@ function sorteio(semente: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const r = sorteio(1878);
+export const r = sorteio(1878);
 
 /** Tábuas de assoalho: cada repetição da textura mede 1,2 m. */
-const ASSOALHO = textura(256, 256, (c) => {
+export const ASSOALHO = textura(256, 256, (c) => {
   for (let i = 0; i < 8; i++) {
     const v = 0.85 + r() * 0.3;
     c.fillStyle = `rgb(${Math.round(150 * v)},${Math.round(100 * v)},${Math.round(62 * v)})`;
@@ -88,7 +88,7 @@ const ASSOALHO = textura(256, 256, (c) => {
   }
 });
 
-const TIJOLO = textura(256, 256, (c) => {
+export const TIJOLO = textura(256, 256, (c) => {
   c.fillStyle = '#7a5a48';
   c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 16; i++)
@@ -101,7 +101,7 @@ const TIJOLO = textura(256, 256, (c) => {
     }
 });
 
-const TERRA = textura(256, 256, (c) => {
+export const TERRA = textura(256, 256, (c) => {
   c.fillStyle = '#8a6a4a';
   c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 1800; i++) {
@@ -114,7 +114,7 @@ const TERRA = textura(256, 256, (c) => {
 });
 
 /** Telhas de barro vistas por baixo, com as ripas. Cada repetição: 1 m. */
-const TELHAS = textura(256, 256, (c) => {
+export const TELHAS = textura(256, 256, (c) => {
   c.fillStyle = '#7a3e26';
   c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 8; i++) {
@@ -169,7 +169,7 @@ const PINTURA = textura(256, 256, (c) => {
 });
 
 /** Repete a textura conforme o tamanho real de cada face da caixa. */
-function caixaComTextura(l: number, a: number, p: number, escala: number): THREE.BoxGeometry {
+export function caixaComTextura(l: number, a: number, p: number, escala: number): THREE.BoxGeometry {
   const g = new THREE.BoxGeometry(l, a, p);
   const uv = g.getAttribute('uv') as THREE.BufferAttribute;
   const dims: [number, number][] = [
@@ -188,7 +188,7 @@ function caixaComTextura(l: number, a: number, p: number, escala: number): THREE
   return g;
 }
 
-function planoComTextura(l: number, p: number, escala: number): THREE.PlaneGeometry {
+export function planoComTextura(l: number, p: number, escala: number): THREE.PlaneGeometry {
   const g = new THREE.PlaneGeometry(l, p);
   const uv = g.getAttribute('uv') as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * l) / escala, (uv.getY(i) * p) / escala);
@@ -199,7 +199,7 @@ function planoComTextura(l: number, p: number, escala: number): THREE.PlaneGeome
 
 type Lado = 'n' | 's' | 'l' | 'o'; // n = frente (+z), s = fundos (-z), l = leste (+x), o = oeste (-x)
 
-interface Revestimento {
+export interface Revestimento {
   mat: THREE.Material;
   /** Tamanho (m) de cada repetição da textura, se houver. */
   escala?: number;
@@ -229,11 +229,11 @@ interface Ret {
   z1: number;
 }
 
-const ESPESSURA = 0.12;
+export const ESPESSURA = 0.12;
 const MARGEM = 0.3;
 const ALTURA_PORTA = 2.3;
 
-class Obra {
+export class Obra {
   grupo = new THREE.Group();
   chaos: THREE.Object3D[] = [];
   paredes: THREE.Object3D[] = [];
@@ -407,6 +407,27 @@ class Obra {
     this.add(g, pos.x, 0, pos.z, pos.vira);
   }
 
+  /** Piso solto (fora de um cômodo), onde dá para andar. */
+  chao(x0: number, x1: number, z0: number, z1: number, rev: Revestimento, y = 0): void {
+    const l = x1 - x0;
+    const p = z1 - z0;
+    const piso = new THREE.Mesh(rev.escala ? planoComTextura(l, p, rev.escala) : new THREE.PlaneGeometry(l, p), rev.mat);
+    piso.rotation.x = -Math.PI / 2;
+    piso.position.set((x0 + x1) / 2, y + 0.002, (z0 + z1) / 2);
+    piso.userData.chao = true;
+    this.grupo.add(piso);
+    this.chaos.push(piso);
+    this.areas.push({ x0: x0 + MARGEM, x1: x1 - MARGEM, z0: z0 + MARGEM, z1: z1 - MARGEM });
+  }
+
+  /** Chão de fora, só para ver pelas portas e janelas (não se anda nele). */
+  fora(cor: string, y = -0.01, x0 = -60, x1 = 60, z0 = -60, z1 = 60): void {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat(cor));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    this.grupo.add(m);
+  }
+
   /** Botão de um cômodo: um grupo vazio (sem nada para tocar no 3D) com o rótulo no meio. */
   rotulo(x: number, z: number, y = 2.5): THREE.Group {
     return this.add(new THREE.Group(), x, y, z);
@@ -415,7 +436,7 @@ class Obra {
 
 // ---------- Móveis e objetos ----------
 
-function cadeira(m: THREE.Material, braco = false): THREE.Group {
+export function cadeira(m: THREE.Material, braco = false): THREE.Group {
   const g = new THREE.Group();
   const assento = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.42), m);
   assento.position.y = 0.46;
@@ -442,7 +463,7 @@ function cadeira(m: THREE.Material, braco = false): THREE.Group {
   return g;
 }
 
-function mesa(l: number, p: number, m: THREE.Material, alt = 0.78): THREE.Group {
+export function mesa(l: number, p: number, m: THREE.Material, alt = 0.78): THREE.Group {
   const g = new THREE.Group();
   const tampo = new THREE.Mesh(new THREE.BoxGeometry(l, 0.06, p), m);
   tampo.position.y = alt;
@@ -481,7 +502,7 @@ function cama(l: number, p: number, madeira: THREE.Material, colcha: THREE.Mater
   return g;
 }
 
-function bau(m: THREE.Material): THREE.Group {
+export function bau(m: THREE.Material): THREE.Group {
   const g = new THREE.Group();
   const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.5), m);
   corpo.position.y = 0.25;
@@ -509,7 +530,7 @@ function lavatorio(): THREE.Group {
 }
 
 /** Candeeiro de velas pendurado no teto. */
-function lustre(altura: number): { grupo: THREE.Group; chamas: THREE.Mesh[] } {
+export function lustre(altura: number): { grupo: THREE.Group; chamas: THREE.Mesh[] } {
   const g = new THREE.Group();
   const latao = mat('#b08a3a', { metalness: 0.6, roughness: 0.35 });
   const corrente = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.9, 4), latao);
@@ -533,7 +554,7 @@ function lustre(altura: number): { grupo: THREE.Group; chamas: THREE.Mesh[] } {
 }
 
 /** Fogo: lenha cruzada e chamas que tremem, com uma luz laranja. */
-function fogo(tamanho = 1): { grupo: THREE.Group; chamas: THREE.Mesh[]; luz: THREE.PointLight } {
+export function fogo(tamanho = 1): { grupo: THREE.Group; chamas: THREE.Mesh[]; luz: THREE.PointLight } {
   const g = new THREE.Group();
   const lenha = mat('#4a3020');
   for (let i = 0; i < 4; i++) {
@@ -560,7 +581,7 @@ function fogo(tamanho = 1): { grupo: THREE.Group; chamas: THREE.Mesh[]; luz: THR
   return { grupo: g, chamas, luz };
 }
 
-function pote(cor = '#a0583a', s = 1): THREE.Group {
+export function pote(cor = '#a0583a', s = 1): THREE.Group {
   const g = new THREE.Group();
   const barro = mat(cor, { roughness: 0.8 });
   const corpo = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 14, 10), barro);
@@ -573,16 +594,16 @@ function pote(cor = '#a0583a', s = 1): THREE.Group {
 }
 
 /** Vira o objeto (que olha para +z) para a direção (dx, dz). */
-const virar = <T extends THREE.Object3D>(o: T, dx: number, dz: number): T => {
+export const virar = <T extends THREE.Object3D>(o: T, dx: number, dz: number): T => {
   o.rotation.y = Math.atan2(dx, dz);
   return o;
 };
 
 /** Põe o boneco sentado num assento dessa altura. */
-const sentar = (b: Boneco, assento: number): void => void (b.grupo.position.y = assento - 0.46 * b.altura);
+export const sentar = (b: Boneco, assento: number): void => void (b.grupo.position.y = assento - 0.46 * b.altura);
 
 /** Ponto logo acima da cabeça, no espaço do grupo do boneco (sentado ou de pé). */
-const acimaDe = (b: Boneco): THREE.Vector3 => new THREE.Vector3(0, b.altura * 1.08 + 0.12, 0);
+export const acimaDe = (b: Boneco): THREE.Vector3 => new THREE.Vector3(0, b.altura * 1.08 + 0.12, 0);
 
 // ---------- Casa-grande ----------
 

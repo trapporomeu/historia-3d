@@ -42,6 +42,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   let atual: Interior | null = null;
   let guardado: Guardado | null = null;
   let destino: THREE.Vector3 | null = null;
+  /** Metros que a rodinha ainda vai andar (negativo: para trás). */
+  let embalo = 0;
   const teclas = new Set<string>();
   const olho = new THREE.Vector3();
   const frente = new THREE.Vector3();
@@ -79,9 +81,12 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     if (!atual) return;
     e.preventDefault();
     destino = null;
-    const passo = THREE.MathUtils.clamp(-e.deltaY * 0.004, -0.5, 0.5);
-    const f = olhando();
-    andar(f.x * passo, f.z * passo);
+    // Cada giro da rodinha soma um "embalo", que é gasto aos poucos, quadro a quadro:
+    // a pessoa desliza e vai parando, em vez de dar saltos.
+    const linhas = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+    const passo = THREE.MathUtils.clamp(-e.deltaY * linhas * 0.0022, -0.3, 0.3);
+    if (Math.sign(passo) !== Math.sign(embalo)) embalo = 0;
+    embalo = THREE.MathUtils.clamp(embalo + passo, -1.6, 1.6);
   };
   tela.addEventListener('wheel', rodinha, { passive: false });
 
@@ -117,6 +122,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
     atual = interior;
     destino = null;
+    embalo = 0;
     teclas.clear();
     controles.minDistance = 0;
     controles.maxDistance = PERTO;
@@ -159,6 +165,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
 
   const irPara = (ponto: THREE.Vector3): void => {
     if (!atual) return;
+    embalo = 0;
     destino = new THREE.Vector3(ponto.x, OLHOS, ponto.z);
   };
 
@@ -175,6 +182,13 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     if (teclas.has('KeyA')) lado -= 1;
     if (teclas.has('KeyD')) lado += 1;
     if (gira) void controles.rotate(gira * GIRO * dt, 0, false);
+    if (embalo) {
+      // No máximo 15 cm por quadro, para nunca pular por cima de uma parede.
+      const d = THREE.MathUtils.clamp(embalo * (1 - Math.exp(-dt * (movimentoReduzido() ? 30 : 6))), -0.15, 0.15);
+      embalo = Math.abs(embalo - d) < 0.003 ? 0 : embalo - d;
+      const f = olhando();
+      if (!andar(f.x * d, f.z * d)) embalo = 0;
+    }
     if (anda || lado) {
       const f = olhando();
       const passo = VELOCIDADE * dt;
