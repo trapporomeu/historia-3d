@@ -1,0 +1,249 @@
+/*
+ * CRÉDITOS deste projeto
+ * - 3D: Three.js (MIT), camera-controls (MIT). Fazenda modelada em código.
+ * - Fonte: Figtree (SIL Open Font License).
+ * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
+ * - Textos conferidos em:
+ *   - Marcos J. Carrilho, "Fazendas de café oitocentistas no Vale do Paraíba",
+ *     Anais do Museu Paulista, v. 14, n. 1, 2006 (e reportagem da Revista
+ *     Pesquisa FAPESP sobre o estudo);
+ *   - Luiz Cláudio Ribeiro, "A invenção como ofício: as máquinas de preparo e
+ *     benefício do café no século XIX", Anais do Museu Paulista, 2006;
+ *   - Paulo Cesar Gonçalves, Revista Brasileira de História (2014), e resenha
+ *     de Maísa F. da Cunha sobre o colonato, revista História (Unesp, 2020);
+ *   - UNESCO, lista indicativa: São Paulo Railway (1867) e o sistema funicular;
+ *   - Revista Pesquisa FAPESP: Companhia Paulista de Estradas de Ferro (1868);
+ *   - Lei 581/1850 (Eusébio de Queirós) e Lei 3.353/1888 (Lei Áurea).
+ */
+
+/**
+ * Fazenda de café e ferrovia. Uma fazenda do século 19 (inventada, juntando o
+ * que era comum no Vale do Paraíba e no Oeste Paulista) em duas épocas: até
+ * 1888, com trabalho escravo, e depois, com colonos imigrantes. Na frente, a
+ * estrada de ferro que levava o café até o porto. Tocar numa parte, no 3D ou na
+ * lista, abre a ficha dela.
+ * O estilo (com a fonte) vem pelo <link> do index.html, não por import aqui.
+ */
+import { criarFazenda } from './fazenda';
+import { criarPalco } from './palco';
+import { ONDE_TEXTO, PARTES, TIPO_TEXTO, parte } from './partes';
+import { icone } from './controles';
+import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
+
+type Modo = 'escravidao' | 'colonos';
+const telaPequena = (): boolean => matchMedia('(max-width: 820px)').matches;
+document.querySelectorAll<HTMLElement>('[data-icone]').forEach((el) => el.replaceWith(icone(el.dataset.icone!)));
+
+// Modo capa (?capa): só a maquete, sem interface, para gerar a imagem do índice (capa.png).
+const capa = new URLSearchParams(location.search).has('capa');
+if (capa) document.documentElement.classList.add('capa');
+
+const palco = criarPalco(document.getElementById('palco')!);
+const fazenda = criarFazenda();
+palco.scene.add(fazenda.comum, fazenda.escravidao, fazenda.colonos);
+for (const p of fazenda.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
+// Não deixa a câmera ir para baixo da maquete.
+palco.controles.maxPolarAngle = Math.PI * 0.46;
+palco.controles.minDistance = 1.5;
+palco.controles.maxDistance = 70;
+
+// ---------- Estado ----------
+let modo: Modo = 'escravidao';
+let nomes = true;
+const escondidas = new Set<string>();
+const existe = (id: string): boolean => parte(id).onde === 'ambas' || parte(id).onde === modo;
+
+// ---------- Lista de partes ----------
+const lista = document.querySelector<HTMLUListElement>('.partes-lista')!;
+const linhas = new Map<string, { li: HTMLLIElement; botao: HTMLButtonElement; olho: HTMLButtonElement; selo: HTMLSpanElement }>();
+let tipoAnterior = '';
+for (const p of PARTES) {
+  // Título de cada bloco da lista: Lugares, Pessoas, Animais.
+  if (p.tipo !== tipoAnterior) {
+    tipoAnterior = p.tipo;
+    const titulo = document.createElement('li');
+    titulo.className = 'partes-grupo';
+    titulo.textContent = TIPO_TEXTO[p.tipo];
+    lista.append(titulo);
+  }
+  const li = document.createElement('li');
+  li.className = 'parte';
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'parte-botao';
+  botao.setAttribute('aria-pressed', 'false');
+  const amostra = document.createElement('span');
+  amostra.className = 'parte-cor';
+  amostra.style.background = p.cor;
+  const nome = document.createElement('span');
+  nome.className = 'parte-nome';
+  nome.textContent = p.nome;
+  const selo = document.createElement('span');
+  selo.className = 'parte-selo';
+  botao.append(amostra, nome, selo);
+  botao.addEventListener('click', () => {
+    palco.selecionar(palco.selecionada() === p.id ? null : p.id);
+    if (telaPequena()) abrirLista(false);
+  });
+  const olho = document.createElement('button');
+  olho.type = 'button';
+  olho.className = 'parte-olho';
+  olho.addEventListener('click', () => {
+    if (escondidas.has(p.id)) escondidas.delete(p.id);
+    else escondidas.add(p.id);
+    atualizar();
+  });
+  li.append(botao, olho);
+  lista.append(li);
+  linhas.set(p.id, { li, botao, olho, selo });
+}
+
+// ---------- Ficha ----------
+const ficha = document.querySelector<HTMLElement>('.ficha')!;
+const fichaOnde = ficha.querySelector<HTMLElement>('.ficha-onde')!;
+const fichaNome = ficha.querySelector('h2')!;
+const fichaTexto = ficha.querySelector<HTMLElement>('.ficha-texto')!;
+const isolar = ficha.querySelector<HTMLButtonElement>('.ficha-isolar')!;
+let isolada = false;
+ficha.querySelector('.ficha-fechar')!.addEventListener('click', () => palco.selecionar(null));
+isolar.addEventListener('click', () => {
+  isolada = !isolada;
+  palco.isolar(isolada ? palco.selecionada() : null);
+  isolar.setAttribute('aria-pressed', String(isolada));
+  isolar.textContent = isolada ? 'Mostrar tudo' : 'Ver só esta parte';
+});
+
+palco.aoSelecionar((id) => {
+  isolada = false;
+  isolar.setAttribute('aria-pressed', 'false');
+  isolar.textContent = 'Ver só esta parte';
+  ficha.hidden = !id;
+  for (const [pid, l] of linhas) l.botao.setAttribute('aria-pressed', String(pid === id));
+  if (!id) return;
+  const p = parte(id);
+  if (escondidas.delete(id)) atualizar();
+  fichaOnde.textContent = ONDE_TEXTO[p.onde];
+  fichaNome.textContent = p.nome;
+  fichaTexto.textContent = p.texto;
+  ficha.style.setProperty('--cor-parte', p.cor);
+});
+
+// ---------- Troca de época ----------
+const trocas = [...document.querySelectorAll<HTMLButtonElement>('.troca [data-modo]')];
+function mudarModo(m: Modo): void {
+  modo = m;
+  fazenda.escravidao.visible = m === 'escravidao';
+  fazenda.colonos.visible = m === 'colonos';
+  trocas.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modo === m)));
+  const sel = palco.selecionada();
+  if (sel && !existe(sel)) palco.selecionar(null);
+  else if (sel) palco.selecionar(sel); // a ficha e o brilho passam para a peça da outra época
+  atualizar();
+}
+trocas.forEach((b) => b.addEventListener('click', () => mudarModo(b.dataset.modo as Modo)));
+document.querySelector('.troca')!.addEventListener('keydown', (e) => {
+  const k = (e as KeyboardEvent).key;
+  if (k !== 'ArrowRight' && k !== 'ArrowLeft') return;
+  const i = trocas.findIndex((b) => b.dataset.modo === modo);
+  const prox = trocas[(i + (k === 'ArrowRight' ? 1 : trocas.length - 1)) % trocas.length];
+  prox.focus();
+  mudarModo(prox.dataset.modo as Modo);
+});
+
+function enquadrar(suave = true): void {
+  // De cima e de frente, longe o bastante para caber a maquete inteira.
+  const { camera } = palco;
+  const emPe = camera.aspect < 0.8;
+  const vfov = (camera.fov * Math.PI) / 180;
+  const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+  const largura = emPe ? 35 : 40;
+  const dist = Math.max(33 / 2 / Math.tan(vfov / 2), largura / 2 / Math.tan(hfov / 2)) * (capa ? 1.2 : 1.05);
+  // De frente e um pouco pela direita: a linha do trem fica quase deitada na tela.
+  const d = { x: 0.26, y: 0.72, z: 0.64 };
+  const n = Math.hypot(d.x, d.y, d.z);
+  void palco.controles.setLookAt((dist * d.x) / n, (dist * d.y) / n, (dist * d.z) / n + 2.5, 0, -1, 2.5, suave && !movimentoReduzido());
+}
+
+// ---------- Ferramentas ----------
+const ferramenta = (acao: string): HTMLButtonElement => document.querySelector(`.ferramenta[data-acao="${acao}"]`)!;
+ferramenta('nomes').addEventListener('click', () => {
+  nomes = !nomes;
+  atualizar();
+});
+ferramenta('recomecar').addEventListener('click', () => {
+  palco.selecionar(null);
+  palco.isolar(null);
+  escondidas.clear();
+  nomes = !telaPequena();
+  mudarModo(modo);
+  enquadrar();
+});
+
+const painel = document.querySelector<HTMLElement>('.partes')!;
+function abrirLista(sim: boolean): void {
+  painel.classList.toggle('aberta', sim);
+  ferramenta('partes').setAttribute('aria-expanded', String(sim));
+}
+ferramenta('partes').addEventListener('click', () => abrirLista(!painel.classList.contains('aberta')));
+document.querySelector('.partes-fechar')!.addEventListener('click', () => abrirLista(false));
+
+function atualizar(): void {
+  ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
+  palco.mostrarRotulos(nomes);
+  for (const p of PARTES) {
+    const l = linhas.get(p.id)!;
+    const tem = existe(p.id);
+    const escondida = escondidas.has(p.id);
+    palco.mostrarParte(p.id, !escondida);
+    l.li.classList.toggle('ausente', !tem);
+    l.li.classList.toggle('escondida', escondida);
+    l.botao.disabled = !tem;
+    l.olho.disabled = !tem;
+    l.selo.textContent = tem ? '' : p.onde === 'escravidao' ? 'Só até 1888' : 'Só depois de 1888';
+    const rotulo = escondida ? `Mostrar ${p.nome}` : `Esconder ${p.nome}`;
+    l.olho.setAttribute('aria-label', rotulo);
+    l.olho.title = rotulo;
+    l.olho.replaceChildren(icone(escondida ? 'escondido' : 'visivel'));
+  }
+}
+
+// ---------- Barra do topo ----------
+function botaoIcone(nome: string, rotulo: string, acao: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'botao-icone';
+  b.title = rotulo;
+  b.setAttribute('aria-label', rotulo);
+  b.append(icone(nome));
+  b.addEventListener('click', acao);
+  return b;
+}
+const tema = botaoIcone('lua', '', () => mudar({ tema: temaEscuro() ? 'claro' : 'escuro' }));
+const cheia = botaoIcone('tela-cheia', 'Tela cheia', () => {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen?.();
+});
+document.querySelector('.barra-acoes')!.append(tema, cheia);
+palco.aoMudarTema((t) => {
+  const escuro = t === 'escuro';
+  tema.replaceChildren(icone(escuro ? 'sol' : 'lua'));
+  const r = escuro ? 'Usar tema claro' : 'Usar tema escuro';
+  tema.title = r;
+  tema.setAttribute('aria-label', r);
+});
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    palco.selecionar(null);
+    abrirLista(false);
+  }
+});
+
+palco.aoQuadro((dt, t) => fazenda.animar(dt, t, !movimentoReduzido() && !capa));
+
+// No celular começa só com os pontos, para não cobrir a cena.
+nomes = !telaPequena();
+mudarModo('escravidao');
+enquadrar(false);
+// Na capa, enquadra de novo quando a janela ganha o tamanho final.
+if (capa) new ResizeObserver(() => enquadrar(false)).observe(document.getElementById('palco')!);
