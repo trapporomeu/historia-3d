@@ -47,6 +47,7 @@ npm run novo -- <submatéria>/<projeto>
 1. O comando copia o `modelo-de-projeto/` para a pasta do projeto e preenche título, descrição e número com os dados do catálogo.
 2. Troque o exemplo pela cena de verdade. Em `partes.ts` vai a lista de partes (nome, cor, texto). No `main.ts`, `palco.peca(objeto, id, nome)` deixa uma peça tocável: tocar nela ou na lista abre a ficha da parte. Se o projeto precisar, `grupo`, `deslizante`, `interruptor`, `escolha` e `acao` (em `controles.ts`) põem controles embaixo da lista. Modelo pronto para copiar ideias: `celula-e-microscopia/celula-animal-e-vegetal` no site de Ciências.
 3. Estilo, tema e fontes são do projeto: dá para mudar sem afetar os outros.
+   - **Primeira pessoa só onde dá para andar.** O botão "Primeira pessoa" (andar com WASD/setas, olhar com o mouse, vestir o personagem escolhido no botão do bonequinho) entra apenas em projetos que são um lugar onde uma pessoa caberia: uma fazenda, uma cidade, uma aldeia, um castelo, um vale. Numa célula, num átomo, num órgão, num gráfico ou num sólido geométrico não tem: lá a peça é para girar e examinar de fora. Na dúvida, fica sem. Quem tem, copia `primeira-pessoa.ts`, `corpo.ts`, `ruas.ts` e `avatar.ts` de `historia/brasil/fazenda-de-cafe-e-ferrovia` (aí o projeto ganha também o botão do personagem no topo).
 4. Confira cada informação em fontes confiáveis antes de publicar. Créditos de modelos, texturas e dados vão no comentário do topo do `main.ts`.
 5. A página inicial marca o projeto como "Disponível" sozinha.
 
