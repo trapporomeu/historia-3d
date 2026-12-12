@@ -1,8 +1,9 @@
 /**
  * Por onde se anda em primeira pessoa em cada aldeia: o que segura a pessoa
  * (casas, esteios, fogos, árvores, gente e bichos, o rio, a borda da maquete).
- * - Alto Xingu: as casas ovais são pequenas demais na maquete (a porta tem
- *   1 m) para entrar; anda-se pela praça, pelo caminho do rio e pela roça.
+ * - Alto Xingu: anda-se pela praça, pelo caminho do rio e pela roça. As casas
+ *   ovais são pequenas na maquete (a porta tem 1 m): pisar no vão de uma porta
+ *   leva para dentro da casa em tamanho real (casa-xinguana.ts).
  * - Yanomami: dá para entrar na casa coletiva pelo pátio e andar embaixo do
  *   telhado, pelos corredores entre uma família e outra (o fogo e as redes de
  *   cada uma seguram), até onde o telhado fica baixo demais; a parede de fora
@@ -12,6 +13,7 @@
 import * as THREE from 'three';
 import { RAIO, rioZ, type Aldeias } from './aldeia';
 import { parte } from './partes';
+import type { Porta } from './casa-xinguana';
 import type { Lugar } from './primeira-pessoa';
 
 const FOLGA = 0.3; // meio corpo: a distância mínima até uma parede
@@ -43,7 +45,15 @@ interface Oval {
 export interface Andares {
   xingu: Lugar;
   yanomami: Lugar;
+  /** Onde se aparece na praça ao sair pela porta (frente ou fundos) da casa i. */
+  saida(casa: number, porta: Porta): { x: number; z: number; olharX: number; olharZ: number };
 }
+
+/** O que entrada() devolve: a casa (0 a 7) e a porta, como "3:frente". */
+export const lerPorta = (valor: string): { casa: number; porta: Porta } => {
+  const [i, porta] = valor.split(':');
+  return { casa: Number(i), porta: porta as Porta };
+};
 
 /** Ângulo de 0 a π entre dois rumos. */
 const diferenca = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
@@ -91,20 +101,44 @@ export function criarAndares(aldeias: Aldeias): Andares {
     ovais.push({ x: Math.cos(a) * 9, z: Math.sin(a) * 9, giro: Math.atan2(-Math.cos(a), -Math.sin(a)), meioX: 1.4 * 1.85, meioZ: 1.4 });
   }
   ovais.push({ x: 0, z: 0, giro: Math.PI / 2, meioX: 0.85 * 1.5, meioZ: 0.85 });
-  const naOval = (o: Oval, x: number, z: number): boolean => {
-    // Ponto no espaço da casa (o inverso do giro em torno de y).
+  /** Ponto no espaço da casa (o inverso do giro em torno de y). */
+  const local = (o: Oval, x: number, z: number): { lx: number; lz: number } => {
     const dx = x - o.x;
     const dz = z - o.z;
     const c = Math.cos(o.giro);
     const s = Math.sin(o.giro);
-    const lx = dx * c - dz * s;
-    const lz = dx * s + dz * c;
+    return { lx: dx * c - dz * s, lz: dx * s + dz * c };
+  };
+  const naOval = (o: Oval, x: number, z: number): boolean => {
+    const { lx, lz } = local(o, x, z);
     return (lx / (o.meioX + FOLGA)) ** 2 + (lz / (o.meioZ + FOLGA)) ** 2 < 1;
   };
+  // O vão de cada porta das casas comunais (a porta tem uns 0,6 m de largura na maquete):
+  // dá para chegar até ela; pisando bem na porta, entra-se na casa.
+  const MEIA_PORTA = 0.3;
+  const naPorta = (o: Oval, x: number, z: number, ate: number): Porta | null => {
+    const { lx, lz } = local(o, x, z);
+    if (Math.abs(lx) > MEIA_PORTA || Math.abs(lz) < ate) return null;
+    return lz > 0 ? 'frente' : 'fundos';
+  };
+  const comunais = ovais.slice(0, 8);
 
   const xingu: Lugar = {
-    livre: (x, z) => livreComum(x, z) && !ovais.some((o) => naOval(o, x, z)),
+    livre: (x, z) => {
+      if (!livreComum(x, z)) return false;
+      if (comunais.some((o) => naPorta(o, x, z, o.meioZ - 0.1))) return true;
+      return !ovais.some((o) => naOval(o, x, z));
+    },
     saiu: () => false,
+    entrada: (x, z) => {
+      // Entra quando chega a uns 15 cm da parede, no vão da porta.
+      for (let i = 0; i < comunais.length; i++) {
+        const o = comunais[i];
+        const porta = naPorta(o, x, z, 0);
+        if (porta && Math.abs(local(o, x, z).lz) < o.meioZ + 0.15) return `${i}:${porta}`;
+      }
+      return null;
+    },
     // Na praça, de frente para a casa das flautas e as casas do outro lado.
     inicio: { x: 0, z: 5, olharX: 0, olharZ: -1 },
   };
@@ -160,5 +194,24 @@ export function criarAndares(aldeias: Aldeias): Andares {
     inicio: { x: 0, z: -1.5, olharX: 0, olharZ: 1 },
   };
 
-  return { xingu, yanomami };
+  const saida = (casa: number, porta: Porta): { x: number; z: number; olharX: number; olharZ: number } => {
+    const o = comunais[casa];
+    const lado = porta === 'frente' ? 1 : -1;
+    const lz = lado * (o.meioZ + FOLGA + 0.35);
+    const c = Math.cos(o.giro);
+    const s = Math.sin(o.giro);
+    // Do espaço da casa para o mundo (giro em torno de y); olhando para longe da porta.
+    const x = o.x + lz * s;
+    const z = o.z + lz * c;
+    // Se alguém (ou uma árvore) está na frente da porta, aparece no lugar livre mais perto.
+    for (let r = 0; r <= 2.4; r += 0.2)
+      for (let k = 0; k < (r ? 16 : 1); k++) {
+        const nx = x + Math.cos((k / 16) * Math.PI * 2) * r;
+        const nz = z + Math.sin((k / 16) * Math.PI * 2) * r;
+        if (xingu.livre(nx, nz) && !xingu.entrada!(nx, nz)) return { x: nx, z: nz, olharX: lado * s, olharZ: lado * c };
+      }
+    return { x, z, olharX: lado * s, olharZ: lado * c };
+  };
+
+  return { xingu, yanomami, saida };
 }

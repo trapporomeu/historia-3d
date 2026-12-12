@@ -13,6 +13,8 @@ export interface Parte {
   onde: Onde;
   /** Lugar, pessoa ou animal: a lista de partes vem separada assim. */
   tipo: Tipo;
+  /** Só existe dentro da casa do Alto Xingu (em tamanho real, na primeira pessoa). */
+  dentro?: boolean;
   cor: string;
   texto: string;
 }
@@ -210,6 +212,123 @@ export const PARTES: Parte[] = [
     tipo: 'animal',
     cor: '#b98a55',
     texto: 'Muitas aldeias criam cachorros, que acompanham os caçadores na mata e avisam quando chega alguém.',
+  },
+  // ---------- Dentro da casa do Alto Xingu (primeira pessoa) ----------
+  {
+    id: 'casa-estrutura',
+    nome: 'Esteios e cumeeira',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#5e4430',
+    texto:
+      'Dois troncos grossos no meio da casa seguram a cumeeira, a viga lá no alto. Dela descem varas finas e flexíveis, amarradas em arcos, que formam o esqueleto oval. Por cima vai o sapé, do chão até o topo, sem janelas: a luz entra pelas duas portas e um pouco pela palha. A casa pode passar de 30 m de comprimento.',
+  },
+  {
+    id: 'centro-casa',
+    nome: 'Meio da casa',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#c8a465',
+    texto:
+      'O espaço entre as duas portas é a parte mais aberta da casa: é ali que se trabalha, se conversa e se recebem as visitas. As famílias dormem nas pontas, que são a parte mais reservada.',
+  },
+  {
+    id: 'redes',
+    nome: 'Redes das famílias',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#ece2cc',
+    texto:
+      'Cada ponta da casa é de uma ou mais famílias. As redes de algodão ficam presas entre o tronco do meio, o mais forte, e os mourões da beirada. Numa casa moram vários casais parentes, e é comum o rapaz que se casa ir morar na casa dos pais da esposa.',
+  },
+  {
+    id: 'torrador',
+    nome: 'Chapa de beiju',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#6e4a33',
+    texto:
+      'Uma chapa grande e redonda de barro, sobre três suportes, com o fogo embaixo. Nela se assa o beiju, feito da massa ou do polvilho da mandioca. Os Wauja são conhecidos por fazer essas chapas, os suportes e as panelas de cerâmica, que trocam com os outros povos do Alto Xingu.',
+  },
+  {
+    id: 'panelas',
+    nome: 'Panelas de barro',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#7a3e26',
+    texto:
+      'Panelas grandes de cerâmica, usadas para ferver o caldo da mandioca, cozinhar o peixe e guardar água. A mandioca brava tem veneno: é preciso ralar, espremer e ferver para poder comer.',
+  },
+  {
+    id: 'mandioca',
+    nome: 'Mandioca e polvilho',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#8a5a34',
+    texto:
+      'A mandioca chega da roça em cestos e fica guardada dentro de casa, junto com o polvilho seco, que dura muito tempo. É a base da comida do Alto Xingu.',
+  },
+  {
+    id: 'bancos',
+    nome: 'Bancos de madeira',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#7a5634',
+    texto:
+      'Bancos baixos, esculpidos num bloco só de madeira, muitas vezes com a forma de um bicho (ave, onça, tatu). São para sentar, para receber visitas e também são usados em rituais.',
+  },
+  {
+    id: 'arcos',
+    nome: 'Arcos e flechas',
+    onde: 'xingu',
+    tipo: 'lugar',
+    dentro: true,
+    cor: '#6b4a2b',
+    texto: 'Ficam guardados dentro de casa, encostados no tronco ou presos na palha. Os homens usam arco e flecha para pescar e caçar.',
+  },
+  {
+    id: 'dono-casa',
+    nome: 'Dono da casa',
+    onde: 'xingu',
+    tipo: 'pessoa',
+    dentro: true,
+    cor: '#22303a',
+    texto:
+      'Toda casa tem um dono, o homem que organizou a construção e chamou os parentes para ajudar. Fazer uma casa grande leva meses de trabalho coletivo, e ela dura de 7 a 20 anos.',
+  },
+  {
+    id: 'mulher-torrador',
+    nome: 'Mulher assando beiju',
+    onde: 'xingu',
+    tipo: 'pessoa',
+    dentro: true,
+    cor: '#efe3c4',
+    texto: 'Espalha a massa de mandioca na chapa quente, vira o beiju com uma pá de madeira e o empilha. O beiju é comido com peixe ou desmanchado em bebidas.',
+  },
+  {
+    id: 'criancas-casa',
+    nome: 'Crianças brincando',
+    onde: 'xingu',
+    tipo: 'pessoa',
+    dentro: true,
+    cor: '#e07a5f',
+    texto: 'Dentro de casa estão sempre perto dos parentes: dos pais, dos avós e dos tios que moram na mesma casa.',
+  },
+  {
+    id: 'papagaio',
+    nome: 'Papagaio manso',
+    onde: 'xingu',
+    tipo: 'animal',
+    dentro: true,
+    cor: '#3c9a46',
+    texto: 'Muitas famílias criam papagaios e araras, que vivem soltos ou num poleiro perto da porta. As penas também enfeitam adornos.',
   },
 ];
 
