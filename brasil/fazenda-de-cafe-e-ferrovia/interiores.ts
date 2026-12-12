@@ -31,6 +31,8 @@ export interface Interior {
   pecas: PecaPronta[];
   /** Dá para estar (de pé) neste ponto do mundo? */
   livre(x: number, z: number): boolean;
+  /** Pisou do lado de fora, no vão de uma porta que dá para a rua. */
+  saiu(x: number, z: number): boolean;
   /** Pisos: tocar neles faz andar até lá. */
   chaos: THREE.Object3D[];
   /** Paredes: escondem os botões do outro lado e barram o toque. */
@@ -239,6 +241,8 @@ export class Obra {
   paredes: THREE.Object3D[] = [];
   areas: Ret[] = [];
   obstaculos: Ret[] = [];
+  /** Tudo o que é "dentro" (cômodos e chãos soltos); um vão de porta fora disso é saída. */
+  dentros: Ret[] = [];
   private matPorta = mat('#5a3a24');
   private matJanela = new THREE.MeshBasicMaterial({ color: '#e6f0f5' });
   private matCaixilho = mat('#f2ece0');
@@ -274,6 +278,12 @@ export class Obra {
     return this.areas.some(dentro) && !this.obstaculos.some(dentro);
   }
 
+  saiu(x: number, z: number): boolean {
+    const lx = x - this.ox;
+    const lz = z - this.oz;
+    return !this.dentros.some((q) => lx >= q.x0 && lx <= q.x1 && lz >= q.z0 && lz <= q.z1);
+  }
+
   comodo(c: Comodo): void {
     const { x0, x1, z0, z1, altura } = c;
     const l = x1 - x0;
@@ -294,6 +304,7 @@ export class Obra {
       this.grupo.add(teto);
     }
     this.areas.push({ x0: x0 + MARGEM, x1: x1 - MARGEM, z0: z0 + MARGEM, z1: z1 - MARGEM });
+    this.dentros.push({ x0, x1, z0, z1 });
 
     // Paredes: cada uma por dentro do cômodo, com os vãos das portas.
     const lados: { lado: Lado; de: number; ate: number }[] = [
@@ -418,6 +429,7 @@ export class Obra {
     this.grupo.add(piso);
     this.chaos.push(piso);
     this.areas.push({ x0: x0 + MARGEM, x1: x1 - MARGEM, z0: z0 + MARGEM, z1: z1 - MARGEM });
+    this.dentros.push({ x0, x1, z0, z1 });
   }
 
   /** Chão de fora, só para ver pelas portas e janelas (não se anda nele). */
@@ -609,6 +621,7 @@ export const acimaDe = (b: Boneco): THREE.Vector3 => new THREE.Vector3(0, b.altu
 
 function casaGrande(): Interior {
   const o = new Obra(1000, 0);
+  o.fora('#a99a72', -0.02);
   const esc = new THREE.Group();
   const col = new THREE.Group();
   o.grupo.add(esc, col);
@@ -634,8 +647,13 @@ function casaGrande(): Interior {
   });
   o.comodo({
     x0: -1.5, x1: 2.5, z0: -4.5, z1: 0, altura: H, parede: caiado, barra: barraAzul, piso: assoalho, teto: forro,
-    portas: [{ lado: 'o', centro: -2.25, largura: 1.3 }, { lado: 'l', centro: -2.25, largura: 1.3 }, { lado: 's', centro: 0.5, largura: 1.4 }],
-    fechadas: [{ lado: 'n', centro: 0.5 }],
+    portas: [
+      { lado: 'o', centro: -2.25, largura: 1.3 },
+      { lado: 'l', centro: -2.25, largura: 1.3 },
+      { lado: 's', centro: 0.5, largura: 1.4 },
+      // Porta da frente, aberta: por ela se sai da casa.
+      { lado: 'n', centro: 0.5, largura: 1.2 },
+    ],
   });
   o.comodo({
     x0: 2.5, x1: 7, z0: -4.5, z1: 0, altura: H, parede: { mat: mat('#d8e0c8') }, barra: mat('#5f7a5a'), piso: assoalho, teto: forro,
@@ -669,7 +687,11 @@ function casaGrande(): Interior {
     parede: { mat: mat('#d9cdb4') }, barra: mat('#6a5a48'),
     piso: { mat: mat('#ffffff', { map: TIJOLO }), escala: 1.0 },
     teto: { mat: mat('#ffffff', { map: TELHAS, color: '#9a8a80' }), escala: 1.0 },
-    portas: [{ lado: 'n', centro: 4.5, largura: 1.2 }],
+    portas: [
+      { lado: 'n', centro: 4.5, largura: 1.2 },
+      // Porta dos fundos, para o quintal.
+      { lado: 's', centro: 6.35, largura: 1.0 },
+    ],
     janelas: [{ lado: 'l', centro: -15 }, { lado: 's', centro: 3.2 }],
   });
 
@@ -996,6 +1018,7 @@ function casaGrande(): Interior {
     colonos: col,
     pecas,
     livre: (x, z) => o.livre(x, z),
+    saiu: (x, z) => o.saiu(x, z),
     chaos: o.chaos,
     paredes: o.paredes,
     inicio: { x: 1000.5, z: -1.0, olharX: 0, olharZ: -1 },
@@ -1016,6 +1039,7 @@ function casaGrande(): Interior {
 
 function senzala(): Interior {
   const o = new Obra(1000, 80);
+  o.fora('#9a8462', -0.02);
   const esc = new THREE.Group();
   const col = new THREE.Group();
   o.grupo.add(esc, col);
@@ -1204,6 +1228,7 @@ function senzala(): Interior {
     colonos: col,
     pecas,
     livre: (x, z) => o.livre(x, z),
+    saiu: (x, z) => o.saiu(x, z),
     chaos: o.chaos,
     paredes: o.paredes,
     inicio: { x: 1000 + 0.3, z: 80 + 1.6, olharX: -0.1, olharZ: -1 },
@@ -1222,6 +1247,7 @@ function senzala(): Interior {
 
 function casaColono(): Interior {
   const o = new Obra(1000, 160);
+  o.fora('#9a8a5a', -0.02);
   const esc = new THREE.Group();
   const col = new THREE.Group();
   o.grupo.add(esc, col);
@@ -1236,9 +1262,13 @@ function casaColono(): Interior {
 
   o.comodo({
     x0: -4, x1: 0, z0: -3.5, z1: 0, altura: H, parede: caiada, barra, piso,
-    portas: [{ lado: 'l', centro: -1.75, largura: 0.9 }, { lado: 's', centro: -2, largura: 0.9 }],
+    portas: [
+      { lado: 'l', centro: -1.75, largura: 0.9 },
+      { lado: 's', centro: -2, largura: 0.9 },
+      // Porta da frente, aberta: por ela se sai da casa.
+      { lado: 'n', centro: -0.9, largura: 0.9 },
+    ],
     janelas: [{ lado: 'n', centro: -2.7 }],
-    fechadas: [{ lado: 'n', centro: -0.9 }],
   });
   o.comodo({
     x0: 0, x1: 4, z0: -3.5, z1: 0, altura: H, parede: caiada, barra, piso,
@@ -1406,6 +1436,7 @@ function casaColono(): Interior {
     colonos: col,
     pecas,
     livre: (x, z) => o.livre(x, z),
+    saiu: (x, z) => o.saiu(x, z),
     chaos: o.chaos,
     paredes: o.paredes,
     inicio: { x: 1000 - 0.9, z: 160 - 0.5, olharX: -0.55, olharZ: -1 },

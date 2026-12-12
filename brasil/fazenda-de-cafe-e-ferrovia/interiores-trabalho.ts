@@ -270,6 +270,7 @@ function tulha(): Interior {
     colonos: col,
     pecas,
     livre: (x, z) => o.livre(x, z),
+    saiu: (x, z) => o.saiu(x, z),
     chaos: o.chaos,
     paredes: o.paredes,
     inicio: { x: 1000 - 0.6, z: 240 - 0.7, olharX: 0.15, olharZ: -1 },
@@ -472,6 +473,7 @@ function engenho(): Interior {
     colonos: col,
     pecas,
     livre: (x, z) => o.livre(x, z),
+    saiu: (x, z) => o.saiu(x, z),
     chaos: o.chaos,
     paredes: o.paredes,
     inicio: { x: 1000 - 2.0, z: 320 - 0.6, olharX: 0.3, olharZ: -1 },
@@ -526,8 +528,11 @@ function estacao(): Interior {
 
   o.comodo({
     x0: -6, x1: -0.5, z0: -4, z1: 0, altura: H, parede, barra, piso: assoalho, teto: forro,
-    portas: [{ lado: 'n', centro: -3.2, largura: 1.4 }],
-    janelas: [{ lado: 'n', centro: -5.0 }, { lado: 's', centro: -3.2 }, { lado: 's', centro: -1.6 }],
+    portas: [
+      { lado: 'n', centro: -3.2, largura: 1.4 },
+      { lado: 's', centro: -3.2, largura: 1.4 },
+    ],
+    janelas: [{ lado: 'n', centro: -5.0 }, { lado: 's', centro: -1.6 }],
   });
   o.comodo({
     x0: -0.5, x1: 2, z0: -4, z1: 0, altura: H, parede, barra, piso: assoalho, teto: forro,
@@ -566,7 +571,7 @@ function estacao(): Interior {
   peca('bilheteria', guiche, new THREE.Vector3(0, 2.25, 0));
 
   // Sala de espera.
-  for (const x of [-4.6, -2.0]) {
+  for (const x of [-5.0, -1.55]) {
     o.add(banco(madeira), x, 0, -3.6);
     o.obstaculo(x, -3.6, 1.8, 0.5);
   }
@@ -593,13 +598,13 @@ function estacao(): Interior {
   senhora.bracoD.rotation.x = -0.6;
   senhora.bracoE.rotation.x = -0.6;
   const mala = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.2), mat('#6a3a24'));
-  mala.position.set(-1.65, 0.19, -3.1);
-  virar(senhor.grupo, 0, 1).position.set(-2.4, senhor.grupo.position.y, -3.55);
-  virar(senhora.grupo, 0, 1).position.set(-1.6, senhora.grupo.position.y, -3.55);
+  mala.position.set(-0.95, 0.19, -3.05);
+  virar(senhor.grupo, 0, 1).position.set(-1.95, senhor.grupo.position.y, -3.55);
+  virar(senhora.grupo, 0, 1).position.set(-1.15, senhora.grupo.position.y, -3.55);
   passageiros.add(senhor.grupo, senhora.grupo, mala);
   o.grupo.add(passageiros);
-  o.obstaculo(-1.65, -3.1, 0.6, 0.3);
-  peca('passageiros', passageiros, new THREE.Vector3(-2.0, 1.75, -3.55));
+  o.obstaculo(-0.95, -3.05, 0.6, 0.3);
+  peca('passageiros', passageiros, new THREE.Vector3(-1.55, 1.75, -3.55));
   peca('sala-espera', o.rotulo(-3.6, -1.8, 2.0), new THREE.Vector3());
 
   // Agência: o agente atrás do guichê.
@@ -729,6 +734,7 @@ function estacao(): Interior {
     colonos: col,
     pecas,
     livre: (x, z) => o.livre(x, z),
+    saiu: (x, z) => o.saiu(x, z),
     chaos: o.chaos,
     paredes: o.paredes,
     inicio: { x: 1000 - 2.2, z: 400 + 1.9, olharX: 1, olharZ: -0.12 },
@@ -904,6 +910,7 @@ function locomotiva(): Interior {
     colonos: col,
     pecas,
     livre: (x, z) => o.livre(x, z),
+    saiu: (x, z) => o.saiu(x, z),
     chaos: o.chaos,
     paredes: o.paredes,
     inicio: { x: 1000 + 0.2, z: 480 + 0.82, olharX: -0.15, olharZ: -1 },

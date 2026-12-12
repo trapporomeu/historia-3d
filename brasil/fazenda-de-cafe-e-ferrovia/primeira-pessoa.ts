@@ -37,13 +37,16 @@ export interface PrimeiraPessoa {
   dentro(): Interior | null;
 }
 
-export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement): PrimeiraPessoa {
+export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement, aoSairPelaPorta: () => void): PrimeiraPessoa {
   const A = CameraControls.ACTION;
   let atual: Interior | null = null;
   let guardado: Guardado | null = null;
   let destino: THREE.Vector3 | null = null;
   /** Metros que a rodinha ainda vai andar (negativo: para trás). */
   let embalo = 0;
+  /** Para onde a rodinha leva (no chão): a direção em que o mouse aponta. */
+  const rumo = new THREE.Vector3(0, 0, -1);
+  const mira = new THREE.Vector3();
   const teclas = new Set<string>();
   const olho = new THREE.Vector3();
   const frente = new THREE.Vector3();
@@ -62,6 +65,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     for (const [x, z] of tentativas) {
       if ((x || z) && atual.livre(olho.x + x, olho.z + z)) {
         void controles.moveTo(olho.x + x, OLHOS, olho.z + z, false);
+        // Passou pela porta de saída: volta para a maquete.
+        if (atual.saiu(olho.x + x, olho.z + z)) queueMicrotask(aoSairPelaPorta);
         return true;
       }
     }
@@ -85,7 +90,27 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     // a pessoa desliza e vai parando, em vez de dar saltos.
     const linhas = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
     const passo = THREE.MathUtils.clamp(-e.deltaY * linhas * 0.0022, -0.3, 0.3);
-    if (Math.sign(passo) !== Math.sign(embalo)) embalo = 0;
+    // A direção é a do ponto do chão para onde o mouse aponta (o raio do olho até o cursor).
+    const r = tela.getBoundingClientRect();
+    const cam = controles.camera;
+    mira
+      .set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, 0.5)
+      .unproject(cam)
+      .sub(cam.position)
+      .setY(0);
+    const f = olhando();
+    if (mira.lengthSq() < 1e-8) mira.copy(f);
+    else {
+      // Exagera o desvio: com o mouse na beira da tela, anda bem para aquele lado.
+      const desvio = THREE.MathUtils.clamp(Math.atan2(f.x * mira.z - f.z * mira.x, f.x * mira.x + f.z * mira.z) * 2.2, -1.4, 1.4);
+      const c = Math.cos(desvio);
+      const sn = Math.sin(desvio);
+      mira.set(f.x * c - f.z * sn, 0, f.x * sn + f.z * c);
+    }
+    if (Math.sign(passo) !== Math.sign(embalo)) {
+      embalo = 0;
+      rumo.copy(mira);
+    } else rumo.lerp(mira, 0.5).normalize();
     embalo = THREE.MathUtils.clamp(embalo + passo, -1.6, 1.6);
   };
   tela.addEventListener('wheel', rodinha, { passive: false });
@@ -186,8 +211,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       // No máximo 15 cm por quadro, para nunca pular por cima de uma parede.
       const d = THREE.MathUtils.clamp(embalo * (1 - Math.exp(-dt * (movimentoReduzido() ? 30 : 6))), -0.15, 0.15);
       embalo = Math.abs(embalo - d) < 0.003 ? 0 : embalo - d;
-      const f = olhando();
-      if (!andar(f.x * d, f.z * d)) embalo = 0;
+      if (!andar(rumo.x * d, rumo.z * d)) embalo = 0;
     }
     if (anda || lado) {
       const f = olhando();

@@ -86,7 +86,9 @@ for (const i of interiores) {
     palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
   }
 }
-const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement);
+const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, () => {
+  if (andar.dentro()) sairDeDentro();
+});
 let dentro: Interior | null = null;
 
 // ---------- Estado ----------
@@ -305,7 +307,7 @@ function entrarEm(casa: Casa): void {
   ferramenta('recomecar').hidden = true;
   partesTitulo.textContent = CASA_TEXTO[casa];
   partesNota.textContent = NOTA_DENTRO[casa];
-  dicaMouse.textContent = 'Arraste para olhar em volta. Clique no chão para andar até lá, ou use as setas e a rodinha do mouse.';
+  dicaMouse.textContent = 'Arraste para olhar em volta. A rodinha anda para onde o mouse aponta; as setas também andam. Para sair, passe por uma porta.';
   dicaToque.textContent = 'Arraste para olhar em volta. Toque no chão para andar até lá.';
   mudarModo(modo);
   ferramenta('sair').focus();
