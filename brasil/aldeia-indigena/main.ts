@@ -5,6 +5,11 @@
  * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
  * - Textos: conferidos em Povos Indígenas no Brasil (Instituto Socioambiental)
  *   e em estudos sobre a arquitetura do Alto Xingu e a casa coletiva yanomami.
+ * - Casa yanomami por dentro (casa-yanomami.ts), conferida em:
+ *   https://en.wikipedia.org/wiki/Shabono
+ *   https://portalamazonia.com/cultura/conheca-os-xaponos-moradias-comunais-dos-indigenas-yanomami
+ *   https://documentacao.socioambiental.org/noticias/anexo_noticia/47934_20181114_150139.PDF
+ *   https://www.teses.usp.br/teses/disponiveis/8/8134/tde-09032021-171034/
  * - Casa do Alto Xingu por dentro (casa-xinguana.ts), conferida em:
  *   https://pib.socioambiental.org/pt/Povo:Kuikuro
  *   https://pib.socioambiental.org/pt/Povo:Wauja
@@ -20,13 +25,15 @@
  * praça; entre os Yanomami, uma só casa em anel aberta para o pátio. Tocar numa
  * parte, no 3D ou na lista, abre a ficha dela. No modo primeira pessoa, anda-se
  * pela aldeia como num jogo, vestido com o personagem escolhido no topo; no
- * Alto Xingu, pisar na porta de uma casa leva para dentro dela, em tamanho real.
+ * Alto Xingu, pisar na porta de uma casa leva para dentro dela, em tamanho real;
+ * entre os Yanomami, pisar na passagem do lado do rio leva para dentro do yano.
  * O estilo (com a fonte) vem pelo <link> do index.html, não por import aqui.
  */
 import * as THREE from 'three';
 import { RAIO, criarAldeias } from './aldeia';
 import { criarAndares, lerPorta } from './andar';
-import { criarCasaXinguana, type Porta } from './casa-xinguana';
+import { criarCasaXinguana, type Interior, type Porta } from './casa-xinguana';
+import { criarCasaYanomami } from './casa-yanomami';
 import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
 import { criarPalco } from './palco';
@@ -59,18 +66,23 @@ palco.scene.add(corpo.grupo, palco.camera);
 palco.camera.add(corpo.bracos);
 // As casas do Alto Xingu têm um interior em tamanho real, longe da maquete: entra-se pela
 // porta da frente ou dos fundos de qualquer casa da roda (são parecidas por dentro).
+// O yano também tem o seu, onde se entra pela passagem do lado do rio.
 const casaXingu = criarCasaXinguana();
-casaXingu.grupo.visible = false;
-palco.scene.add(casaXingu.grupo);
-for (const p of casaXingu.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
+const casaYano = criarCasaYanomami();
+for (const c of [casaXingu, casaYano]) {
+  c.grupo.visible = false;
+  palco.scene.add(c.grupo);
+  for (const p of c.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
+}
 const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   corpo,
-  aoSairPelaPorta: () => sairDeDentro(casaXingu.portaDaSaida()),
+  aoSairPelaPorta: () => sairDeDentro(dentro?.portaDaSaida() ?? 'frente'),
   aoEntrarPor: (valor) => entrarEm(valor),
 });
 const andares = criarAndares(aldeias);
 let pessoa = false;
-let dentro = false;
+/** A casa em tamanho real onde se está (null: andando pela aldeia ou vendo a maquete). */
+let dentro: Interior | null = null;
 let casaAtual = 0;
 let portaAtual: Porta = 'frente';
 // Dentro da casa, a luz do dia chega fraca (só pelas portas e pela palha).
@@ -120,8 +132,10 @@ const ceu = new THREE.Color();
 /** Céu, neblina e luz de cada situação: maquete, andando pela aldeia ou dentro da casa. */
 function ambiente(): void {
   arredores.visible = pessoa && !dentro;
-  casaXingu.grupo.visible = dentro;
-  for (const l of luzes) l.luz.intensity = l.base * (dentro ? 0.3 : 1);
+  casaXingu.grupo.visible = dentro === casaXingu;
+  casaYano.grupo.visible = dentro === casaYano;
+  // A casa do Xingu é fechada (escura); o yano tem o pátio aberto para o céu.
+  for (const l of luzes) l.luz.intensity = l.base * (dentro === casaXingu ? 0.3 : dentro ? 0.8 : 1);
   if (!pessoa) {
     palco.scene.background = null;
     palco.scene.fog = null;
@@ -138,23 +152,23 @@ let nomes = true;
 let corte = true;
 const escondidas = new Set<string>();
 /** A parte está no lugar onde se está (maquete ou dentro da casa)? */
-const noLugar = (id: string): boolean => !!parte(id).dentro === dentro;
+const noLugar = (id: string): boolean => (parte(id).dentro ?? null) === (dentro?.qual ?? null);
 const existe = (id: string): boolean => noLugar(id) && (parte(id).onde === 'ambas' || parte(id).onde === modo);
 
 // ---------- Lista de partes ----------
 const lista = document.querySelector<HTMLUListElement>('.partes-lista')!;
 const linhas = new Map<string, { li: HTMLLIElement; botao: HTMLButtonElement; olho: HTMLButtonElement; selo: HTMLSpanElement }>();
-const titulos: { li: HTMLLIElement; dentro: boolean }[] = [];
+const titulos: { li: HTMLLIElement; dentro: string | null }[] = [];
 let tipoAnterior = '';
 for (const p of PARTES) {
   // Título de cada bloco da lista: Lugares, Pessoas, Animais (os de dentro da casa têm os seus).
-  if (`${!!p.dentro}${p.tipo}` !== tipoAnterior) {
-    tipoAnterior = `${!!p.dentro}${p.tipo}`;
+  if (`${p.dentro}${p.tipo}` !== tipoAnterior) {
+    tipoAnterior = `${p.dentro}${p.tipo}`;
     const titulo = document.createElement('li');
     titulo.className = 'partes-grupo';
     titulo.textContent = TIPO_TEXTO[p.tipo];
     lista.append(titulo);
-    titulos.push({ li: titulo, dentro: !!p.dentro });
+    titulos.push({ li: titulo, dentro: p.dentro ?? null });
   }
   const li = document.createElement('li');
   li.className = 'parte';
@@ -213,7 +227,7 @@ palco.aoSelecionar((id) => {
   if (!id) return;
   const p = parte(id);
   if (escondidas.delete(id)) atualizar();
-  fichaOnde.textContent = p.dentro ? 'Casa do Alto Xingu' : ONDE_TEXTO[p.onde];
+  fichaOnde.textContent = p.dentro ? CASA_TEXTO[p.dentro] : ONDE_TEXTO[p.onde];
   fichaNome.textContent = p.nome;
   fichaTexto.textContent = p.texto;
   ficha.style.setProperty('--cor-parte', p.cor);
@@ -282,13 +296,16 @@ const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; na yanomami, pelo pátio.';
-const DICA_PESSOA_TOQUE = 'Arraste para olhar em volta. Toque no chão para andar até lá. Nas casas do Xingu, entre pela porta; na yanomami, pelo pátio.';
+  'Setas ou WASD andam para onde você olha. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+const DICA_PESSOA_TOQUE = 'Arraste para olhar em volta. Toque no chão para andar até lá. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
 const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const foraNota = partesNota.textContent!;
-const NOTA_DENTRO =
-  'Em tamanho real. Uma casa grande do Alto Xingu passa de 20 m de comprimento; cada povo arruma a sua do seu jeito, e esta é um exemplo.';
+const CASA_TEXTO = { xingu: 'Casa do Alto Xingu', yanomami: 'Casa yanomami' };
+const NOTA_DENTRO = {
+  xingu: 'Em tamanho real. Uma casa grande do Alto Xingu passa de 20 m de comprimento; cada povo arruma a sua do seu jeito, e esta é um exemplo.',
+  yanomami: 'Em tamanho real: 40 m de uma beirada à outra. Há yanos bem menores e bem maiores; cada comunidade faz o seu, e este é um exemplo.',
+};
 const mira = document.querySelector<HTMLElement>('.mira')!;
 document.addEventListener('pointerlockchange', () => (mira.hidden = !andar.mousePreso()));
 
@@ -302,12 +319,12 @@ function tapado(ponto: THREE.Vector3): boolean {
   if (d > 12) return true;
   parede.set(olho, direcao.subVectors(ponto, olho).normalize());
   parede.far = Math.max(0, d - 0.25);
-  return parede.intersectObjects(casaXingu.paredes, false).length > 0;
+  return parede.intersectObjects(dentro.paredes, false).length > 0;
 }
 
 /** Vira o rosto para a peça (escolhida na lista). */
 function olharPara(id: string): void {
-  const p = casaXingu.pecas.find((x) => x.id === id);
+  const p = dentro?.pecas.find((x) => x.id === id);
   if (!p) return;
   const alvo = p.objeto.localToWorld(p.ancora.clone());
   void palco.controles.lookInDirectionOf(alvo.x, alvo.y - 0.5, alvo.z, !movimentoReduzido());
@@ -315,10 +332,10 @@ function olharPara(id: string): void {
 
 function arrumarTela(): void {
   ferramenta('sair').hidden = !dentro;
-  document.querySelector<HTMLElement>('.troca')!.hidden = dentro;
-  partesTitulo.textContent = dentro ? 'Casa do Alto Xingu' : 'Partes';
-  partesNota.textContent = dentro ? NOTA_DENTRO : foraNota;
-  palco.bloquearToque(dentro ? casaXingu.paredes : []);
+  document.querySelector<HTMLElement>('.troca')!.hidden = !!dentro;
+  partesTitulo.textContent = dentro ? CASA_TEXTO[dentro.qual] : 'Partes';
+  partesNota.textContent = dentro ? NOTA_DENTRO[dentro.qual] : foraNota;
+  palco.bloquearToque(dentro ? dentro.paredes : []);
   ferramenta('recomecar').hidden = pessoa;
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
   isolar.hidden = pessoa;
@@ -346,31 +363,38 @@ function desligarPessoa(): void {
   if (!pessoa) return;
   palco.selecionar(null);
   pessoa = false;
-  dentro = false;
+  dentro = null;
   andar.sair();
   arrumarTela();
 }
 
-/** Pisou na porta de uma casa do Xingu ("3:frente"): entra nela, logo depois da porta. */
+/** Pisou na porta de uma casa do Xingu ("3:frente") ou na passagem do yano ("yano"): entra, logo depois da porta. */
 function entrarEm(valor: string): void {
-  const { casa, porta } = lerPorta(valor);
   palco.selecionar(null);
   palco.isolar(null);
   escondidas.clear();
-  dentro = true;
-  casaAtual = casa;
-  portaAtual = porta;
-  andar.entrar(casaXingu, casaXingu.chegada(porta));
+  if (valor === 'yano') {
+    dentro = casaYano;
+    portaAtual = 'frente';
+  } else {
+    const { casa, porta } = lerPorta(valor);
+    dentro = casaXingu;
+    casaAtual = casa;
+    portaAtual = porta;
+  }
+  andar.entrar(dentro, dentro.chegada(portaAtual));
   arrumarTela();
 }
 
-/** Volta para a praça, na frente da porta por onde saiu. */
+/** Volta para a aldeia, na frente da porta (ou da passagem) por onde saiu. */
 function sairDeDentro(porta: Porta): void {
   if (!dentro) return;
+  const era = dentro;
   palco.selecionar(null);
   escondidas.clear();
-  dentro = false;
-  andar.entrar(andares.xingu, andares.saida(casaAtual, porta));
+  dentro = null;
+  if (era === casaYano) andar.entrar(andares.yanomami, andares.saidaYano());
+  else andar.entrar(andares.xingu, andares.saida(casaAtual, porta));
   arrumarTela();
 }
 ferramenta('sair').addEventListener('click', () => sairDeDentro(portaAtual));
@@ -399,7 +423,7 @@ function atualizar(): void {
   aldeias.cortar(corte && !pessoa);
   ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
   palco.mostrarRotulos(nomes);
-  for (const t of titulos) t.li.hidden = t.dentro !== dentro;
+  for (const t of titulos) t.li.hidden = t.dentro !== (dentro?.qual ?? null);
   for (const p of PARTES) {
     const l = linhas.get(p.id)!;
     const tem = existe(p.id);
@@ -466,7 +490,7 @@ palco.aoQuadro((dt, t) => {
   }
   andar.quadro(dt);
   aldeias.animar(dt, t, !movimentoReduzido() && !capa);
-  if (dentro) casaXingu.animar(t, !movimentoReduzido());
+  dentro?.animar(t, !movimentoReduzido());
 });
 
 // No celular começa só com os pontos, para não cobrir a cena.
@@ -475,3 +499,4 @@ mudarModo('xingu');
 enquadrar(false);
 // Na capa, enquadra de novo quando a janela ganha o tamanho final.
 if (capa) new ResizeObserver(() => enquadrar(false)).observe(document.getElementById('palco')!);
+

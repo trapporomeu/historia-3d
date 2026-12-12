@@ -13,8 +13,8 @@ export interface Parte {
   onde: Onde;
   /** Lugar, pessoa ou animal: a lista de partes vem separada assim. */
   tipo: Tipo;
-  /** Só existe dentro da casa do Alto Xingu (em tamanho real, na primeira pessoa). */
-  dentro?: boolean;
+  /** Só existe dentro de uma casa em tamanho real (na primeira pessoa): a do Alto Xingu ou a yanomami. */
+  dentro?: 'xingu' | 'yanomami';
   cor: string;
   texto: string;
 }
@@ -219,7 +219,7 @@ export const PARTES: Parte[] = [
     nome: 'Esteios e cumeeira',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#5e4430',
     texto:
       'Dois troncos grossos no meio da casa seguram a cumeeira, a viga lá no alto. Dela descem varas finas e flexíveis, amarradas em arcos, que formam o esqueleto oval. Por cima vai o sapé, do chão até o topo, sem janelas: a luz entra pelas duas portas e um pouco pela palha. A casa pode passar de 30 m de comprimento.',
@@ -229,7 +229,7 @@ export const PARTES: Parte[] = [
     nome: 'Meio da casa',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#c8a465',
     texto:
       'O espaço entre as duas portas é a parte mais aberta da casa: é ali que se trabalha, se conversa e se recebem as visitas. As famílias dormem nas pontas, que são a parte mais reservada.',
@@ -239,7 +239,7 @@ export const PARTES: Parte[] = [
     nome: 'Redes das famílias',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#ece2cc',
     texto:
       'Cada ponta da casa é de uma ou mais famílias. As redes de algodão ficam presas entre o tronco do meio, o mais forte, e os mourões da beirada. Numa casa moram vários casais parentes, e é comum o rapaz que se casa ir morar na casa dos pais da esposa.',
@@ -249,7 +249,7 @@ export const PARTES: Parte[] = [
     nome: 'Chapa de beiju',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#6e4a33',
     texto:
       'Uma chapa grande e redonda de barro, sobre três suportes, com o fogo embaixo. Nela se assa o beiju, feito da massa ou do polvilho da mandioca. Os Wauja são conhecidos por fazer essas chapas, os suportes e as panelas de cerâmica, que trocam com os outros povos do Alto Xingu.',
@@ -259,7 +259,7 @@ export const PARTES: Parte[] = [
     nome: 'Panelas de barro',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#7a3e26',
     texto:
       'Panelas grandes de cerâmica, usadas para ferver o caldo da mandioca, cozinhar o peixe e guardar água. A mandioca brava tem veneno: é preciso ralar, espremer e ferver para poder comer.',
@@ -269,7 +269,7 @@ export const PARTES: Parte[] = [
     nome: 'Mandioca e polvilho',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#8a5a34',
     texto:
       'A mandioca chega da roça em cestos e fica guardada dentro de casa, junto com o polvilho seco, que dura muito tempo. É a base da comida do Alto Xingu.',
@@ -279,7 +279,7 @@ export const PARTES: Parte[] = [
     nome: 'Bancos de madeira',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#7a5634',
     texto:
       'Bancos baixos, esculpidos num bloco só de madeira, muitas vezes com a forma de um bicho (ave, onça, tatu). São para sentar, para receber visitas e também são usados em rituais.',
@@ -289,7 +289,7 @@ export const PARTES: Parte[] = [
     nome: 'Arcos e flechas',
     onde: 'xingu',
     tipo: 'lugar',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#6b4a2b',
     texto: 'Ficam guardados dentro de casa, encostados no tronco ou presos na palha. Os homens usam arco e flecha para pescar e caçar.',
   },
@@ -298,7 +298,7 @@ export const PARTES: Parte[] = [
     nome: 'Dono da casa',
     onde: 'xingu',
     tipo: 'pessoa',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#22303a',
     texto:
       'Toda casa tem um dono, o homem que organizou a construção e chamou os parentes para ajudar. Fazer uma casa grande leva meses de trabalho coletivo, e ela dura de 7 a 20 anos.',
@@ -308,7 +308,7 @@ export const PARTES: Parte[] = [
     nome: 'Mulher assando beiju',
     onde: 'xingu',
     tipo: 'pessoa',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#efe3c4',
     texto: 'Espalha a massa de mandioca na chapa quente, vira o beiju com uma pá de madeira e o empilha. O beiju é comido com peixe ou desmanchado em bebidas.',
   },
@@ -317,7 +317,7 @@ export const PARTES: Parte[] = [
     nome: 'Crianças brincando',
     onde: 'xingu',
     tipo: 'pessoa',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#e07a5f',
     texto: 'Dentro de casa estão sempre perto dos parentes: dos pais, dos avós e dos tios que moram na mesma casa.',
   },
@@ -326,9 +326,121 @@ export const PARTES: Parte[] = [
     nome: 'Papagaio manso',
     onde: 'xingu',
     tipo: 'animal',
-    dentro: true,
+    dentro: 'xingu',
     cor: '#3c9a46',
     texto: 'Muitas famílias criam papagaios e araras, que vivem soltos ou num poleiro perto da porta. As penas também enfeitam adornos.',
+  },
+  // ---------- Dentro da casa yanomami (primeira pessoa) ----------
+  {
+    id: 'yano-telhado',
+    nome: 'Telhado de folhas',
+    onde: 'yanomami',
+    tipo: 'lugar',
+    dentro: 'yanomami',
+    cor: '#7d6a3e',
+    texto:
+      'O yano tem a forma de um cone com o meio aberto. O telhado de folhas de palmeira sobe da beirada do pátio até a parte mais alta e desce até uma parede baixa do lado de fora. Cada família faz o seu pedaço, separado do vizinho por esteios. Há casas de uns 15 a mais de 60 m de uma beirada à outra; esta tem 40 m.',
+  },
+  {
+    id: 'yano-patio',
+    nome: 'Pátio',
+    onde: 'yanomami',
+    tipo: 'lugar',
+    dentro: 'yanomami',
+    cor: '#a07a52',
+    texto:
+      'O meio da casa fica a céu aberto. É ali que se dança e se canta nas festas, que os xamãs trabalham e que as crianças brincam. A faixa coberta mais perto do pátio é um corredor por onde todos passam.',
+  },
+  {
+    id: 'yano-fogo',
+    nome: 'Fogo de cada família',
+    onde: 'yanomami',
+    tipo: 'lugar',
+    dentro: 'yanomami',
+    cor: '#e0782a',
+    texto:
+      'Cada família tem o seu fogo, onde se cozinha de dia e que fica aceso a noite toda para esquentar quem dorme nas redes. Quando um casal se forma, a mulher pendura a rede perto da do marido e acende um fogo novo.',
+  },
+  {
+    id: 'yano-redes',
+    nome: 'Redes',
+    onde: 'yanomami',
+    tipo: 'lugar',
+    dentro: 'yanomami',
+    cor: '#ede4cf',
+    texto: 'As redes ficam penduradas em volta do fogo, entre os esteios, na parte mais funda da casa, onde o telhado é baixo. São de algodão ou de fibras do mato.',
+  },
+  {
+    id: 'yano-bananas',
+    nome: 'Cachos de banana',
+    onde: 'yanomami',
+    tipo: 'lugar',
+    dentro: 'yanomami',
+    cor: '#9bb04a',
+    texto: 'A banana é uma das plantas mais importantes das roças yanomami. Os cachos ficam pendurados no telhado até amadurecer; a banana verde é assada ou cozida no fogo.',
+  },
+  {
+    id: 'yano-cesto',
+    nome: 'Cesto cargueiro',
+    onde: 'yanomami',
+    tipo: 'lugar',
+    dentro: 'yanomami',
+    cor: '#a7793f',
+    texto: 'Trançado pelas mulheres, é carregado nas costas com a alça apoiada na testa. Traz da roça e da mata bananas, mandioca, lenha e frutos.',
+  },
+  {
+    id: 'yano-flechas',
+    nome: 'Arcos e flechas',
+    onde: 'yanomami',
+    tipo: 'lugar',
+    dentro: 'yanomami',
+    cor: '#6b4a2b',
+    texto: 'Os arcos e as flechas dos Yanomami são bem compridos, quase da altura de um homem ou mais. As pontas mudam conforme o bicho caçado.',
+  },
+  {
+    id: 'yano-xama',
+    nome: 'Xamã no pátio',
+    onde: 'yanomami',
+    tipo: 'pessoa',
+    dentro: 'yanomami',
+    cor: '#b8322a',
+    texto: 'Canta e dança no pátio chamando os xapiri, os espíritos que ajudam a curar os doentes e a proteger a comunidade.',
+  },
+  {
+    id: 'yano-mulher',
+    nome: 'Mulher no fogo',
+    onde: 'yanomami',
+    tipo: 'pessoa',
+    dentro: 'yanomami',
+    cor: '#c23a2a',
+    texto: 'Cozinha no fogo da família: banana assada, mandioca, peixe ou caça. A comida é repartida com os parentes que moram perto, na mesma casa.',
+  },
+  {
+    id: 'yano-homem',
+    nome: 'Homem fazendo flechas',
+    onde: 'yanomami',
+    tipo: 'pessoa',
+    dentro: 'yanomami',
+    cor: '#6b4a2b',
+    texto: 'Endireita a haste da flecha esquentando-a no fogo. Os homens fazem e consertam os próprios arcos e flechas.',
+  },
+  {
+    id: 'yano-criancas',
+    nome: 'Crianças',
+    onde: 'yanomami',
+    tipo: 'pessoa',
+    dentro: 'yanomami',
+    cor: '#e07a5f',
+    texto: 'Brincam no pátio, a salvo, com toda a comunidade em volta. Aprendem vendo e ajudando os adultos.',
+  },
+  {
+    id: 'yano-cachorro',
+    nome: 'Cachorro',
+    onde: 'yanomami',
+    tipo: 'animal',
+    dentro: 'yanomami',
+    cor: '#7a5a3a',
+    texto: 'Dorme perto do fogo da família e acompanha os caçadores na mata.',
   },
 ];
 

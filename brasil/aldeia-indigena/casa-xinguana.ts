@@ -26,6 +26,8 @@ export interface PecaPronta {
 export type Porta = 'frente' | 'fundos';
 
 export interface Interior extends Lugar {
+  /** De qual aldeia é esta casa. */
+  qual: 'xingu' | 'yanomami';
   grupo: THREE.Group;
   pecas: PecaPronta[];
   /** O sapé: esconde os botões do que está do outro lado. */
@@ -572,6 +574,7 @@ export function criarCasaXinguana(): Interior {
   };
 
   return {
+    qual: 'xingu',
     grupo,
     pecas,
     paredes,

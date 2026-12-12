@@ -1,13 +1,11 @@
 /**
  * Por onde se anda em primeira pessoa em cada aldeia: o que segura a pessoa
- * (casas, esteios, fogos, árvores, gente e bichos, o rio, a borda da maquete).
+ * (casas, árvores, gente e bichos, o rio, a borda da maquete).
  * - Alto Xingu: anda-se pela praça, pelo caminho do rio e pela roça. As casas
  *   ovais são pequenas na maquete (a porta tem 1 m): pisar no vão de uma porta
  *   leva para dentro da casa em tamanho real (casa-xinguana.ts).
- * - Yanomami: dá para entrar na casa coletiva pelo pátio e andar embaixo do
- *   telhado, pelos corredores entre uma família e outra (o fogo e as redes de
- *   cada uma seguram), até onde o telhado fica baixo demais; a parede de fora
- *   só abre na passagem do lado do rio.
+ * - Yanomami: anda-se em volta da casa coletiva; pisar na passagem do lado
+ *   do rio leva para dentro do yano em tamanho real (casa-yanomami.ts).
  * As medidas copiam as de aldeia.ts (se mudar lá, mude aqui).
  */
 import * as THREE from 'three';
@@ -47,6 +45,8 @@ export interface Andares {
   yanomami: Lugar;
   /** Onde se aparece na praça ao sair pela porta (frente ou fundos) da casa i. */
   saida(casa: number, porta: Porta): { x: number; z: number; olharX: number; olharZ: number };
+  /** Onde se aparece ao sair do yano: do lado de fora da passagem. */
+  saidaYano(): { x: number; z: number; olharX: number; olharZ: number };
 }
 
 /** O que entrada() devolve: a casa (0 a 7) e a porta, como "3:frente". */
@@ -144,54 +144,36 @@ export function criarAndares(aldeias: Aldeias): Andares {
   };
 
   // ----- Yanomami: a casa em anel -----
-  const DENTRO = 5.4;
+  // Na maquete, a casa toda segura a pessoa: a passagem do lado do rio (-z) é a
+  // porta, e pisar nela leva para dentro do yano em tamanho real (casa-yanomami.ts).
   const FORA = 9.4;
   const VAO = 0.32; // a passagem do lado do rio (-z), em radianos
-  // O telhado desce de 3,8 m (no pátio) a 1 m (na parede de fora): passa-se em pé até
-  // onde ele ainda fica acima da cabeça (uns 1,8 m).
-  const TETO_BAIXO = FORA - (1.8 - 1.0) / ((3.8 - 1.0) / (FORA - DENTRO));
-  const esteios: Roda[] = [];
-  for (let i = 0; i < 24; i++) {
-    const a = ((i + 0.5) / 24) * Math.PI * 2;
-    if (Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < VAO / 2 + 0.05) continue;
-    esteios.push({ x: Math.cos(a) * (DENTRO + 0.05), z: Math.sin(a) * (DENTRO + 0.05), r: 0.08 + FOLGA * 0.8 });
-  }
-  const fogos: Roda[] = [];
-  // As redes vão do esteio de dentro ao de fora, dos dois lados de cada fogo:
-  // entre uma família e outra fica um corredor do pátio até o fundo da casa.
-  const redes: { x0: number; z0: number; x1: number; z1: number }[] = [];
-  for (let i = 0; i < 12; i++) {
-    const a = -Math.PI / 2 + ((i + 0.5) / 12) * Math.PI * 2;
-    fogos.push({ x: Math.cos(a) * 7.1, z: Math.sin(a) * 7.1, r: 0.62 + FOLGA });
-    for (const lado of [-1, 1]) {
-      const da = lado * 0.13;
-      redes.push({ x0: Math.cos(a + da) * 5.7, z0: Math.sin(a + da) * 5.7, x1: Math.cos(a + da * 1.6) * 8.4, z1: Math.sin(a + da * 1.6) * 8.4 });
-    }
-  }
-  const R_REDE = 0.22 + FOLGA * 0.7;
-  const naRede = (x: number, z: number): boolean =>
-    redes.some((s) => {
-      const dx = s.x1 - s.x0;
-      const dz = s.z1 - s.z0;
-      const t = THREE.MathUtils.clamp(((x - s.x0) * dx + (z - s.z0) * dz) / (dx * dx + dz * dz), 0, 1);
-      return (x - s.x0 - dx * t) ** 2 + (z - s.z0 - dz * t) ** 2 < R_REDE * R_REDE;
-    });
-  const naRoda = (lista: Roda[], x: number, z: number): boolean => lista.some((o) => (x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r);
-
+  const naPassagem = (x: number, z: number): boolean => {
+    const r = Math.hypot(x, z);
+    return diferenca(Math.atan2(x, -z), 0) < VAO / 2 - FOLGA / Math.max(r, 1) && z < 0;
+  };
   const yanomami: Lugar = {
     livre: (x, z) => {
       if (!livreComum(x, z)) return false;
       const r = Math.hypot(x, z);
-      // Parede de fora e telhado baixo: só se cruza pela passagem (virada para -z).
-      if (r > TETO_BAIXO && r < FORA + FOLGA) {
-        const meiaPassagem = VAO / 2 - FOLGA / r;
-        if (diferenca(Math.atan2(x, -z), 0) > meiaPassagem) return false;
-      }
-      return !naRoda(esteios, x, z) && !naRoda(fogos, x, z) && !naRede(x, z);
+      if (r >= FORA + FOLGA) return true;
+      return naPassagem(x, z) && r > FORA - 0.6;
     },
     saiu: () => false,
-    // No pátio, de frente para o xamã e a casa.
-    inicio: { x: 0, z: -1.5, olharX: 0, olharZ: 1 },
+    entrada: (x, z) => (naPassagem(x, z) && Math.hypot(x, z) < FORA + 0.15 ? 'yano' : null),
+    // Na frente da passagem, de frente para a casa.
+    inicio: { x: 0, z: -(FORA + FOLGA + 0.6), olharX: 0, olharZ: 1 },
+  };
+
+  /** O lugar livre mais perto de (x, z) (alguém pode estar parado ali), sem cair numa porta. */
+  const livreMaisPerto = (lugar: Lugar, x: number, z: number): { x: number; z: number } => {
+    for (let r = 0; r <= 2.4; r += 0.2)
+      for (let k = 0; k < (r ? 16 : 1); k++) {
+        const nx = x + Math.cos((k / 16) * Math.PI * 2) * r;
+        const nz = z + Math.sin((k / 16) * Math.PI * 2) * r;
+        if (lugar.livre(nx, nz) && !lugar.entrada!(nx, nz)) return { x: nx, z: nz };
+      }
+    return { x, z };
   };
 
   const saida = (casa: number, porta: Porta): { x: number; z: number; olharX: number; olharZ: number } => {
@@ -204,14 +186,14 @@ export function criarAndares(aldeias: Aldeias): Andares {
     const x = o.x + lz * s;
     const z = o.z + lz * c;
     // Se alguém (ou uma árvore) está na frente da porta, aparece no lugar livre mais perto.
-    for (let r = 0; r <= 2.4; r += 0.2)
-      for (let k = 0; k < (r ? 16 : 1); k++) {
-        const nx = x + Math.cos((k / 16) * Math.PI * 2) * r;
-        const nz = z + Math.sin((k / 16) * Math.PI * 2) * r;
-        if (xingu.livre(nx, nz) && !xingu.entrada!(nx, nz)) return { x: nx, z: nz, olharX: lado * s, olharZ: lado * c };
-      }
-    return { x, z, olharX: lado * s, olharZ: lado * c };
+    const p = livreMaisPerto(xingu, x, z);
+    return { x: p.x, z: p.z, olharX: lado * s, olharZ: lado * c };
+  };
+  /** Saindo do yano: na frente da passagem, olhando para o rio. */
+  const saidaYano = (): { x: number; z: number; olharX: number; olharZ: number } => {
+    const p = livreMaisPerto(yanomami, 0, -(FORA + FOLGA + 0.6));
+    return { ...p, olharX: 0, olharZ: -1 };
   };
 
-  return { xingu, yanomami, saida };
+  return { xingu, yanomami, saida, saidaYano };
 }
