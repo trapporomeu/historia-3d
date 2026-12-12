@@ -1,18 +1,50 @@
 /**
- * Andar por dentro das casas, em primeira pessoa, usando o mesmo
- * camera-controls da maquete: a câmera fica colada no "olho" (o alvo) e girar
- * passa a ser olhar em volta. Anda-se tocando no chão, com a rodinha do mouse
- * ou com as setas / WASD. As paredes e os móveis seguram a pessoa.
+ * Andar em primeira pessoa (dentro das casas e pelas ruas da fazenda), usando o
+ * mesmo camera-controls da maquete: a câmera fica colada no "olho" (o alvo) e
+ * girar passa a ser olhar em volta. Anda-se com as setas / WASD (para onde se
+ * olha), com a rodinha do mouse ou tocando no chão. Com um clique na cena, o
+ * mouse passa a mexer a visão, como num jogo (Esc solta). Paredes e móveis
+ * seguram a pessoa.
  */
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
-import type { Interior } from './interiores';
+import type { Corpo } from './corpo';
 import { OLHOS } from './interiores';
+import type { Casa } from './partes';
 import { movimentoReduzido } from './preferencias';
+
+/** Um ponto no chão e para onde se olha dali. */
+export interface Ponto {
+  x: number;
+  z: number;
+  olharX: number;
+  olharZ: number;
+}
+
+/** Onde se anda: um interior ou as ruas da fazenda. */
+export interface Lugar {
+  livre(x: number, z: number): boolean;
+  /** Pisou do lado de fora, no vão de uma porta que dá para a rua. */
+  saiu(x: number, z: number): boolean;
+  /** Pisou no vão da porta de uma casa (para entrar nela). */
+  entrada?(x: number, z: number): Casa | null;
+  /** Altura do chão (plataformas); sem isso, 0. */
+  chaoY?(x: number, z: number): number;
+  /** Altura dos olhos; sem isso, a de uma pessoa (1,6 m). */
+  olhos?: number;
+  inicio: Ponto;
+}
+
+export interface OpcoesPrimeiraPessoa {
+  aoSairPelaPorta(): void;
+  aoEntrarPor(casa: Casa): void;
+  corpo: Corpo;
+}
 
 const PERTO = 0.05; // distância da câmera até o olho
 const VELOCIDADE = 1.5; // metros por segundo, andando
-const GIRO = 1.6; // radianos por segundo, girando pelo teclado
+const GIRO = 1.8; // radianos por segundo, girando pelo teclado (Q e E)
+const SENSIBILIDADE = 0.0023; // radianos por pixel do mouse, com o mouse preso
 
 interface Guardado {
   posicao: THREE.Vector3;
@@ -29,17 +61,26 @@ interface Guardado {
 }
 
 export interface PrimeiraPessoa {
-  entrar(interior: Interior): void;
+  /** Começa a andar no lugar (no início dele, ou no ponto dado). */
+  entrar(lugar: Lugar, onde?: Ponto): void;
   sair(): void;
   /** Anda até o ponto (do chão) que a pessoa tocou. */
   irPara(ponto: THREE.Vector3): void;
   quadro(dt: number): void;
-  dentro(): Interior | null;
+  /** O lugar onde se está andando (null: vendo a maquete de fora). */
+  ativo(): Lugar | null;
+  /** O mouse está preso na cena (mexer o mouse olha em volta). */
+  mousePreso(): boolean;
+  soltarMouse(): void;
 }
 
-export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement, aoSairPelaPorta: () => void): PrimeiraPessoa {
+export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement, opcoes: OpcoesPrimeiraPessoa): PrimeiraPessoa {
   const A = CameraControls.ACTION;
-  let atual: Interior | null = null;
+  const { corpo } = opcoes;
+  let atual: Lugar | null = null;
+  /** Já pediu para trocar de lugar (entrar/sair): não anda mais até trocar. */
+  let trocando = false;
+  const antes = new THREE.Vector3();
   let guardado: Guardado | null = null;
   let destino: THREE.Vector3 | null = null;
   /** Metros que a rodinha ainda vai andar (negativo: para trás). */
@@ -51,9 +92,11 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const olho = new THREE.Vector3();
   const frente = new THREE.Vector3();
 
+  const alturaOlhos = (x: number, z: number): number => (atual?.chaoY?.(x, z) ?? 0) + (atual?.olhos ?? OLHOS);
+
   /** Tenta andar (dx, dz); se a parede segura, escorrega por ela. */
   const andar = (dx: number, dz: number, escorregar = true): boolean => {
-    if (!atual) return false;
+    if (!atual || trocando) return false;
     controles.getTarget(olho);
     const tentativas: [number, number][] = escorregar
       ? [
@@ -63,10 +106,19 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
         ]
       : [[dx, dz]];
     for (const [x, z] of tentativas) {
-      if ((x || z) && atual.livre(olho.x + x, olho.z + z)) {
-        void controles.moveTo(olho.x + x, OLHOS, olho.z + z, false);
-        // Passou pela porta de saída: volta para a maquete.
-        if (atual.saiu(olho.x + x, olho.z + z)) queueMicrotask(aoSairPelaPorta);
+      const nx = olho.x + x;
+      const nz = olho.z + z;
+      if ((x || z) && atual.livre(nx, nz)) {
+        void controles.moveTo(nx, alturaOlhos(nx, nz), nz, false);
+        // Passou por uma porta: sai para a rua ou entra na casa.
+        const casa = atual.entrada?.(nx, nz) ?? null;
+        if (atual.saiu(nx, nz)) {
+          trocando = true;
+          queueMicrotask(opcoes.aoSairPelaPorta);
+        } else if (casa) {
+          trocando = true;
+          queueMicrotask(() => opcoes.aoEntrarPor(casa));
+        }
         return true;
       }
     }
@@ -93,8 +145,10 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     // A direção é a do ponto do chão para onde o mouse aponta (o raio do olho até o cursor).
     const r = tela.getBoundingClientRect();
     const cam = controles.camera;
+    // Com o mouse preso, o "cursor" é a mira no meio da tela.
+    const preso = mousePreso();
     mira
-      .set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1, 0.5)
+      .set(preso ? 0 : ((e.clientX - r.left) / r.width) * 2 - 1, preso ? 0 : -((e.clientY - r.top) / r.height) * 2 + 1, 0.5)
       .unproject(cam)
       .sub(cam.position)
       .setY(0);
@@ -119,7 +173,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     const el = e.target;
     return el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.closest('.troca') !== null);
   };
-  const CONTROLE = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
+  const CONTROLE = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE']);
   addEventListener('keydown', (e) => {
     if (!atual || !CONTROLE.has(e.code) || ignorar(e) || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
@@ -129,7 +183,27 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   addEventListener('keyup', (e) => teclas.delete(e.code));
   addEventListener('blur', () => teclas.clear());
 
-  const entrar = (interior: Interior): void => {
+  // ----- Mouse preso (como num jogo): mexer o mouse olha em volta -----
+  const mousePreso = (): boolean => document.pointerLockElement === tela;
+  tela.addEventListener('pointerdown', (e) => {
+    if (!atual || e.pointerType !== 'mouse' || e.button !== 0 || mousePreso()) return;
+    // Alguns navegadores devolvem uma promessa (que falha se o pedido for negado).
+    const pedido = tela.requestPointerLock?.() as unknown as Promise<void> | undefined;
+    pedido?.catch?.(() => {});
+  });
+  document.addEventListener('pointerlockchange', () => {
+    // Preso, o arrastar do camera-controls sai de cena: quem gira é o movimento do mouse.
+    if (atual) controles.mouseButtons.left = mousePreso() ? A.NONE : A.ROTATE;
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!atual || !mousePreso()) return;
+    void controles.rotate(-e.movementX * SENSIBILIDADE, -e.movementY * SENSIBILIDADE, false);
+  });
+  const soltarMouse = (): void => {
+    if (mousePreso()) document.exitPointerLock();
+  };
+
+  const entrar = (lugar: Lugar, onde?: Ponto): void => {
     if (!atual) {
       guardado = {
         posicao: controles.getPosition(new THREE.Vector3()),
@@ -145,28 +219,32 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
         toques: { ...controles.touches },
       };
     }
-    atual = interior;
+    atual = lugar;
+    trocando = false;
     destino = null;
     embalo = 0;
-    teclas.clear();
     controles.minDistance = 0;
     controles.maxDistance = PERTO;
-    controles.minPolarAngle = Math.PI * 0.22;
-    controles.maxPolarAngle = Math.PI * 0.78;
+    // Dá para olhar quase reto para baixo (e ver os próprios pés).
+    controles.minPolarAngle = Math.PI * 0.06;
+    controles.maxPolarAngle = Math.PI * 0.82;
     // Arrastar para a direita olha para a direita (por isso o sinal trocado).
     controles.azimuthRotateSpeed = -0.35;
     controles.polarRotateSpeed = -0.35;
     controles.dollyToCursor = false;
-    controles.mouseButtons.left = A.ROTATE;
+    controles.mouseButtons.left = mousePreso() ? A.NONE : A.ROTATE;
     controles.mouseButtons.middle = A.NONE;
     controles.mouseButtons.right = A.NONE;
     controles.mouseButtons.wheel = A.NONE;
     controles.touches.one = A.TOUCH_ROTATE;
     controles.touches.two = A.NONE;
     controles.touches.three = A.NONE;
-    const { x, z, olharX, olharZ } = interior.inicio;
+    const { x, z, olharX, olharZ } = onde ?? lugar.inicio;
     const n = Math.hypot(olharX, olharZ) || 1;
-    void controles.setLookAt(x - (olharX / n) * PERTO, OLHOS + 0.01, z - (olharZ / n) * PERTO, x, OLHOS, z, false);
+    const y = alturaOlhos(x, z);
+    void controles.setLookAt(x - (olharX / n) * PERTO, y + 0.01, z - (olharZ / n) * PERTO, x, y, z, false);
+    antes.set(x, y, z);
+    corpo.mostrar(true);
   };
 
   const sair = (): void => {
@@ -176,6 +254,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     guardado = null;
     destino = null;
     teclas.clear();
+    soltarMouse();
+    corpo.mostrar(false);
     controles.minDistance = g.minDist;
     controles.maxDistance = g.maxDist;
     controles.minPolarAngle = g.minPolar;
@@ -191,21 +271,21 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const irPara = (ponto: THREE.Vector3): void => {
     if (!atual) return;
     embalo = 0;
-    destino = new THREE.Vector3(ponto.x, OLHOS, ponto.z);
+    destino = new THREE.Vector3(ponto.x, 0, ponto.z);
   };
 
-  const quadro = (dt: number): void => {
+  const mover = (dt: number): void => {
     if (!atual) return;
-    // Teclado: frente/trás anda, esquerda/direita gira (A e D andam de lado).
+    // Teclado: setas e WASD andam (para a frente é para onde se olha); Q e E giram.
     let anda = 0;
     let lado = 0;
     let gira = 0;
     if (teclas.has('ArrowUp') || teclas.has('KeyW')) anda += 1;
     if (teclas.has('ArrowDown') || teclas.has('KeyS')) anda -= 1;
-    if (teclas.has('ArrowLeft')) gira += 1;
-    if (teclas.has('ArrowRight')) gira -= 1;
-    if (teclas.has('KeyA')) lado -= 1;
-    if (teclas.has('KeyD')) lado += 1;
+    if (teclas.has('ArrowLeft') || teclas.has('KeyA')) lado -= 1;
+    if (teclas.has('ArrowRight') || teclas.has('KeyD')) lado += 1;
+    if (teclas.has('KeyQ')) gira += 1;
+    if (teclas.has('KeyE')) gira -= 1;
     if (gira) void controles.rotate(gira * GIRO * dt, 0, false);
     if (embalo) {
       // No máximo 15 cm por quadro, para nunca pular por cima de uma parede.
@@ -222,7 +302,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
     if (anda || lado) {
       const f = olhando();
-      const passo = VELOCIDADE * dt;
+      // Na diagonal não anda mais depressa.
+      const passo = (VELOCIDADE * dt) / Math.hypot(anda, lado);
       // Direita = frente girada 90° no chão.
       andar((f.x * anda - f.z * lado) * passo, (f.z * anda + f.x * lado) * passo);
       return;
@@ -250,5 +331,14 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
   };
 
-  return { entrar, sair, irPara, quadro, dentro: () => atual };
+  const quadro = (dt: number): void => {
+    if (!atual) return;
+    mover(dt);
+    controles.getTarget(olho);
+    const andou = Math.hypot(olho.x - antes.x, olho.z - antes.z);
+    antes.copy(olho);
+    corpo.quadro(olho, olhando(), movimentoReduzido() ? 0 : andou, atual.olhos ?? OLHOS, false);
+  };
+
+  return { entrar, sair, irPara, quadro, ativo: () => atual, mousePreso, soltarMouse };
 }

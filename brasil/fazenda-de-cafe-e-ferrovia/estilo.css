@@ -601,3 +601,28 @@ html.capa, html.capa body { background: transparent; }
 .ficha-entrar .icone { width: 1.1rem; height: 1.1rem; color: currentColor; }
 .ficha .ficha-entrar:hover { opacity: 0.88; }
 .ficha-entrar + .ficha-isolar { margin-top: 0.1rem; }
+
+/* ---------- Primeira pessoa ---------- */
+
+/* Mira no meio da tela, quando o mouse está preso na cena. */
+.mira {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: -0.25rem 0 0 -0.25rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+.mira[hidden] { display: none; }
+
+.texto-curto { display: none; }
+@media (max-width: 480px) {
+  .texto-longo { display: none; }
+  .texto-curto { display: inline; }
+  .ferramenta { padding: 0 0.75rem 0 0.6rem; gap: 0.35rem; }
+}

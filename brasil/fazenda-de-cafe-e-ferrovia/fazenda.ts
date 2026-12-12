@@ -36,7 +36,7 @@ function sorteio(semente: number): () => number {
   };
 }
 
-const RAIO = 20;
+export const RAIO = 20;
 const material = (cor: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color: cor, roughness: 0.9, flatShading: true, ...extra });
 const corDe = (id: string): string => parte(id).cor;
@@ -45,9 +45,9 @@ const MADEIRA = '#6b4a30';
 const PEDRA = '#9a9184';
 
 /** Linha do meio do riacho (x em função de z). */
-const riachoX = (z: number): number => 11.7 + 0.5 * Math.sin(z * 0.35);
+export const riachoX = (z: number): number => 11.7 + 0.5 * Math.sin(z * 0.35);
 /** A linha do trem corre reta na frente da maquete. */
-const TRILHO_Z = 14.5;
+export const TRILHO_Z = 14.5;
 
 function bloco(l: number, a: number, p: number, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
   const me = new THREE.Mesh(new THREE.BoxGeometry(l, a, p), m);

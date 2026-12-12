@@ -35,16 +35,18 @@
  * que era comum no Vale do Paraíba e no Oeste Paulista) em duas épocas: até
  * 1888, com trabalho escravo, e depois, com colonos imigrantes. Na frente, a
  * estrada de ferro que levava o café até o porto. Tocar numa parte, no 3D ou na
- * lista, abre a ficha dela. Na casa-grande, na senzala e na colônia dá para
- * entrar e andar por dentro, em primeira pessoa e em tamanho real.
+ * lista, abre a ficha dela. No modo primeira pessoa, anda-se pela fazenda como
+ * num jogo e, passando pelas portas, entra-se nas construções (em tamanho real).
  * O estilo (com a fonte) vem pelo <link> do index.html, não por import aqui.
  */
 import * as THREE from 'three';
-import { criarFazenda } from './fazenda';
+import { criarCorpo } from './corpo';
+import { RAIO, criarFazenda } from './fazenda';
 import { criarInteriores, type Interior } from './interiores';
 import { criarInterioresDoTrabalho } from './interiores-trabalho';
 import { criarPalco } from './palco';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
+import { criarRuas } from './ruas';
 import { CASA_TEXTO, ENTRADAS, ONDE_TEXTO, PARTES, TIPO_TEXTO, TIPO_TEXTO_DENTRO, parte, type Casa } from './partes';
 import { icone } from './controles';
 import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
@@ -86,10 +88,45 @@ for (const i of interiores) {
     palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
   }
 }
-const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, () => {
-  if (andar.dentro()) sairDeDentro();
+// O corpo de quem anda em primeira pessoa: os braços vão presos na câmera.
+const corpo = criarCorpo();
+palco.scene.add(corpo.grupo, palco.camera);
+palco.camera.add(corpo.bracos);
+const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
+  corpo,
+  aoSairPelaPorta: () => sairDeDentro(),
+  aoEntrarPor: (casa) => entrarEm(casa),
 });
 let dentro: Interior | null = null;
+/** Modo primeira pessoa ligado (andando pela fazenda ou dentro de uma construção). */
+let pessoa = false;
+const pode = (casa: Casa): boolean => {
+  const e = Object.values(ENTRADAS).find((x) => x.casa === casa);
+  return !!e && (e.onde === 'ambas' || e.onde === modo);
+};
+const ruas = criarRuas(fazenda, pode);
+
+// Para andar pela fazenda: céu, neblina ao longe e o campo em volta da maquete.
+const campo = new THREE.Mesh(
+  new THREE.RingGeometry(RAIO - 0.05, 260, 96, 1),
+  new THREE.MeshStandardMaterial({ color: '#8a9c58', roughness: 1, flatShading: true }),
+);
+campo.rotation.x = -Math.PI / 2;
+campo.raycast = () => {};
+campo.visible = false;
+palco.scene.add(campo);
+const ceu = new THREE.Color();
+function ambienteDeFora(sim: boolean): void {
+  campo.visible = sim;
+  if (!sim) {
+    palco.scene.background = null;
+    palco.scene.fog = null;
+    return;
+  }
+  ceu.set(temaEscuro() ? '#1d2a33' : '#cfe2ec');
+  palco.scene.background = ceu;
+  palco.scene.fog = new THREE.Fog(ceu, 35, 140);
+}
 
 // ---------- Estado ----------
 let modo: Modo = 'escravidao';
@@ -187,9 +224,9 @@ palco.aoSelecionar((id) => {
   const p = parte(id);
   if (escondidas.delete(id)) atualizar();
   const e = ENTRADAS[id];
-  entrar.hidden = !e || dentro !== null || (e.onde !== 'ambas' && e.onde !== modo);
+  entrar.hidden = !e || dentro !== null || !pode(e.casa);
   if (e) entrarTexto.textContent = ENTRAR_TEXTO[e.casa];
-  isolar.hidden = dentro !== null;
+  isolar.hidden = pessoa;
   fichaOnde.textContent = ONDE_TEXTO[p.onde];
   fichaNome.textContent = p.nome;
   fichaTexto.textContent = p.texto;
@@ -244,6 +281,7 @@ ferramenta('nomes').addEventListener('click', () => {
   nomes = !nomes;
   atualizar();
 });
+ferramenta('pessoa').addEventListener('click', () => (pessoa ? desligarPessoa() : ligarPessoa()));
 ferramenta('recomecar').addEventListener('click', () => {
   palco.selecionar(null);
   palco.isolar(null);
@@ -260,6 +298,11 @@ const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { nota: partesNota.textContent!, mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
+const DICA_PESSOA_MOUSE =
+  'Setas ou WASD andam para onde você olha. Clique na cena para olhar com o mouse (Esc solta). Para entrar ou sair, passe por uma porta.';
+const DICA_PESSOA_TOQUE = 'Arraste para olhar em volta. Toque no chão para andar até lá. Para entrar ou sair, passe por uma porta.';
+const mira = document.querySelector<HTMLElement>('.mira')!;
+document.addEventListener('pointerlockchange', () => (mira.hidden = !andar.mousePreso()));
 const NOTA_DENTRO: Record<Casa, string> = {
   'casa-grande':
     'Em tamanho real. Os cômodos seguem a arrumação comum nas casas-grandes do Vale do Paraíba, e os móveis, o inventário da Fazenda Resgate (Bananal, 1878).',
@@ -276,9 +319,10 @@ const direcao = new THREE.Vector3();
 
 /** Lá dentro, o botão de uma peça some quando uma parede está na frente ou ela está longe. */
 function tapadoPorParede(ponto: THREE.Vector3): boolean {
-  if (!dentro) return false;
   const olho = palco.camera.position;
   const d = olho.distanceTo(ponto);
+  // Andando pela fazenda, só os nomes do que está por perto.
+  if (!dentro) return pessoa && d > 16;
   if (d > 9) return true;
   parede.set(olho, direcao.subVectors(ponto, olho).normalize());
   parede.far = Math.max(0, d - 0.25);
@@ -293,50 +337,75 @@ function olharPara(id: string): void {
   void palco.controles.lookInDirectionOf(alvo.x, alvo.y - 0.5, alvo.z, !movimentoReduzido());
 }
 
+/** Mostra os botões e textos de cada situação: maquete, andando pela fazenda ou dentro de uma casa. */
+function arrumarTela(): void {
+  // A senzala e a casa de colono só existem numa das épocas.
+  troca.hidden = dentro?.casa === 'senzala' || dentro?.casa === 'colonia';
+  ferramenta('sair').hidden = !dentro;
+  ferramenta('recomecar').hidden = pessoa;
+  ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
+  partesTitulo.textContent = dentro ? CASA_TEXTO[dentro.casa] : 'Partes';
+  partesNota.textContent = dentro ? NOTA_DENTRO[dentro.casa] : fora.nota;
+  dicaMouse.textContent = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
+  dicaToque.textContent = pessoa ? DICA_PESSOA_TOQUE : fora.toque;
+  palco.bloquearToque(dentro ? dentro.paredes : []);
+  palco.ocultarRotuloSe(pessoa ? tapadoPorParede : null);
+  ambienteDeFora(pessoa && !dentro);
+  mudarModo(modo);
+}
+
+/** Liga o modo primeira pessoa: começa no terreiro, de frente para a casa-grande. */
+function ligarPessoa(): void {
+  if (pessoa) return;
+  palco.selecionar(null);
+  palco.isolar(null);
+  escondidas.clear();
+  pessoa = true;
+  andar.entrar(ruas);
+  arrumarTela();
+}
+
+/** Desliga: volta para a maquete vista de cima, de onde estava. */
+function desligarPessoa(): void {
+  if (!pessoa) return;
+  palco.selecionar(null);
+  escondidas.clear();
+  pessoa = false;
+  dentro = null;
+  andar.sair();
+  arrumarTela();
+}
+
 function entrarEm(casa: Casa): void {
   palco.selecionar(null);
   palco.isolar(null);
   escondidas.clear();
+  pessoa = true;
   dentro = interiores.find((i) => i.casa === casa)!;
   andar.entrar(dentro);
-  palco.bloquearToque(dentro.paredes);
-  palco.ocultarRotuloSe(tapadoPorParede);
-  // A senzala e a casa de colono só existem numa das épocas.
-  troca.hidden = casa === 'senzala' || casa === 'colonia';
-  ferramenta('sair').hidden = false;
-  ferramenta('recomecar').hidden = true;
-  partesTitulo.textContent = CASA_TEXTO[casa];
-  partesNota.textContent = NOTA_DENTRO[casa];
-  dicaMouse.textContent = 'Arraste para olhar em volta. A rodinha anda para onde o mouse aponta; as setas também andam. Para sair, passe por uma porta.';
-  dicaToque.textContent = 'Arraste para olhar em volta. Toque no chão para andar até lá.';
-  mudarModo(modo);
-  ferramenta('sair').focus();
+  arrumarTela();
 }
 
+/** Sai da construção para a rua, na frente da porta dela. */
 function sairDeDentro(): void {
   if (!dentro) return;
   const casa = dentro.casa;
   palco.selecionar(null);
   escondidas.clear();
   dentro = null;
-  andar.sair();
-  palco.bloquearToque([]);
-  palco.ocultarRotuloSe(null);
-  troca.hidden = false;
-  ferramenta('sair').hidden = true;
-  ferramenta('recomecar').hidden = false;
-  partesTitulo.textContent = 'Partes';
-  partesNota.textContent = fora.nota;
-  dicaMouse.textContent = fora.mouse;
-  dicaToque.textContent = fora.toque;
-  mudarModo(modo);
-  // Volta com a ficha da casa aberta, de onde se entrou.
-  palco.selecionar(casa);
+  andar.entrar(ruas, ruas.saida(casa));
+  arrumarTela();
 }
 
 ferramenta('sair').addEventListener('click', sairDeDentro);
+const chaoDaRua = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 palco.aoTocarVazio((raio) => {
-  if (!dentro) return;
+  if (!pessoa || andar.mousePreso()) return;
+  if (!dentro) {
+    const p = raio.ray.intersectPlane(chaoDaRua, new THREE.Vector3());
+    if (p) andar.irPara(p);
+    return;
+  }
   const hit = raio.intersectObject(dentro.grupo, true).find((h) => visivel(h.object));
   if (hit?.object.userData.chao) andar.irPara(hit.point);
 });
@@ -391,13 +460,15 @@ document.querySelector('.barra-acoes')!.append(tema, cheia);
 palco.aoMudarTema((t) => {
   const escuro = t === 'escuro';
   tema.replaceChildren(icone(escuro ? 'sol' : 'lua'));
+  if (pessoa && !dentro) ambienteDeFora(true);
   const r = escuro ? 'Usar tema claro' : 'Usar tema escuro';
   tema.title = r;
   tema.setAttribute('aria-label', r);
 });
 
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+  // Com o mouse preso, o Esc só solta o mouse (o navegador cuida disso).
+  if (e.key === 'Escape' && !andar.mousePreso()) {
     palco.selecionar(null);
     abrirLista(false);
   }
@@ -406,15 +477,14 @@ addEventListener('keydown', (e) => {
 palco.aoQuadro((dt, t) => {
   // Lá dentro, a visão fica mais aberta (como a dos olhos), para caber o cômodo.
   const { camera } = palco;
-  const fov = dentro ? (camera.aspect < 0.8 ? 72 : 62) : camera.aspect < 0.8 ? 50 : 38;
+  const fov = pessoa ? (camera.aspect < 0.8 ? 72 : 62) : camera.aspect < 0.8 ? 50 : 38;
   if (camera.fov !== fov) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
-  if (dentro) {
-    andar.quadro(dt);
-    dentro.animar(t, !movimentoReduzido());
-  } else fazenda.animar(dt, t, !movimentoReduzido() && !capa);
+  andar.quadro(dt);
+  if (dentro) dentro.animar(t, !movimentoReduzido());
+  else fazenda.animar(dt, t, !movimentoReduzido() && !capa);
 });
 
 // No celular começa só com os pontos, para não cobrir a cena.

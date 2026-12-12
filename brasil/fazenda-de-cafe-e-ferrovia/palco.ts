@@ -230,7 +230,9 @@ export function criarPalco(host: HTMLElement): Palco {
   let ocultarRotulo: ((ponto: THREE.Vector3) => boolean) | null = null;
   const tocar = (e: PointerEvent): Peca | null => {
     const r = renderer.domElement.getBoundingClientRect();
-    ponteiro.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    // Com o mouse preso na cena (primeira pessoa), escolhe o que está na mira, no meio da tela.
+    if (document.pointerLockElement === renderer.domElement) ponteiro.set(0, 0);
+    else ponteiro.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raio.setFromCamera(ponteiro, camera);
     const alvos = pecas.filter((p) => visivel(p.objeto) && (isolada === null || p.id === isolada)).map((p) => p.objeto);
     alvos.push(...bloqueios.filter(visivel));
