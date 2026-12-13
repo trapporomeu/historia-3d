@@ -38,6 +38,7 @@ import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
 import { criarPalco } from './palco';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
+import { criarBotoesAndar } from './botoes-andar';
 import { ONDE_TEXTO, PARTES, TIPO_TEXTO, parte } from './partes';
 import { icone } from './controles';
 import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
@@ -79,6 +80,8 @@ const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   aoSairPelaPorta: () => sairDeDentro(dentro?.portaDaSaida() ?? 'frente'),
   aoEntrarPor: (valor) => entrarEm(valor),
 });
+// No toque: a bolinha de direção e o pular. Perto de uma rede, cama ou banco: deitar, sentar e levantar.
+const botoesAndar = criarBotoesAndar(document.getElementById('palco')!, andar);
 const andares = criarAndares(aldeias);
 let pessoa = false;
 /** A casa em tamanho real onde se está (null: andando pela aldeia ou vendo a maquete). */
@@ -296,8 +299,8 @@ const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha, e o espaço pula. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
-const DICA_PESSOA_TOQUE = 'Arraste para olhar em volta. Toque no chão para andar até lá. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+  'Setas ou WASD andam para onde você olha, e o espaço pula. Perto de uma rede, esteira ou banco, F deita ou senta. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
 const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const foraNota = partesNota.textContent!;
@@ -338,6 +341,7 @@ function arrumarTela(): void {
   palco.bloquearToque(dentro ? dentro.paredes : []);
   ferramenta('recomecar').hidden = pessoa;
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
+  botoesAndar.mostrar(pessoa);
   isolar.hidden = pessoa;
   dicaMouse.textContent = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
   dicaToque.textContent = pessoa ? DICA_PESSOA_TOQUE : fora.toque;
@@ -489,6 +493,7 @@ palco.aoQuadro((dt, t) => {
     camera.updateProjectionMatrix();
   }
   andar.quadro(dt);
+  botoesAndar.quadro();
   aldeias.animar(dt, t, !movimentoReduzido() && !capa);
   dentro?.animar(t, !movimentoReduzido());
 });
@@ -499,5 +504,6 @@ mudarModo('xingu');
 enquadrar(false);
 // Na capa, enquadra de novo quando a janela ganha o tamanho final.
 if (capa) new ResizeObserver(() => enquadrar(false)).observe(document.getElementById('palco')!);
+
 
 

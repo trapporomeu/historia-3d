@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { parte, type Casa } from './partes';
 import { balaio, boneco, type Boneco } from './gente';
+import { marcarDescanso } from './descanso';
 
 export const OLHOS = 1.6;
 
@@ -252,9 +253,10 @@ export class Obra {
     this.grupo.position.set(ox, 0, oz);
   }
 
-  add<T extends THREE.Object3D>(o: T, x = 0, y = 0, z = 0, vira = 0): T {
+  /** Põe o objeto em (x, y, z); vira só se for dado (senão fica como veio, por exemplo de virar()). */
+  add<T extends THREE.Object3D>(o: T, x = 0, y = 0, z = 0, vira?: number): T {
     o.position.set(x, y, z);
-    o.rotation.y = vira;
+    if (vira !== undefined) o.rotation.y = vira;
     this.grupo.add(o);
     return o;
   }
@@ -448,8 +450,10 @@ export class Obra {
 
 // ---------- Móveis e objetos ----------
 
-export function cadeira(m: THREE.Material, braco = false): THREE.Group {
+/** Cadeira virada para +z; livre = dá para sentar nela (ninguém sentado). */
+export function cadeira(m: THREE.Material, braco = false, livre = true): THREE.Group {
   const g = new THREE.Group();
+  if (livre) marcarDescanso(g, 'sentar', 'na cadeira', [0, 0.485, 0.02], [0, 0, 1]);
   const assento = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.42), m);
   assento.position.y = 0.46;
   g.add(assento);
@@ -500,6 +504,8 @@ function cama(l: number, p: number, madeira: THREE.Material, colcha: THREE.Mater
   const travesseiro = new THREE.Mesh(new THREE.BoxGeometry(l * 0.8, 0.1, 0.35), mat('#f4efe4'));
   travesseiro.position.set(0, 0.68, -p / 2 + 0.3);
   g.add(estrado, colchao, cabeceira, travesseiro);
+  // Dá para deitar: a cabeça no travesseiro, os pés para +z.
+  marcarDescanso(g, 'deitar', 'na cama', [0, 0.63, -p / 2 + 0.35], [0, 0, 1]);
   if (dossel) {
     for (const sx of [-1, 1])
       for (const sz of [-1, 1]) {
@@ -789,6 +795,7 @@ function casaGrande(): Interior {
   // ----- Sala de entrada -----
   const sofaE = sofa.clone();
   sofaE.scale.x = 0.65;
+  marcarDescanso(sofaE, 'sentar', 'no sofá', [0, 0.53, 0.05], [0, 0, 1]);
   o.add(virar(sofaE, 0, 1), -0.75, 0, -4.05);
   o.obstaculo(-0.75, -4.05, 1.25, 0.7);
   for (const [x, z, dx, dz, br] of [
@@ -825,7 +832,7 @@ function casaGrande(): Interior {
   sentar(fazendeiro, 0.48);
   fazendeiro.bracoD.rotation.x = -1.0;
   fazendeiro.bracoE.rotation.x = -0.9;
-  o.add(virar(cadeira(jacaranda, true), 0, -1), 4.8, 0, -3.1);
+  o.add(virar(cadeira(jacaranda, true, false), 0, -1), 4.8, 0, -3.1);
   o.add(virar(fazendeiro.grupo, 0, -1), 4.8, fazendeiro.grupo.position.y, -3.15);
   o.obstaculo(4.8, -3.1, 0.5, 0.5);
   peca('fazendeiro-escritorio', fazendeiro.grupo, acimaDe(fazendeiro));
@@ -1153,6 +1160,8 @@ function senzala(): Interior {
     e.position.set(x, 0, z);
     e.rotation.y = vira;
     esteiras.add(e);
+    // A cabeça na coberta enrolada.
+    marcarDescanso(e, 'deitar', 'na esteira', [0, 0.04, 0.55], [0, 0, -1]);
   }
   o.grupo.add(esteiras);
   peca('esteiras', esteiras, new THREE.Vector3(-1.95, 0.9, -3.2));
@@ -1330,6 +1339,9 @@ function casaColono(): Interior {
     const banco = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.3), madeira);
     banco.position.set(-2.2, 0.45, z);
     o.grupo.add(banco);
+    // De frente para a mesa; no banco de cá, o pai já ocupa a ponta da esquerda.
+    if (z < -2) marcarDescanso(banco, 'sentar', 'no banco', [0, 0.025, 0], [0, 0, 1]);
+    else marcarDescanso(banco, 'sentar', 'no banco', [0.4, 0.025, 0], [0, 0, -1]);
     for (const x of [-0.6, 0.6]) {
       const perna = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.25), madeira);
       perna.position.set(-2.2 + x, 0.225, z);

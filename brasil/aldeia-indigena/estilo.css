@@ -619,3 +619,94 @@ html.capa, html.capa body { background: transparent; }
   .texto-curto { display: inline; }
   .ferramenta { padding: 0 0.62rem 0 0.5rem; gap: 0.3rem; }
 }
+
+/* Deitar, sentar, levantar: aparece no meio, acima da barra, quando há onde. */
+.descansar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4.75rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  height: 2.75rem;
+  margin-inline: auto;
+  padding: 0 1.1rem 0 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--texto);
+  color: var(--fundo);
+  box-shadow: var(--sombra);
+  font-weight: 650;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  animation: subir 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--duracao);
+}
+.descansar:active { transform: scale(0.97); }
+.descansar .icone { width: 1.25rem; height: 1.25rem; }
+.descansar[hidden] { display: none; }
+/* A tecla, só para quem tem teclado e mouse. */
+.descansar .tecla {
+  display: none;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  margin-left: 0.15rem;
+  border-radius: 6px;
+  background: color-mix(in oklch, var(--fundo) 22%, transparent);
+  font-size: 0.75rem;
+  line-height: 1.4rem;
+  text-align: center;
+}
+@media (pointer: fine) { .descansar .tecla { display: inline-block; } }
+@media (max-width: 820px) { .descansar { bottom: 4.4rem; } }
+
+/* Bolinha de direção e botão de pular (primeira pessoa, em telas de toque). */
+.bolinha {
+  position: absolute;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: 5.25rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--flutuante) 55%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--texto) 14%, transparent), var(--sombra);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bolinha-ponta {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: var(--flutuante);
+  box-shadow: 0 0 0 2px var(--texto), var(--sombra);
+  pointer-events: none;
+  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bolinha.puxada .bolinha-ponta { transition: none; }
+.pular {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: 6rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--flutuante);
+  color: var(--texto);
+  box-shadow: var(--sombra);
+  touch-action: none;
+  transition: background var(--duracao), transform var(--duracao);
+}
+.pular .icone { width: 1.8rem; height: 1.8rem; }
+.pular:active { background: var(--botao-hover); transform: scale(0.94); }
+.bolinha[hidden], .pular[hidden] { display: none; }

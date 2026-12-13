@@ -15,8 +15,14 @@ const mat = (cor: string, porCima = false): THREE.MeshStandardMaterial =>
 const BX = 0.21;
 const BY = -0.15;
 const BZ = -0.36;
+/** Deitado, quanto a cabeça fica mais alta que os pés (radianos). */
+const INCLINADO = 0.18;
+const noCorpo = new THREE.Vector3();
 const OURO = '#d4a23a';
 const PALHA = '#d8c27a';
+
+/** De pé (andando), sentado num banco ou cadeira, ou deitado numa rede, cama ou esteira. */
+export type Postura = 'pe' | 'sentado' | 'deitado';
 
 export interface Corpo {
   /** O tronco e as pernas (vai na cena). */
@@ -26,9 +32,11 @@ export interface Corpo {
   mostrar(sim: boolean): void;
   /**
    * olho: onde estão os olhos; frente: para onde se olha (no chão); andou: metros
-   * andados neste quadro; olhos: altura dos olhos acima do chão.
+   * andados neste quadro; olhos: altura dos olhos acima do chão (de pé).
+   * Sentado, frente é para onde o assento está virado; deitado, é da cabeça
+   * para os pés.
    */
-  quadro(olho: THREE.Vector3, frente: THREE.Vector3, andou: number, olhos: number, parado: boolean): void;
+  quadro(olho: THREE.Vector3, frente: THREE.Vector3, andou: number, olhos: number, parado: boolean, postura?: Postura): void;
 }
 
 /** Tira o que havia (liberando a memória da placa de vídeo). */
@@ -54,6 +62,8 @@ export function criarCorpo(): Corpo {
   const corpo = new THREE.Group();
   grupo.add(corpo);
   const pernas = [new THREE.Group(), new THREE.Group()];
+  /** O joelho de cada perna (dobra ao sentar). */
+  let joelhos: THREE.Group[] = [];
 
   /** Monta tudo de novo com a roupa do personagem. */
   const vestir = (a: Avatar): void => {
@@ -141,8 +151,14 @@ export function criarCorpo(): Corpo {
       const pe = a.sapato
         ? new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.24), mat(a.sapato))
         : new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.22), mat(a.pele));
-      pe.position.set(0, -0.79, -0.1);
-      quadril.add(coxa, canela, pe);
+      // Canela e pé presos no joelho, para a perna dobrar ao sentar.
+      const joelho = new THREE.Group();
+      joelho.position.y = -0.4;
+      canela.position.y = -0.19;
+      pe.position.set(0, -0.39, -0.1);
+      joelho.add(canela, pe);
+      joelhos[i] = joelho;
+      quadril.add(coxa, joelho);
       corpo.add(quadril);
     });
     // Não é tocável: só aparece.
@@ -154,7 +170,9 @@ export function criarCorpo(): Corpo {
 
   let fase = 0;
   let balanco = 0;
+  let visivel = false;
   const mostrar = (sim: boolean): void => {
+    visivel = sim;
     grupo.visible = sim;
     bracos.visible = sim;
   };
@@ -164,11 +182,36 @@ export function criarCorpo(): Corpo {
     grupo,
     bracos,
     mostrar,
-    quadro: (olho, frente, andou, olhos, parado) => {
+    quadro: (olho, frente, andou, olhos, parado, postura = 'pe') => {
       const escala = olhos / 1.6;
       corpo.scale.setScalar(escala);
+      // Descansando, os braços saem da frente da visão (dá para olhar o teto, o céu).
+      bracos.visible = visivel && postura === 'pe';
+      if (postura === 'deitado') {
+        // Deitado de costas: a frente do corpo para cima e os pés para "frente", com a cabeça
+        // um pouco mais alta (como num travesseiro), para os pés aparecerem por cima do peito.
+        // O boneco é redondo; deitado, a largura dos ombros viraria a grossura do corpo: achata.
+        corpo.scale.set(escala, escala, escala * 0.55);
+        grupo.rotation.set(Math.PI / 2 - INCLINADO, Math.atan2(-frente.x, -frente.z), 0, 'YXZ');
+        // Os olhos ficam um pouco acima e para trás do pescoço do boneco (como o queixo e o peito vistos de quem está deitado).
+        grupo.position.set(0, 0, 0);
+        noCorpo.set(0, olhos + 0.16 * escala, -0.08 * escala).applyEuler(grupo.rotation);
+        grupo.position.copy(olho).sub(noCorpo);
+        for (const p of pernas) p.rotation.x = 0;
+        for (const j of joelhos) j.rotation.x = 0;
+        balanco = 0;
+        return;
+      }
+      grupo.rotation.set(0, Math.atan2(-frente.x, -frente.z), 0, 'YXZ');
       grupo.position.set(olho.x, olho.y - olhos, olho.z);
-      grupo.rotation.y = Math.atan2(-frente.x, -frente.z);
+      if (postura === 'sentado') {
+        // Coxas para a frente, canelas para baixo.
+        for (const p of pernas) p.rotation.x = Math.PI / 2;
+        for (const j of joelhos) j.rotation.x = -Math.PI / 2;
+        balanco = 0;
+        return;
+      }
+      for (const j of joelhos) j.rotation.x = 0;
       fase += andou * 5.5;
       // O balanço cresce quando se anda e some aos poucos ao parar.
       balanco += ((andou > 0.0005 && !parado ? 1 : 0) - balanco) * 0.15;

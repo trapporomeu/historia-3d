@@ -11,6 +11,7 @@
  * (ao casar, a mulher pendura a rede perto da do marido e faz um fogo novo).
  */
 import * as THREE from 'three';
+import { marcarDescanso } from './descanso';
 import type { Interior, PecaPronta } from './casa-xinguana';
 import { arco, boneco, cachorro, type Boneco } from './gente';
 import { parte } from './partes';
@@ -101,7 +102,10 @@ TERRA.repeat.set(10, 10);
 function rede(de: THREE.Vector3, ate: THREE.Vector3, m: THREE.Material, barriga = 0.65): THREE.Mesh {
   const meio = de.clone().lerp(ate, 0.5);
   meio.y -= barriga;
-  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(de, meio, ate), 16, 0.16, 7, false), m);
+  const curva = new THREE.QuadraticBezierCurve3(de, meio, ate);
+  const r = new THREE.Mesh(new THREE.TubeGeometry(curva, 16, 0.16, 7, false), m);
+  const cabeca = curva.getPoint(0.3);
+  return marcarDescanso(r, 'deitar', 'na rede', [cabeca.x, cabeca.y + 0.02, cabeca.z], [ate.x - de.x, 0, ate.z - de.z]);
 }
 
 /** Arco de toro deitado no raio r, na altura y, sem o pedaço da passagem. */

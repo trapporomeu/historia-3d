@@ -47,6 +47,7 @@ import { criarInteriores, type Interior } from './interiores';
 import { criarInterioresDoTrabalho } from './interiores-trabalho';
 import { criarPalco } from './palco';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
+import { criarBotoesAndar } from './botoes-andar';
 import { criarRuas } from './ruas';
 import { CASA_TEXTO, ENTRADAS, ONDE_TEXTO, PARTES, TIPO_TEXTO, TIPO_TEXTO_DENTRO, parte, type Casa } from './partes';
 import { icone } from './controles';
@@ -98,6 +99,8 @@ const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   aoSairPelaPorta: () => sairDeDentro(),
   aoEntrarPor: (casa) => entrarEm(casa),
 });
+// No toque: a bolinha de direção e o pular. Perto de uma rede, cama ou banco: deitar, sentar e levantar.
+const botoesAndar = criarBotoesAndar(document.getElementById('palco')!, andar);
 let dentro: Interior | null = null;
 /** Modo primeira pessoa ligado (andando pela fazenda ou dentro de uma construção). */
 let pessoa = false;
@@ -300,8 +303,8 @@ const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { nota: partesNota.textContent!, mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha, e o espaço pula. Clique na cena para olhar com o mouse (Esc solta). Para entrar ou sair, passe por uma porta.';
-const DICA_PESSOA_TOQUE = 'Arraste para olhar em volta. Toque no chão para andar até lá. Para entrar ou sair, passe por uma porta.';
+  'Setas ou WASD andam para onde você olha, e o espaço pula. Perto de uma cama, esteira, cadeira ou banco, F deita ou senta. Clique na cena para olhar com o mouse (Esc solta). Para entrar ou sair, passe por uma porta.';
+const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular. Arraste a tela para olhar em volta. Para entrar ou sair, passe por uma porta.';
 const mira = document.querySelector<HTMLElement>('.mira')!;
 document.addEventListener('pointerlockchange', () => (mira.hidden = !andar.mousePreso()));
 const NOTA_DENTRO: Record<Casa, string> = {
@@ -345,6 +348,7 @@ function arrumarTela(): void {
   ferramenta('sair').hidden = !dentro;
   ferramenta('recomecar').hidden = pessoa;
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
+  botoesAndar.mostrar(pessoa);
   partesTitulo.textContent = dentro ? CASA_TEXTO[dentro.casa] : 'Partes';
   partesNota.textContent = dentro ? NOTA_DENTRO[dentro.casa] : fora.nota;
   dicaMouse.textContent = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
@@ -488,6 +492,7 @@ palco.aoQuadro((dt, t) => {
     camera.updateProjectionMatrix();
   }
   andar.quadro(dt);
+  botoesAndar.quadro();
   if (dentro) dentro.animar(t, !movimentoReduzido());
   else fazenda.animar(dt, t, !movimentoReduzido() && !capa);
 });
@@ -498,3 +503,4 @@ mudarModo('escravidao');
 enquadrar(false);
 // Na capa, enquadra de novo quando a janela ganha o tamanho final.
 if (capa) new ResizeObserver(() => enquadrar(false)).observe(document.getElementById('palco')!);
+

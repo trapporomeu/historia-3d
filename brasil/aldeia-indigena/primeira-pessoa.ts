@@ -2,13 +2,15 @@
  * Andar em primeira pessoa pela aldeia, usando o
  * mesmo camera-controls da maquete: a câmera fica colada no "olho" (o alvo) e
  * girar passa a ser olhar em volta. Anda-se com as setas / WASD (para onde se
- * olha), espaço pula, com a rodinha do mouse ou tocando no chão. Com um clique na cena, o
+ * olha) ou com a bolinha de direção (no toque), espaço pula, com a rodinha do mouse ou tocando no chão. Com um clique na cena, o
  * mouse passa a mexer a visão, como num jogo (Esc solta). Paredes e móveis
- * seguram a pessoa.
+ * seguram a pessoa. Perto de uma rede, cama, banco ou cadeira, dá para deitar
+ * ou sentar; andar ou pular levanta.
  */
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
 import type { Corpo } from './corpo';
+import { descansoPerto, type Achado } from './descanso';
 
 /** Altura dos olhos de uma pessoa do tamanho dos bonecos da aldeia (1,64 m). */
 export const OLHOS = 1.45;
@@ -33,6 +35,8 @@ export interface Lugar {
   entrada?(x: number, z: number): Casa | null;
   /** Altura do chão (plataformas); sem isso, 0. */
   chaoY?(x: number, z: number): number;
+  /** Paredes: nada do outro lado delas serve para deitar ou sentar. */
+  paredes?: THREE.Object3D[];
   /** Altura dos olhos; sem isso, OLHOS. */
   olhos?: number;
   inicio: Ponto;
@@ -77,6 +81,16 @@ export interface PrimeiraPessoa {
   /** O mouse está preso na cena (mexer o mouse olha em volta). */
   mousePreso(): boolean;
   soltarMouse(): void;
+  /** Bolinha de direção (no toque): x para a direita, y para a frente, cada um de -1 a 1. */
+  mexer(x: number, y: number): void;
+  /** Pula (ou, deitado ou sentado, levanta). */
+  pular(): void;
+  /** Uma rede, cama, banco ou cadeira bem perto (null: nenhum, ou já está descansando). */
+  pertoDeDescanso(): Achado | null;
+  descansar(a: Achado): void;
+  levantar(): void;
+  /** Onde está deitado ou sentado (null: de pé). */
+  descansando(): Achado | null;
 }
 
 export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement, opcoes: OpcoesPrimeiraPessoa): PrimeiraPessoa {
@@ -99,6 +113,28 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   /** Pulo: quanto está acima do chão e a velocidade para cima. */
   let pulo = 0;
   let subida = 0;
+  /** A bolinha de direção (no toque). */
+  let eixoX = 0;
+  let eixoY = 0;
+  /** Deitado ou sentado aqui (null: de pé), e onde estava de pé antes. */
+  let descanso: Achado | null = null;
+  let emPe: Ponto | null = null;
+  /** O lugar de descanso mais perto (procurado de tempos em tempos, não a cada quadro). */
+  let perto: Achado | null = null;
+  let procura = 0;
+  const raio = new THREE.Raycaster();
+  const ate = new THREE.Vector3();
+  /** Dá para chegar lá sem passar por uma parede? */
+  const semParede = (a: Achado): boolean => {
+    const paredes = atual?.paredes;
+    if (!paredes?.length) return true;
+    controles.getTarget(olho);
+    ate.copy(a.ponto).setY(a.ponto.y + 0.25).sub(olho);
+    const d = ate.length();
+    raio.set(olho, ate.normalize());
+    raio.far = d;
+    return raio.intersectObjects(paredes, false).length === 0;
+  };
 
   const alturaOlhos = (x: number, z: number): number => (atual?.chaoY?.(x, z) ?? 0) + (atual?.olhos ?? OLHOS) + pulo;
 
@@ -146,6 +182,10 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     if (!atual) return;
     e.preventDefault();
     destino = null;
+    if (descanso) {
+      levantar();
+      return;
+    }
     // Cada giro da rodinha soma um "embalo", que é gasto aos poucos, quadro a quadro:
     // a pessoa desliza e vai parando, em vez de dar saltos.
     const linhas = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
@@ -186,7 +226,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     // Espaço pula (só com os pés no chão; segurar não fica pulando sem parar).
     if (atual && e.code === 'Space' && !ignorar(e) && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      if (!e.repeat && !trocando && pulo === 0 && subida === 0) subida = IMPULSO;
+      if (!e.repeat) pular();
       return;
     }
     if (!atual || !CONTROLE.has(e.code) || ignorar(e) || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -237,6 +277,9 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     trocando = false;
     pulo = 0;
     subida = 0;
+    descanso = null;
+    emPe = null;
+    perto = null;
     destino = null;
     embalo = 0;
     controles.minDistance = 0;
@@ -270,6 +313,10 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     guardado = null;
     pulo = 0;
     subida = 0;
+    descanso = null;
+    emPe = null;
+    perto = null;
+    eixoX = eixoY = 0;
     destino = null;
     teclas.clear();
     soltarMouse();
@@ -288,12 +335,78 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
 
   const irPara = (ponto: THREE.Vector3): void => {
     if (!atual) return;
+    if (descanso) levantar();
     embalo = 0;
     destino = new THREE.Vector3(ponto.x, 0, ponto.z);
   };
 
+  const pular = (): void => {
+    if (!atual) return;
+    if (descanso) {
+      levantar();
+      return;
+    }
+    if (!trocando && pulo === 0 && subida === 0) subida = IMPULSO;
+  };
+
+  const mexer = (x: number, y: number): void => {
+    eixoX = THREE.MathUtils.clamp(x, -1, 1);
+    eixoY = THREE.MathUtils.clamp(y, -1, 1);
+    if (x || y) destino = null;
+  };
+
+  /** Põe os olhos em (x, y, z) olhando na direção dada. */
+  const olharDe = (x: number, y: number, z: number, dx: number, dy: number, dz: number): void => {
+    const n = Math.hypot(dx, dy, dz) || 1;
+    void controles.setLookAt(x - (dx / n) * PERTO, y - (dy / n) * PERTO, z - (dz / n) * PERTO, x, y, z, false);
+    antes.set(x, y, z);
+  };
+
+  const descansar = (a: Achado): void => {
+    if (!atual || descanso || trocando) return;
+    controles.getTarget(olho);
+    const f = olhando();
+    emPe = { x: olho.x, z: olho.z, olharX: f.x, olharZ: f.z };
+    descanso = a;
+    perto = null;
+    destino = null;
+    embalo = 0;
+    pulo = subida = 0;
+    const altura = atual.olhos ?? OLHOS;
+    const { ponto: p, frente: d } = a;
+    if (a.descanso.jeito === 'deitar') {
+      // Os olhos ficam uns 46 cm acima do apoio (a cabeça num travesseiro); olhando para os pés e para cima (o teto, o céu).
+      const cima = 0.8;
+      olharDe(p.x, p.y + 0.46 * (altura / 1.6), p.z, d.x * Math.cos(cima), Math.sin(cima), d.z * Math.cos(cima));
+    } else {
+      // Sentado, os olhos ficam uns 80 cm acima do assento (numa pessoa de 1,6 m de olhos).
+      olharDe(p.x + d.x * 0.12, p.y + altura * (1 - 0.82 / 1.6), p.z + d.z * 0.12, d.x, -0.12, d.z);
+    }
+  };
+
+  const levantar = (): void => {
+    if (!atual || !descanso || !emPe) return;
+    const p = emPe;
+    // Levanta no lugar de onde veio, olhando para onde estava olhando deitado ou sentado.
+    const f = olhando();
+    descanso = null;
+    emPe = null;
+    procura = 0;
+    olharDe(p.x, alturaOlhos(p.x, p.z), p.z, f.x, 0, f.z);
+  };
+
   const mover = (dt: number): void => {
     if (!atual) return;
+    if (descanso) {
+      // Deitado ou sentado: girar (Q e E) olha em volta; andar (setas, WASD, bolinha) levanta.
+      let gira = 0;
+      if (teclas.has('KeyQ')) gira += 1;
+      if (teclas.has('KeyE')) gira -= 1;
+      if (gira) void controles.rotate(gira * GIRO * dt, 0, false);
+      const quer = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => teclas.has(k));
+      if (quer || Math.hypot(eixoX, eixoY) > 0.5) levantar();
+      return;
+    }
     // Teclado: setas e WASD andam (para a frente é para onde se olha); Q e E giram.
     let anda = 0;
     let lado = 0;
@@ -305,6 +418,9 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     if (teclas.has('KeyQ')) gira += 1;
     if (teclas.has('KeyE')) gira -= 1;
     if (gira) void controles.rotate(gira * GIRO * dt, 0, false);
+    // A bolinha soma aos teclados (e anda mais devagar com ela pouco puxada).
+    anda += eixoY;
+    lado += eixoX;
     if (embalo) {
       // No máximo 15 cm por quadro, para nunca pular por cima de uma parede.
       const d = THREE.MathUtils.clamp(embalo * (1 - Math.exp(-dt * (movimentoReduzido() ? 30 : 6))), -0.15, 0.15);
@@ -320,8 +436,9 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
     if (anda || lado) {
       const f = olhando();
-      // Na diagonal não anda mais depressa.
-      const passo = (VELOCIDADE * dt) / Math.hypot(anda, lado);
+      // Na diagonal não anda mais depressa; com a bolinha pouco puxada, anda devagar.
+      const forca = Math.hypot(anda, lado);
+      const passo = (VELOCIDADE * dt * Math.min(1, forca)) / forca;
       // Direita = frente girada 90° no chão.
       andar((f.x * anda - f.z * lado) * passo, (f.z * anda + f.x * lado) * passo);
       return;
@@ -362,10 +479,33 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       void controles.moveTo(olho.x, alturaOlhos(olho.x, olho.z), olho.z, false);
     }
     controles.getTarget(olho);
+    if (descanso) {
+      corpo.quadro(olho, descanso.frente, 0, atual.olhos ?? OLHOS, true, descanso.descanso.jeito === 'deitar' ? 'deitado' : 'sentado');
+      return;
+    }
     const andou = Math.hypot(olho.x - antes.x, olho.z - antes.z);
     antes.copy(olho);
     corpo.quadro(olho, olhando(), movimentoReduzido() ? 0 : andou, atual.olhos ?? OLHOS, pulo > 0);
+    // De tempos em tempos, procura uma rede, cama, banco ou cadeira por perto.
+    if (--procura <= 0) {
+      procura = 8;
+      perto = pulo > 0 || trocando ? null : descansoPerto(olho.x, olho.z, 1.5, semParede);
+    }
   };
 
-  return { entrar, sair, irPara, quadro, ativo: () => atual, mousePreso, soltarMouse };
+  return {
+    entrar,
+    sair,
+    irPara,
+    quadro,
+    ativo: () => atual,
+    mousePreso,
+    soltarMouse,
+    mexer,
+    pular,
+    pertoDeDescanso: () => (descanso ? null : perto),
+    descansar,
+    levantar,
+    descansando: () => descanso,
+  };
 }

@@ -13,6 +13,7 @@
  * sobre os Kamaiurá: lugar de guardar polvilho e mandioca.
  */
 import * as THREE from 'three';
+import { marcarDescanso } from './descanso';
 import { arara, arco, boneco, type Boneco } from './gente';
 import { parte } from './partes';
 import { OLHOS, type Lugar } from './primeira-pessoa';
@@ -137,7 +138,10 @@ function rede(de: THREE.Vector3, ate: THREE.Vector3, cor: THREE.Material): THREE
   const meio = de.clone().lerp(ate, 0.5);
   meio.y -= 0.95;
   const curva = new THREE.QuadraticBezierCurve3(de, meio, ate);
-  return new THREE.Mesh(new THREE.TubeGeometry(curva, 18, 0.17, 7, false), cor);
+  const r = new THREE.Mesh(new THREE.TubeGeometry(curva, 18, 0.17, 7, false), cor);
+  // Dá para deitar (afundando um pouco no pano): a cabeça do lado do tronco do meio, os pés para a beirada.
+  const cabeca = curva.getPoint(0.3);
+  return marcarDescanso(r, 'deitar', 'na rede', [cabeca.x, cabeca.y + 0.03, cabeca.z], [ate.x - de.x, 0, ate.z - de.z]);
 }
 
 export function criarCasaXinguana(): Interior {
@@ -312,6 +316,8 @@ export function criarCasaXinguana(): Interior {
     e.position.set(x, 0.012, z);
     e.rotation.y = giro;
     centro.add(e);
+    // Na outra brincam as crianças.
+    if (x > 0) marcarDescanso(e, 'deitar', 'na esteira', [-0.7, 0.01, 0], [1, 0, 0]);
   }
   peca('centro-casa', centro, new THREE.Vector3(0, 1.4, 0.4));
 
@@ -437,6 +443,7 @@ export function criarCasaXinguana(): Interior {
   b2.position.set(1.0, 0, -0.5);
   b2.rotation.y = 2.2;
   bancos.add(b1, b2);
+  for (const b of [b1, b2]) marcarDescanso(b, 'sentar', 'no banco', [0, 0.47, 0], [0, 0, 1]);
   bancos.position.set(2.3, 0, 1.5);
   grupo.add(bancos);
   peca('bancos', bancos, new THREE.Vector3(0.4, 0.9, 0));
