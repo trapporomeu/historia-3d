@@ -296,7 +296,7 @@ const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+  'Setas ou WASD andam para onde você olha, e o espaço pula. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
 const DICA_PESSOA_TOQUE = 'Arraste para olhar em volta. Toque no chão para andar até lá. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
 const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
@@ -499,4 +499,5 @@ mudarModo('xingu');
 enquadrar(false);
 // Na capa, enquadra de novo quando a janela ganha o tamanho final.
 if (capa) new ResizeObserver(() => enquadrar(false)).observe(document.getElementById('palco')!);
+
 

@@ -2,7 +2,7 @@
  * Andar em primeira pessoa (dentro das casas e pelas ruas da fazenda), usando o
  * mesmo camera-controls da maquete: a câmera fica colada no "olho" (o alvo) e
  * girar passa a ser olhar em volta. Anda-se com as setas / WASD (para onde se
- * olha), com a rodinha do mouse ou tocando no chão. Com um clique na cena, o
+ * olha), espaço pula, com a rodinha do mouse ou tocando no chão. Com um clique na cena, o
  * mouse passa a mexer a visão, como num jogo (Esc solta). Paredes e móveis
  * seguram a pessoa.
  */
@@ -45,6 +45,8 @@ const PERTO = 0.05; // distância da câmera até o olho
 const VELOCIDADE = 1.5; // metros por segundo, andando
 const GIRO = 1.8; // radianos por segundo, girando pelo teclado (Q e E)
 const SENSIBILIDADE = 0.0023; // radianos por pixel do mouse, com o mouse preso
+const IMPULSO = 3.2; // m/s para cima ao pular (uns 50 cm de altura, como uma pessoa de verdade)
+const GRAVIDADE = 9.8; // m/s²
 
 interface Guardado {
   posicao: THREE.Vector3;
@@ -91,8 +93,11 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const teclas = new Set<string>();
   const olho = new THREE.Vector3();
   const frente = new THREE.Vector3();
+  /** Pulo: quanto está acima do chão e a velocidade para cima. */
+  let pulo = 0;
+  let subida = 0;
 
-  const alturaOlhos = (x: number, z: number): number => (atual?.chaoY?.(x, z) ?? 0) + (atual?.olhos ?? OLHOS);
+  const alturaOlhos = (x: number, z: number): number => (atual?.chaoY?.(x, z) ?? 0) + (atual?.olhos ?? OLHOS) + pulo;
 
   /** Tenta andar (dx, dz); se a parede segura, escorrega por ela. */
   const andar = (dx: number, dz: number, escorregar = true): boolean => {
@@ -175,6 +180,12 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   };
   const CONTROLE = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE']);
   addEventListener('keydown', (e) => {
+    // Espaço pula (só com os pés no chão; segurar não fica pulando sem parar).
+    if (atual && e.code === 'Space' && !ignorar(e) && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (!e.repeat && !trocando && pulo === 0 && subida === 0) subida = IMPULSO;
+      return;
+    }
     if (!atual || !CONTROLE.has(e.code) || ignorar(e) || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     destino = null;
@@ -221,6 +232,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
     atual = lugar;
     trocando = false;
+    pulo = 0;
+    subida = 0;
     destino = null;
     embalo = 0;
     controles.minDistance = 0;
@@ -252,6 +265,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     const g = guardado;
     atual = null;
     guardado = null;
+    pulo = 0;
+    subida = 0;
     destino = null;
     teclas.clear();
     soltarMouse();
@@ -334,10 +349,19 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const quadro = (dt: number): void => {
     if (!atual) return;
     mover(dt);
+    // No ar: sobe, perde velocidade e cai de volta no chão.
+    if (pulo > 0 || subida > 0) {
+      const t = Math.min(dt, 0.05);
+      pulo += subida * t - (GRAVIDADE * t * t) / 2;
+      subida -= GRAVIDADE * t;
+      if (pulo <= 0) pulo = subida = 0;
+      controles.getTarget(olho);
+      void controles.moveTo(olho.x, alturaOlhos(olho.x, olho.z), olho.z, false);
+    }
     controles.getTarget(olho);
     const andou = Math.hypot(olho.x - antes.x, olho.z - antes.z);
     antes.copy(olho);
-    corpo.quadro(olho, olhando(), movimentoReduzido() ? 0 : andou, atual.olhos ?? OLHOS, false);
+    corpo.quadro(olho, olhando(), movimentoReduzido() ? 0 : andou, atual.olhos ?? OLHOS, pulo > 0);
   };
 
   return { entrar, sair, irPara, quadro, ativo: () => atual, mousePreso, soltarMouse };
