@@ -252,7 +252,7 @@ export function Indice() {
           <span className="marca-nome">{MATERIA.nome} 3D</span>
         </a>
         <p className="rodape-credito">
-          Criado por <a href="https://github.com/trapporomeu">Romeu Carvalho</a>
+          Criado por <a href="https://trapporomeu.github.io">Romeu Carvalho</a>
         </p>
       </footer>
     </div>
