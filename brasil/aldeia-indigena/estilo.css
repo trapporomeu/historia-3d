@@ -710,3 +710,10 @@ html.capa, html.capa body { background: transparent; }
 .pular .icone { width: 1.8rem; height: 1.8rem; }
 .pular:active { background: var(--botao-hover); transform: scale(0.94); }
 .bolinha[hidden], .pular[hidden] { display: none; }
+
+/* Celular ou tablet com teclado: como no computador (sem bolinha), e a dica fala das teclas. */
+@media (pointer: coarse) {
+  .com-teclado .dica-mouse { display: inline; }
+  .com-teclado .dica-toque { display: none; }
+  .com-teclado .descansar .tecla { display: inline-block; }
+}

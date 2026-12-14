@@ -1,7 +1,7 @@
 /**
  * Botões de quem anda em primeira pessoa:
- * - no toque, a bolinha de direção (embaixo, à esquerda) e o botão de pular
- *   (embaixo, à direita);
+ * - no celular e no tablet sem teclado, como num joguinho, a bolinha de direção
+ *   (embaixo, à esquerda) e o botão de pular (embaixo, à direita);
  * - no meio, acima da barra, "Deitar na rede", "Sentar no banco"… quando há um
  *   lugar assim por perto, e "Levantar" quando se está deitado ou sentado
  *   (no teclado, a tecla F faz o mesmo).
@@ -20,11 +20,21 @@ export interface BotoesAndar {
 const RAIO = 38;
 /** Puxada menor que isso não anda (para o dedo poder descansar). */
 const FOLGA = 0.14;
+const CHAVE_TECLADO = 'tem-teclado';
 
 export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): BotoesAndar {
   let ligado = false;
-  // Aparecem quando o toque é o jeito principal de mexer (celular, tablet), ou depois do primeiro toque na tela.
-  let toque = matchMedia('(pointer: coarse)').matches;
+  // A bolinha e o pular são para celular e tablet (o toque é o jeito principal de mexer)…
+  const toque = matchMedia('(pointer: coarse)').matches;
+  // …sem teclado. O navegador não conta se há um teclado ligado: a primeira tecla
+  // apertada fora de um campo de texto mostra que há (e vale até fechar a aba).
+  let teclado = false;
+  try {
+    teclado = sessionStorage.getItem(CHAVE_TECLADO) === '1';
+  } catch {
+    // Sem sessionStorage (modo privado em alguns navegadores): começa sem teclado.
+  }
+  document.documentElement.classList.toggle('com-teclado', teclado);
 
   const base = document.createElement('div');
   base.className = 'bolinha';
@@ -57,15 +67,24 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
   palco.append(base, pular, descansar);
 
   const arrumar = (): void => {
-    base.hidden = pular.hidden = !(ligado && toque);
+    base.hidden = pular.hidden = !(ligado && toque && !teclado);
   };
   addEventListener(
-    'pointerdown',
+    'keydown',
     (e) => {
-      if (e.pointerType === 'touch' && !toque) {
-        toque = true;
-        arrumar();
+      if (teclado || !e.isTrusted || e.key === 'Unidentified' || e.key === 'Process') return;
+      // O teclado da tela só digita em campos de texto: tecla fora deles é de um teclado de verdade.
+      const el = e.target;
+      if (el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      teclado = true;
+      try {
+        sessionStorage.setItem(CHAVE_TECLADO, '1');
+      } catch {
+        // Sem sessionStorage: vale só nesta página.
       }
+      document.documentElement.classList.add('com-teclado');
+      if (dedo !== null) soltar();
+      arrumar();
     },
     { capture: true },
   );
