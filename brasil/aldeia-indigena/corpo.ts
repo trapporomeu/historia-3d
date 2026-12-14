@@ -179,6 +179,8 @@ export function criarCorpo(): Corpo {
     };
     braco(bracoE, -1);
     braco(bracoD, 1);
+    // Desenhados depois do que está na mão, para as mãos aparecerem segurando.
+    for (const g of [bracoE, bracoD]) g.traverse((o) => (o.renderOrder = 10));
 
     // ----- Aba do chapéu ou do boné, em cima da visão -----
     if (a.cabeca === 'chapeu' || a.cabeca === 'chapeu-palha') {

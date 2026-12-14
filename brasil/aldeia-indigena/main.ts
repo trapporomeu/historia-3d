@@ -81,7 +81,10 @@ const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   aoSairPelaPorta: () => sairDeDentro(dentro?.portaDaSaida() ?? 'frente'),
   aoEntrarPor: (valor) => entrarEm(valor),
   cena: palco.scene,
+  porCima: palco.porCima,
 });
+// Os braços também vão por cima (e, em corpo.ts, depois do que está na mão: as mãos seguram).
+palco.porCima(corpo.bracos, true);
 // Ninguém pisa em gente nem em bicho (pulando, dá para subir em bancos, camas, mesas…).
 for (const p of [...aldeias.pecas, ...casaXingu.pecas, ...casaYano.pecas]) {
   const t = parte(p.id).tipo;

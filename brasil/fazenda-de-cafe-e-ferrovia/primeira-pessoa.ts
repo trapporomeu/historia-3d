@@ -80,6 +80,8 @@ export interface OpcoesPrimeiraPessoa {
   corpo: Corpo;
   /** A cena inteira: onde os pés pousam e onde se põe o que está na mão. */
   cena: THREE.Object3D;
+  /** Desenhar por cima da cena (palco.porCima): o que está na mão não entra na parede. */
+  porCima?(o: THREE.Object3D, sim: boolean): void;
 }
 
 const PERTO = 0.05; // distância da câmera até o olho
@@ -984,7 +986,17 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
    * pequena, em cima da palma da direita. Vira junto com quem olha, mas fica em pé.
    */
   const naCamera = new THREE.Vector3();
+  /** A coisa na mão vai desenhada por cima; ao largar, volta a ser desenhada junto com a cena. */
+  let desenhadaPorCima: THREE.Object3D | null = null;
+  const camadaDaMao = (): void => {
+    const agora = mao?.coisa.objeto ?? null;
+    if (agora === desenhadaPorCima) return;
+    if (desenhadaPorCima) opcoes.porCima?.(desenhadaPorCima, false);
+    if (agora) opcoes.porCima?.(agora, true);
+    desenhadaPorCima = agora;
+  };
   const noMao = (): void => {
+    camadaDaMao();
     if (!mao) return;
     const duas = mao.duas;
     // As mãos seguram a coisa larga pelos lados, perto da borda (ela fica mais baixa e
@@ -1041,6 +1053,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     o.userData.naMao = false;
     moveuCoisa(o);
     mao = null;
+    camadaDaMao();
   };
 
 

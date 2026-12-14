@@ -35,6 +35,11 @@ export interface Palco {
   camera: THREE.PerspectiveCamera;
   controles: CameraControls;
   aoQuadro(f: (dt: number, t: number) => void): void;
+  /**
+   * Desenha o objeto por cima da cena, depois dela (como nos jogos: os braços e o
+   * que está na mão nunca entram na parede). false: volta a ser desenhado junto.
+   */
+  porCima(o: THREE.Object3D, sim: boolean): void;
   /** Torna um objeto tocável e põe um botão com o nome dele preso na tela. */
   peca(objeto: THREE.Object3D, id: string, nome: string, ancora?: THREE.Vector3): void;
   aoSelecionar(f: (id: string | null) => void): void;
@@ -290,6 +295,44 @@ export function criarPalco(host: HTMLElement): Palco {
     void controles.fitToSphere(esfera, suave && !movimentoReduzido());
   };
 
+  // ---------- Por cima (braços e o que está na mão) ----------
+  const CIMA = 1;
+  const emCima = new Set<THREE.Object3D>();
+  let contaLuzes = 0;
+  const porCima = (o: THREE.Object3D, sim: boolean): void => {
+    o.traverse((x) => x.layers.set(sim ? CIMA : 0));
+    if (sim) emCima.add(o);
+    else emCima.delete(o);
+  };
+  /** Segunda passada, só com o que vai por cima: a profundidade recomeça, as luzes são as mesmas. */
+  const desenharPorCima = (): void => {
+    let algum = false;
+    for (const o of emCima) {
+      if (!o.visible || !o.parent) continue;
+      algum = true;
+      // Peças trocadas (os braços refeitos ao mudar o personagem) entram na camada também.
+      o.traverse((x) => x.layers.set(CIMA));
+    }
+    if (!algum) return;
+    // As luzes (as das casas aparecem e somem) também iluminam a segunda passada.
+    if (--contaLuzes <= 0) {
+      contaLuzes = 30;
+      scene.traverse((x) => {
+        if ((x as THREE.Light).isLight) x.layers.enable(CIMA);
+      });
+    }
+    const fundo = scene.background;
+    const auto = renderer.autoClear;
+    scene.background = null;
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    camera.layers.set(CIMA);
+    renderer.render(scene, camera);
+    camera.layers.set(0);
+    renderer.autoClear = auto;
+    scene.background = fundo;
+  };
+
   // ---------- Laço ----------
   const ouvintesQuadro = new Set<(dt: number, t: number) => void>();
   const relogio = new THREE.Timer();
@@ -311,6 +354,7 @@ export function criarPalco(host: HTMLElement): Palco {
       }
     }
     renderer.render(scene, camera);
+    desenharPorCima();
     posicionarRotulos();
   });
 
@@ -320,6 +364,7 @@ export function criarPalco(host: HTMLElement): Palco {
     camera,
     controles,
     aoQuadro: (f) => void ouvintesQuadro.add(f),
+    porCima,
     peca,
     aoSelecionar: (f) => void ouvintesSelecao.add(f),
     selecionar,
