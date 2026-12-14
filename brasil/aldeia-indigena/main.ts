@@ -305,12 +305,13 @@ const itensDica = (xs: [string, string][]): string =>
   xs.map(([o, c]) => `<span class="dica-item"><b>${o}</b> ${c}</span>`).join('');
 const DICA_PESSOA_MOUSE = itensDica([
   ['Andar', 'setas ou WASD'],
-  ['Olhar', 'clique na cena e mexa o mouse (Esc solta)'],
+  ['Olhar', 'clique e mexa o mouse'],
   ['Pular e subir', 'espaço'],
   ['Pegar', 'segure o clique numa panela, banco ou cesto (ou F)'],
   ['Pôr ou jogar', 'com algo na mão, segure o clique em outro lugar'],
   ['Deitar ou sentar', 'F perto de rede, esteira ou banco'],
   ['Entrar', 'pela porta no Xingu; no yano, pela passagem do lado do rio'],
+  ['Soltar o mouse', 'Esc'],
   ['Cuidado', 'o fogo queima'],
 ]);
 const DICA_PESSOA_TOQUE = itensDica([

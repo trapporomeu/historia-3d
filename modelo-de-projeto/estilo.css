@@ -621,3 +621,22 @@ html.capa, html.capa body { background: transparent; }
 @container (max-width: 560px) {
   .dica-mouse, .dica-toque { gap: 0.2rem 0.9rem; }
 }
+
+/* Fechada (o normal): só os dois primeiros itens, numa linha, e o botão "Mais". */
+.palco-dica { display: flex; align-items: center; gap: 0.5rem 0.9rem; }
+.palco-dica:not(.aberta) .dica-item:nth-child(n + 3) { display: none; }
+.palco-dica.aberta { align-items: flex-end; }
+.dica-mais {
+  pointer-events: auto;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  background: var(--linha);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.dica-mais:hover { filter: brightness(0.95); }
+.dica-mais:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }

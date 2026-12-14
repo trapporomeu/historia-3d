@@ -47,7 +47,7 @@ export function dicaQueSome(palco: HTMLElement): void {
   if (!dica) return;
   let relogio = 0;
   let contando = false;
-  let texto = dica.textContent;
+  let texto = dica.textContent ?? '';
 
   const mexeu = (): void => {
     if (contando) return;
@@ -62,6 +62,20 @@ export function dicaQueSome(palco: HTMLElement): void {
     contando = false;
     dica.classList.remove('sumida');
   };
+
+  // Fechada, a caixinha mostra só os dois primeiros itens numa linha; "Mais" abre o resto.
+  const mais = document.createElement('button');
+  mais.type = 'button';
+  mais.className = 'dica-mais';
+  const abrir = (sim: boolean): void => {
+    dica.classList.toggle('aberta', sim);
+    mais.textContent = sim ? 'Menos' : 'Mais';
+    mais.setAttribute('aria-expanded', String(sim));
+  };
+  abrir(false);
+  mais.addEventListener('click', () => abrir(!dica.classList.contains('aberta')));
+  dica.append(mais);
+  dica.removeAttribute('aria-hidden');
 
   // Arrastar na cena (ou na bolinha de andar) é se mexer; apertar um botão não é.
   palco.addEventListener(
@@ -81,7 +95,10 @@ export function dicaQueSome(palco: HTMLElement): void {
   // Texto novo, dica nova: aparece de novo.
   new MutationObserver(() => {
     if (dica.textContent === texto) return;
+    const soBotao = dica.textContent.replace(/(Mais|Menos)$/, '') === texto.replace(/(Mais|Menos)$/, '');
     texto = dica.textContent;
+    if (soBotao) return;
+    abrir(false);
     mostrar();
   }).observe(dica, { childList: true, subtree: true, characterData: true });
 }
