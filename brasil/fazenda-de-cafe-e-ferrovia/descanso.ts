@@ -37,11 +37,11 @@ export function marcarDescanso<T extends THREE.Object3D>(objeto: T, jeito: Jeito
   return objeto;
 }
 
-/** Está na cena e à vista (nada acima dele escondido)? */
+/** Está na cena e à vista (nada acima dele escondido nem pegando fogo)? */
 function aVista(o: THREE.Object3D): boolean {
   let p: THREE.Object3D | null = o;
   for (; p; p = p.parent) {
-    if (!p.visible) return false;
+    if (!p.visible || p.userData.queimando) return false;
     if (!p.parent) return (p as THREE.Scene).isScene === true;
   }
   return false;
@@ -71,19 +71,59 @@ export function descansoPerto(x: number, z: number, alcance = 1.5, serve: (a: Ac
 
 // ---------- Coisas que dá para pegar com a mão e pôr em outro lugar ----------
 
+/** Do que a coisa é feita: decide se quebra quando cai, se pega fogo ou se assa. */
+export type Feito = 'barro' | 'louca' | 'palha' | 'madeira' | 'fruta' | 'outro';
+
 /** Uma coisa solta (panela, cesto, banco, balaio, prato…). */
 export interface Coisa {
   objeto: THREE.Object3D;
   /** Completa o botão: "Pegar" + " a panela". */
   nome: string;
+  feito: Feito;
 }
 
 const coisas: { coisa: Coisa; caixa: THREE.Box3 | null }[] = [];
 
 /** Marca a coisa como dá-para-pegar. `nome` com o artigo: "a panela", "o cesto". */
-export function marcarPegavel<T extends THREE.Object3D>(objeto: T, nome: string): T {
-  coisas.push({ coisa: { objeto, nome }, caixa: null });
+export function marcarPegavel<T extends THREE.Object3D>(objeto: T, nome: string, feito: Feito = 'outro'): T {
+  coisas.push({ coisa: { objeto, nome, feito }, caixa: null });
   return objeto;
+}
+
+/** A coisa de que esta peça faz parte (null: não é de nenhuma coisa solta). */
+export function coisaDe(o: THREE.Object3D | null): Coisa | null {
+  for (; o; o = o.parent) {
+    const c = coisas.find((x) => x.coisa.objeto === o);
+    if (c) return c.coisa;
+  }
+  return null;
+}
+
+// ---------- Fogo: queima a mão de quem põe, e as coisas que caem nele ----------
+
+const fogos: { objeto: THREE.Object3D; raio: number }[] = [];
+
+/** Marca as chamas (ou a fogueira inteira); `raio` é até onde, em volta, o fogo pega. */
+export function marcarFogo<T extends THREE.Object3D>(objeto: T, raio: number): T {
+  fogos.push({ objeto, raio });
+  return objeto;
+}
+
+/** Esta peça é (ou faz parte de) um fogo? */
+export function ehFogo(o: THREE.Object3D | null): boolean {
+  for (; o; o = o.parent) if (fogos.some((f) => f.objeto === o)) return true;
+  return false;
+}
+
+const noFogo = new THREE.Vector3();
+/** O ponto está dentro de algum fogo aceso e à vista? */
+export function fogoEm(p: THREE.Vector3): boolean {
+  for (const f of fogos) {
+    if (!aVista(f.objeto)) continue;
+    f.objeto.getWorldPosition(noFogo);
+    if (Math.hypot(p.x - noFogo.x, p.z - noFogo.z) < f.raio && p.y < noFogo.y + 0.9 && p.y > noFogo.y - 0.6) return true;
+  }
+  return false;
 }
 
 /** A caixa da coisa no mundo (medida uma vez, e de novo quando ela muda de lugar). */
@@ -98,6 +138,23 @@ function caixaDe(c: { coisa: Coisa; caixa: THREE.Box3 | null }): THREE.Box3 {
 /** A coisa mudou de lugar: mede a caixa dela de novo na próxima vez. */
 export function moveuCoisa(objeto: THREE.Object3D): void {
   for (const c of coisas) if (c.coisa.objeto === objeto) c.caixa = null;
+}
+
+const noRaio = new THREE.Vector3();
+/**
+ * A coisa mais perto cuja caixa o raio atravessa antes de `ate` metros. Serve para
+ * o que o raio não acerta pela malha: a boca aberta de um cesto, vista de cima.
+ */
+export function coisaNoRaio(raio: THREE.Ray, ate: number): { coisa: Coisa; distancia: number } | null {
+  let melhor: { coisa: Coisa; distancia: number } | null = null;
+  for (const c of coisas) {
+    const o = c.coisa.objeto;
+    if (o.userData.naMao || !aVista(o)) continue;
+    if (!raio.intersectBox(caixaDe(c), noRaio)) continue;
+    const d = noRaio.distanceTo(raio.origin);
+    if (d <= ate && (!melhor || d < melhor.distancia)) melhor = { coisa: c.coisa, distancia: d };
+  }
+  return melhor;
 }
 
 /**
@@ -127,7 +184,7 @@ export function coisaNaMira(olho: THREE.Vector3, vista: THREE.Vector3, alcance: 
   let menor = 0.35; // radianos fora da coisa, no máximo
   for (const c of coisas) {
     const o = c.coisa.objeto;
-    if (o.userData.naMao || !aVista(o)) continue;
+    if (o.userData.naMao || o.userData.queimando || !aVista(o)) continue;
     const b = caixaDe(c);
     if (b.distanceToPoint(olho) > alcance) continue;
     b.getCenter(centro);

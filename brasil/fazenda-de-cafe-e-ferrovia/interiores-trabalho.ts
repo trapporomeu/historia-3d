@@ -29,7 +29,7 @@ import {
   type PecaPronta,
 } from './interiores';
 import { balaio, boneco, rodo, type Boneco } from './gente';
-import { marcarPegavel } from './descanso';
+import { marcarFogo, marcarPegavel } from './descanso';
 
 // ---------- Peças comuns ----------
 
@@ -218,7 +218,7 @@ function tulha(): Interior {
   ]) {
     const b = balaio();
     b.position.set(x, 0.11, z);
-    ferramentas.add(marcarPegavel(b, 'o balaio'));
+    ferramentas.add(marcarPegavel(b, 'o balaio', 'palha'));
   }
   const r1 = rodo();
   r1.position.set(-3.75, 1.15, -2.2);
@@ -788,7 +788,7 @@ function locomotiva(): Interior {
   chao.position.set(0, 0.2, -0.85);
   const luzFogo = new THREE.PointLight('#ff8a3a', 2.2, 4, 1.5);
   luzFogo.position.set(0, 0.65, -0.3);
-  fornalha.add(espelho, portinhola, brasa, folha, chao, luzFogo);
+  fornalha.add(espelho, portinhola, marcarFogo(brasa, 0.3), folha, chao, luzFogo);
   o.grupo.add(fornalha);
   o.obstaculo(0, -0.85, 1.6, 0.3);
   peca('fornalha', fornalha, new THREE.Vector3(0, 2.15, -0.8));

@@ -307,8 +307,8 @@ const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha, e o espaço pula (dá para subir nas coisas). F pega e solta panelas, bancos e cestos, e deita ou senta perto de uma rede, esteira ou banco. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
-const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular e subir nas coisas. O botão do meio pega, solta, deita e senta. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+  'Setas ou WASD andam para onde você olha, e o espaço pula (dá para subir nas coisas). Segure o clique numa panela, banco ou cesto para pegar; com ele na mão, segure o clique em outro lugar para pôr ou jogar (F também pega e solta). Cuidado com o fogo. F deita ou senta perto de uma rede, esteira ou banco. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular e subir nas coisas. Segure o dedo numa coisa para pegar; com ela na mão, segure em outro lugar para pôr ou jogar. O botão do meio também pega e solta, e deita e senta. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
 const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const foraNota = partesNota.textContent!;

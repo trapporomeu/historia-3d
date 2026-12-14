@@ -14,8 +14,9 @@
  */
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
-import type { Corpo } from './corpo';
-import { coisaBloqueia, coisaNaMira, descansoPerto, moveuCoisa, type Achado, type Coisa } from './descanso';
+import { misturarPoses, poseDeitado, poseDePe, poseSentado, type Corpo, type Pose } from './corpo';
+import { coisaBloqueia, coisaDe, coisaNaMira, coisaNoRaio, descansoPerto, ehFogo, fogoEm, moveuCoisa, type Achado, type Coisa } from './descanso';
+import { criarEfeitos } from './efeitos';
 import { OLHOS } from './interiores';
 import type { Casa } from './partes';
 import { movimentoReduzido } from './preferencias';
@@ -97,6 +98,8 @@ export interface PrimeiraPessoa {
   levantar(): void;
   /** Onde está deitado ou sentado (null: de pé). */
   descansando(): Achado | null;
+  /** O corpo está deitando, sentando ou levantando (visto de fora). */
+  animando(): boolean;
   /** Uma coisa para pegar, bem na frente (null: nenhuma, ou a mão já está ocupada). */
   coisaNaMira(): Coisa | null;
   pegar(c: Coisa): void;
@@ -378,6 +381,9 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
         toques: { ...controles.touches },
       };
     }
+    pararAnimacao();
+    cancelarAperto();
+    acabarCoisas();
     devolver();
     atual = lugar;
     pisosVelhos = true;
@@ -418,7 +424,19 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const sair = (): void => {
     if (!atual || !guardado) return;
     const g = guardado;
+    pararAnimacao();
+    cancelarAperto();
+    acabarCoisas();
     devolver();
+    // O que quebrou ou queimou volta inteiro para onde estava no começo.
+    for (const o of efeitos.restaurar()) {
+      const origem = o.userData.origem as { posicao: THREE.Vector3; giro: THREE.Quaternion } | undefined;
+      if (!origem) continue;
+      o.position.copy(origem.posicao);
+      o.quaternion.copy(origem.giro);
+      o.updateMatrixWorld(true);
+      moveuCoisa(o);
+    }
     atual = null;
     guardado = null;
     pe = 0;
@@ -453,7 +471,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   };
 
   const pular = (): void => {
-    if (!atual) return;
+    if (!atual || anima) return;
     if (descanso) {
       levantar();
       return;
@@ -474,8 +492,148 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     antes.set(x, y, z);
   };
 
+  // ----- Deitar, sentar e levantar, vistos de fora -----
+  // A câmera sai do olho e mostra o corpo indo até a rede (ou cama, banco…),
+  // sentando, deitando e se ajeitando; depois volta para os olhos, já deitado.
+  interface Trecho {
+    para: Pose;
+    dur: number;
+  }
+  interface Animacao {
+    de: Pose;
+    trechos: Trecho[];
+    /** Segundos se ajeitando no fim (rolando um pouco de um lado para o outro). */
+    ajeita: number;
+    t: number;
+    camIni: { pos: THREE.Vector3; alvo: THREE.Vector3 };
+    camFora: { pos: THREE.Vector3; alvo: THREE.Vector3 };
+    camFim: { pos: THREE.Vector3; alvo: THREE.Vector3 };
+    fim: () => void;
+  }
+  let anima: Animacao | null = null;
+  const SAI_DO_OLHO = 0.5;
+  const VOLTA_AO_OLHO = 0.6;
+  const suave = (x: number): number => {
+    const k = THREE.MathUtils.clamp(x, 0, 1);
+    return k * k * (3 - 2 * k);
+  };
+  /** Algo de verdade na frente da câmera (não o próprio corpo nem o que se leva na mão)? */
+  const tapaVista = (o: THREE.Object3D | null): boolean => {
+    if (!(o as THREE.Mesh | null)?.isMesh) return false;
+    for (; o; o = o.parent) if (!o.visible || o.userData.naMao || o === corpo.grupo || o === controles.camera) return false;
+    return true;
+  };
+  /** De onde olhar, de fora: das direções dadas, a mais livre (sem parede no meio). */
+  const camaraDeFora = (alvo: THREE.Vector3, direcoes: THREE.Vector3[]): THREE.Vector3 => {
+    let melhor = direcoes[0].clone().normalize();
+    let livreMelhor = -1;
+    for (const d of direcoes) {
+      const n = d.clone().normalize();
+      const longe = d.length();
+      raio.set(alvo, n);
+      raio.near = 0;
+      raio.far = longe;
+      const h = raio.intersectObject(opcoes.cena, true).find((x) => tapaVista(x.object));
+      const livre = h ? h.distance - 0.25 : longe;
+      if (livre > livreMelhor + 0.05) {
+        livreMelhor = livre;
+        melhor = n.multiplyScalar(Math.max(0.7, livre));
+      }
+      if (livre >= longe) break;
+    }
+    return alvo.clone().add(melhor);
+  };
+  /** Para a animação sem terminar (ao trocar de lugar ou sair). */
+  const pararAnimacao = (): void => {
+    if (!anima) return;
+    anima = null;
+    controles.enabled = true;
+    corpo.deFora(false);
+  };
+  /** Começa a animação (ou, com movimento reduzido, vai direto para o fim). */
+  const animar = (de: Pose, trechos: Trecho[], ajeita: number, alvo: THREE.Vector3, direcoes: THREE.Vector3[], olhoFim: THREE.Vector3, olharFim: THREE.Vector3, fim: () => void): void => {
+    if (movimentoReduzido()) {
+      fim();
+      return;
+    }
+    const n = olharFim.clone().normalize();
+    anima = {
+      de,
+      trechos,
+      ajeita,
+      t: 0,
+      camIni: { pos: controles.getPosition(new THREE.Vector3()), alvo: controles.getTarget(new THREE.Vector3()) },
+      camFora: { pos: camaraDeFora(alvo, direcoes), alvo },
+      camFim: { pos: olhoFim.clone().addScaledVector(n, -PERTO), alvo: olhoFim.clone() },
+      fim,
+    };
+    controles.maxDistance = 50;
+    controles.minPolarAngle = 0.01;
+    controles.maxPolarAngle = Math.PI * 0.95;
+    controles.enabled = false;
+    corpo.deFora(true);
+  };
+  /** Termina a animação agora (ou ela acabou): a câmera volta para os olhos. */
+  const acabarAnimacao = (): void => {
+    if (!anima) return;
+    const a = anima;
+    anima = null;
+    controles.maxDistance = PERTO;
+    controles.minPolarAngle = Math.PI * 0.06;
+    controles.maxPolarAngle = Math.PI * 0.82;
+    controles.enabled = true;
+    corpo.deFora(false);
+    a.fim();
+  };
+  /** A pose do corpo no instante t da animação. */
+  const poseEm = (a: Animacao, t: number): Pose => {
+    let de = a.de;
+    let resta = t;
+    for (const tr of a.trechos) {
+      if (resta < tr.dur) return misturarPoses(de, tr.para, suave(resta / tr.dur));
+      resta -= tr.dur;
+      de = tr.para;
+    }
+    if (a.ajeita <= 0) return de;
+    // Se ajeitando: rola um pouco para um lado e para o outro, cada vez menos.
+    const k = Math.min(1, resta / a.ajeita);
+    const rola = 0.14 * Math.sin(k * Math.PI * 4) * (1 - k);
+    const p = misturarPoses(de, de, 0);
+    p.giro.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rola));
+    return p;
+  };
+  const camEntre = (de: { pos: THREE.Vector3; alvo: THREE.Vector3 }, para: { pos: THREE.Vector3; alvo: THREE.Vector3 }, k: number): void => {
+    const s = suave(k);
+    const pos = de.pos.clone().lerp(para.pos, s);
+    const alvo = de.alvo.clone().lerp(para.alvo, s);
+    void controles.setLookAt(pos.x, pos.y, pos.z, alvo.x, alvo.y, alvo.z, false);
+  };
+  const quadroAnimacao = (dt: number): void => {
+    const a = anima!;
+    a.t += dt;
+    const corpoDura = a.trechos.reduce((s, tr) => s + tr.dur, 0) + a.ajeita;
+    corpo.posar(poseEm(a, Math.min(a.t, corpoDura)));
+    if (a.t < SAI_DO_OLHO) camEntre(a.camIni, a.camFora, a.t / SAI_DO_OLHO);
+    else if (a.t < corpoDura) camEntre(a.camFora, a.camFora, 1);
+    else if (a.t < corpoDura + VOLTA_AO_OLHO) camEntre(a.camFora, a.camFim, (a.t - corpoDura) / VOLTA_AO_OLHO);
+    else acabarAnimacao();
+  };
+
+  /** Onde fica, ao lado da rede ou cama, quem vai deitar ou acabou de levantar (do lado de `de`). */
+  const beirada = (a: Achado, de: THREE.Vector3): { meio: THREE.Vector3; lado: THREE.Vector3; pes: THREE.Vector3 } => {
+    const { ponto: p, frente: d } = a;
+    const meio = p.clone().addScaledVector(d, 0.8);
+    const lado = new THREE.Vector3(-d.z, 0, d.x);
+    if (lado.x * (de.x - meio.x) + lado.z * (de.z - meio.z) < 0) lado.negate();
+    const pes = meio.clone().addScaledVector(lado, 0.55);
+    pes.y = chaoBase(pes.x, pes.z);
+    return { meio, lado, pes };
+  };
+  const CIMA = new THREE.Vector3(0, 1, 0);
+
   const descansar = (a: Achado): void => {
-    if (!atual || descanso || trocando) return;
+    if (!atual || descanso || trocando || anima) return;
+    if (mao) soltar();
     controles.getTarget(olho);
     const f = olhando();
     emPe = { x: olho.x, z: olho.z, olharX: f.x, olharZ: f.z };
@@ -487,27 +645,106 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     noAr = false;
     const altura = atual.olhos ?? OLHOS;
     const { ponto: p, frente: d } = a;
+    let olhoFim: THREE.Vector3;
+    let olharFim: THREE.Vector3;
     if (a.descanso.jeito === 'deitar') {
       // Os olhos ficam uns 46 cm acima do apoio (a cabeça num travesseiro); olhando para os pés e para cima (o teto, o céu).
       const cima = 0.8;
-      olharDe(p.x, p.y + 0.46 * (altura / 1.6), p.z, d.x * Math.cos(cima), Math.sin(cima), d.z * Math.cos(cima));
+      olhoFim = new THREE.Vector3(p.x, p.y + 0.46 * (altura / 1.6), p.z);
+      olharFim = new THREE.Vector3(d.x * Math.cos(cima), Math.sin(cima), d.z * Math.cos(cima));
     } else {
       // Sentado, os olhos ficam uns 80 cm acima do assento (numa pessoa de 1,6 m de olhos).
-      olharDe(p.x + d.x * 0.12, p.y + altura * (1 - 0.82 / 1.6), p.z + d.z * 0.12, d.x, -0.12, d.z);
+      olhoFim = new THREE.Vector3(p.x + d.x * 0.12, p.y + altura * (1 - 0.82 / 1.6), p.z + d.z * 0.12);
+      olharFim = new THREE.Vector3(d.x, -0.12, d.z);
+    }
+    const terminar = (): void => olharDe(olhoFim.x, olhoFim.y, olhoFim.z, olharFim.x, olharFim.y, olharFim.z);
+
+    // O corpo: anda até lá, vira de costas, senta e (na rede, na cama) deita e se ajeita.
+    const pes0 = new THREE.Vector3(olho.x, pe, olho.z);
+    const inicio = poseDePe(pes0, f, altura);
+    const ir = (ate: THREE.Vector3, viraPara: THREE.Vector3): Trecho[] => {
+      const ida = ate.clone().sub(pes0).setY(0);
+      const dist = ida.length();
+      inicio.passo = dist > 0.05 ? 1 : 0;
+      const andando = poseDePe(ate, dist > 0.05 ? ida.normalize() : f, altura);
+      andando.passo = inicio.passo;
+      andando.fase = dist * 5.5;
+      return [
+        { para: andando, dur: THREE.MathUtils.clamp(dist / 1.3, 0.2, 1.6) },
+        { para: poseDePe(ate, viraPara, altura), dur: 0.35 },
+      ];
+    };
+    if (a.descanso.jeito === 'deitar') {
+      const { meio, lado, pes } = beirada(a, pes0);
+      const olhoSentado = meio.clone().addScaledVector(lado, 0.12);
+      olhoSentado.y = p.y + altura * (1 - 0.82 / 1.6);
+      const trechos = [...ir(pes, lado), { para: poseSentado(olhoSentado, lado, altura), dur: 0.6 }, { para: poseDeitado(olhoFim, d, altura), dur: 0.95 }];
+      const alvo = meio.clone().add(new THREE.Vector3(0, 0.35, 0));
+      const ladoD = lado.clone().multiplyScalar(2.3);
+      animar(inicio, trechos, 1.0, alvo, [
+        ladoD.clone().addScaledVector(d, 0.5).addScaledVector(CIMA, 1.3),
+        ladoD.clone().negate().addScaledVector(d, 0.5).addScaledVector(CIMA, 1.3),
+        d.clone().multiplyScalar(2.4).addScaledVector(CIMA, 1.4),
+        new THREE.Vector3(0, 2.2, 0).addScaledVector(lado, 0.4),
+      ], olhoFim, olharFim, terminar);
+    } else {
+      const frentePe = p.clone().addScaledVector(d, 0.45);
+      frentePe.y = chaoBase(frentePe.x, frentePe.z);
+      const trechos = [...ir(frentePe, d), { para: poseSentado(olhoFim, d, altura), dur: 0.65 }];
+      const alvo = p.clone().add(new THREE.Vector3(0, 0.45, 0));
+      const ladoS = new THREE.Vector3(-d.z, 0, d.x);
+      animar(inicio, trechos, 0.35, alvo, [
+        d.clone().multiplyScalar(2.2).addScaledVector(ladoS, 0.9).addScaledVector(CIMA, 0.9),
+        d.clone().multiplyScalar(2.2).addScaledVector(ladoS, -0.9).addScaledVector(CIMA, 0.9),
+        ladoS.clone().multiplyScalar(2.2).addScaledVector(CIMA, 1.0),
+        ladoS.clone().multiplyScalar(-2.2).addScaledVector(CIMA, 1.0),
+      ], olhoFim, olharFim, terminar);
     }
   };
 
   const levantar = (): void => {
-    if (!atual || !descanso || !emPe) return;
-    const p = emPe;
-    // Levanta no lugar de onde veio, olhando para onde estava olhando deitado ou sentado.
-    const f = olhando();
+    if (!atual || !descanso || !emPe || anima) return;
+    const a = descanso;
+    const volta = emPe;
+    const altura = atual.olhos ?? OLHOS;
+    controles.getTarget(olho);
+    const olhoAgora = olho.clone();
+    const { ponto: p, frente: d } = a;
     descanso = null;
     emPe = null;
     procura = 0;
-    pe = chaoBase(p.x, p.z);
     subida = 0;
-    olharDe(p.x, pe + olhos(), p.z, f.x, 0, f.z);
+    // Levanta do lado de onde veio (se ali dá para ficar em pé; senão, onde estava antes).
+    const deVolta = new THREE.Vector3(volta.x, 0, volta.z);
+    let pes: THREE.Vector3;
+    let frente: THREE.Vector3;
+    const trechos: Trecho[] = [];
+    let de: Pose;
+    let alvo: THREE.Vector3;
+    let direcoes: THREE.Vector3[];
+    if (a.descanso.jeito === 'deitar') {
+      const b = beirada(a, deVolta);
+      pes = atual.livre(b.pes.x, b.pes.z) ? b.pes : new THREE.Vector3(volta.x, chaoBase(volta.x, volta.z), volta.z);
+      frente = b.lado;
+      de = poseDeitado(olhoAgora, d, altura);
+      const olhoSentado = b.meio.clone().addScaledVector(b.lado, 0.12);
+      olhoSentado.y = p.y + altura * (1 - 0.82 / 1.6);
+      trechos.push({ para: poseSentado(olhoSentado, b.lado, altura), dur: 0.7 });
+      alvo = b.meio.clone().add(new THREE.Vector3(0, 0.5, 0));
+      direcoes = [b.lado.clone().multiplyScalar(2.3).addScaledVector(d, 0.5).addScaledVector(CIMA, 1.2), b.lado.clone().multiplyScalar(-2.3).addScaledVector(CIMA, 1.2), new THREE.Vector3(0, 2.2, 0)];
+    } else {
+      const fp = p.clone().addScaledVector(d, 0.45);
+      pes = atual.livre(fp.x, fp.z) ? new THREE.Vector3(fp.x, chaoBase(fp.x, fp.z), fp.z) : new THREE.Vector3(volta.x, chaoBase(volta.x, volta.z), volta.z);
+      frente = d.clone();
+      de = poseSentado(olhoAgora, d, altura);
+      alvo = p.clone().add(new THREE.Vector3(0, 0.6, 0));
+      const ladoS = new THREE.Vector3(-d.z, 0, d.x);
+      direcoes = [d.clone().multiplyScalar(2.2).addScaledVector(ladoS, 0.9).addScaledVector(CIMA, 0.9), ladoS.clone().multiplyScalar(2.2).addScaledVector(CIMA, 1.0)];
+    }
+    trechos.push({ para: poseDePe(pes, frente, altura), dur: 0.6 });
+    pe = pes.y;
+    const olhoFim = new THREE.Vector3(pes.x, pes.y + olhos(), pes.z);
+    animar(de, trechos, 0, alvo, direcoes, olhoFim, frente, () => olharDe(olhoFim.x, olhoFim.y, olhoFim.z, frente.x, 0, frente.z));
   };
 
   const mover = (dt: number): void => {
@@ -631,8 +868,14 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     moveuCoisa(o);
   };
   const pegar = (c: Coisa): void => {
-    if (!atual || mao || descanso || trocando) return;
+    if (!atual || mao || descanso || trocando || anima || pondo || voo) return;
+    if (c.objeto.userData.queimando) {
+      efeitos.aviso('Está pegando fogo: não dá para pegar!');
+      return;
+    }
     const o = c.objeto;
+    // Guarda onde a coisa estava no começo (para voltar inteira, se quebrar ou queimar).
+    if (!o.userData.origem) o.userData.origem = { posicao: o.position.clone(), giro: o.quaternion.clone() };
     o.updateWorldMatrix(true, true);
     caixa.setFromObject(o);
     caixa.getSize(tamanho);
@@ -668,7 +911,6 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const soltar = (): void => {
     if (!atual || !mao) return;
     const m = mao;
-    const o = m.coisa.objeto;
     controles.getTarget(olho);
     const v = vista();
     const f = olhando();
@@ -695,12 +937,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       lugar = olho.clone().addScaledVector(f, d);
       lugar.y = superficie(lugar.x, lugar.z, olho.y - 0.3) ?? chaoBase(lugar.x, lugar.z);
     }
-    const giro = o.getWorldQuaternion(new THREE.Quaternion());
-    o.userData.naMao = false;
-    mao = null;
-    colocar(o, new THREE.Vector3(lugar.x, lugar.y + m.baixo, lugar.z), giro);
-    procura = 0;
-    pisosVelhos = true;
+    por(lugar);
   };
   /** Trocou de lugar (ou saiu) com algo na mão: a coisa volta para onde estava. */
   const devolver = (): void => {
@@ -714,9 +951,297 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     mao = null;
   };
 
+
+  // ----- Pôr, jogar, quebrar e queimar -----
+  const efeitos = criarEfeitos(tela.parentElement ?? tela);
+  /** "a panela" → "A panela". */
+  const Maiuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+  /** Uma coisa indo da mão para onde foi posta (sem cair: pôr com a mão). */
+  let pondo: { coisa: Coisa; de: THREE.Vector3; para: THREE.Vector3; giro: THREE.Quaternion; t: number } | null = null;
+  /** Uma coisa no ar (jogada ou caindo), com o fundo `baixo` abaixo da origem dela. */
+  let voo: { coisa: Coisa; p: THREE.Vector3; v: THREE.Vector3; baixo: number; giro: THREE.Quaternion; gira: number } | null = null;
+  const GIRO_Y = new THREE.Vector3(0, 1, 0);
+
+  /** A coisa chegou onde ia: quebra, queima, assa ou só fica. */
+  const pousou = (c: Coisa, impacto: number): void => {
+    const o = c.objeto;
+    o.userData.naMao = false;
+    moveuCoisa(o);
+    pisosVelhos = true;
+    procura = 0;
+    o.updateWorldMatrix(true, true);
+    const meio = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    if (fogoEm(meio)) {
+      if (c.feito === 'barro') efeitos.aviso(`${Maiuscula(c.nome)} aguenta o fogo: a cerâmica é feita para ir ao fogo.`);
+      else if (c.feito === 'louca') efeitos.aviso(`${Maiuscula(c.nome)} aguenta o calor, mas fica pelando.`);
+      else if (c.feito === 'palha' || c.feito === 'madeira') {
+        efeitos.queimar(o, 'some');
+        efeitos.aviso(`${Maiuscula(c.nome)} pegou fogo!`);
+      } else if (c.feito === 'fruta') {
+        efeitos.queimar(o, 'assa');
+        efeitos.aviso(`${Maiuscula(c.nome)} assou no fogo.`);
+      }
+      return;
+    }
+    // Louça é mais frágil que barro; pôr com a mão (impacto 0) nunca quebra.
+    if ((c.feito === 'louca' && impacto > 2.5) || (c.feito === 'barro' && impacto > 3.2)) {
+      efeitos.quebrar(o);
+      efeitos.aviso(`${Maiuscula(c.nome)} caiu e quebrou!`);
+    }
+  };
+
+  /** Larga o que está na mão: põe com a mão em `lugar` ou, se é bem mais baixo que os pés, deixa cair lá. */
+  const por = (lugar: THREE.Vector3): void => {
+    if (!mao) return;
+    const m = mao;
+    const o = m.coisa.objeto;
+    const de = o.getWorldPosition(new THREE.Vector3());
+    const giro = m.giro0.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(GIRO_Y, giroDaVista() - m.olhar0));
+    mao = null;
+    procura = 0;
+    if (lugar.y < pe - 0.6) {
+      // Lá embaixo (do alto de uma mesa para o chão): cai.
+      const queda = Math.max(0.05, de.y - m.baixo - lugar.y);
+      const tf = Math.sqrt((2 * queda) / GRAVIDADE);
+      voo = { coisa: m.coisa, p: de, v: new THREE.Vector3((lugar.x - de.x) / tf, 0, (lugar.z - de.z) / tf), baixo: m.baixo, giro, gira: 0 };
+      return;
+    }
+    pondo = { coisa: m.coisa, de, para: new THREE.Vector3(lugar.x, lugar.y + m.baixo, lugar.z), giro, t: 0 };
+  };
+
+  /** Joga o que está na mão para cair em `alvo` (um arco, como uma pedra jogada). */
+  const jogar = (alvo: THREE.Vector3): void => {
+    if (!mao) return;
+    const m = mao;
+    const o = m.coisa.objeto;
+    const de = o.getWorldPosition(new THREE.Vector3());
+    const para = alvo.clone().add(new THREE.Vector3(0, m.baixo, 0));
+    const tf = THREE.MathUtils.clamp(de.distanceTo(para) / 7, 0.3, 1.1);
+    const v = para.clone().sub(de).divideScalar(tf).add(new THREE.Vector3(0, 0.5 * GRAVIDADE * tf, 0));
+    const giro = m.giro0.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(GIRO_Y, giroDaVista() - m.olhar0));
+    mao = null;
+    procura = 0;
+    voo = { coisa: m.coisa, p: de, v, baixo: m.baixo, giro, gira: movimentoReduzido() ? 0 : 5 };
+  };
+
+  const pertoDaParede = new THREE.Vector3();
+  /** Cada quadro: o que está sendo posto ou está no ar. */
+  const moverCoisas = (dt: number): void => {
+    if (pondo) {
+      const q = pondo;
+      q.t = Math.min(1, q.t + dt / (movimentoReduzido() ? 0.01 : 0.28));
+      const s = q.t * q.t * (3 - 2 * q.t);
+      const p = q.de.clone().lerp(q.para, s);
+      p.y += Math.sin(q.t * Math.PI) * 0.08;
+      colocar(q.coisa.objeto, p, q.giro);
+      if (q.t >= 1) {
+        pondo = null;
+        pousou(q.coisa, 0);
+      }
+    }
+    if (voo) {
+      const q = voo;
+      const passo = Math.min(dt, 0.05);
+      q.v.y -= GRAVIDADE * passo;
+      const prox = q.p.clone().addScaledVector(q.v, passo);
+      // Bateu numa parede: perde o embalo de lado e cai rente a ela.
+      const paredes = atual?.paredes;
+      const lado = Math.hypot(prox.x - q.p.x, prox.z - q.p.z);
+      if (paredes?.length && lado > 1e-4) {
+        raio.set(q.p, pertoDaParede.set(prox.x - q.p.x, 0, prox.z - q.p.z).normalize());
+        raio.near = 0;
+        raio.far = lado + 0.12;
+        if (raio.intersectObjects(paredes, false).length) {
+          q.v.x = q.v.z = 0;
+          prox.x = q.p.x;
+          prox.z = q.p.z;
+        }
+      }
+      const chao = superficie(prox.x, prox.z, q.p.y - q.baixo + 0.05) ?? chaoBase(prox.x, prox.z);
+      let chegou = false;
+      if (prox.y - q.baixo <= chao) {
+        prox.y = chao + q.baixo;
+        chegou = true;
+      }
+      if (q.gira) q.giro.premultiply(new THREE.Quaternion().setFromAxisAngle(GIRO_Y, q.gira * passo));
+      q.p.copy(prox);
+      colocar(q.coisa.objeto, prox, q.giro);
+      if (chegou) {
+        voo = null;
+        pousou(q.coisa, Math.abs(q.v.y));
+      }
+    }
+  };
+  /** Trocou de lugar ou saiu no meio: o que estava sendo posto ou no ar fica onde ia. */
+  const acabarCoisas = (): void => {
+    if (pondo) {
+      colocar(pondo.coisa.objeto, pondo.para, pondo.giro);
+      pondo.coisa.objeto.userData.naMao = false;
+      moveuCoisa(pondo.coisa.objeto);
+      pondo = null;
+    }
+    if (voo) {
+      const p = voo.p.clone();
+      p.y = chaoBase(p.x, p.z) + voo.baixo;
+      colocar(voo.coisa.objeto, p, voo.giro);
+      voo.coisa.objeto.userData.naMao = false;
+      moveuCoisa(voo.coisa.objeto);
+      voo = null;
+    }
+  };
+
+  /** Pôs a mão no fogo. */
+  const queimarMao = (): void => {
+    efeitos.queimou();
+    efeitos.aviso('Ai! O fogo queima: nunca ponha a mão no fogo.');
+    corpo.susto();
+  };
+
+  // ----- Apertar e segurar na tela (ou no meio da visão, com o mouse preso) -----
+  // Numa coisa: pega. Com algo na mão: põe no lugar apertado (se é perto) ou joga lá (se é longe).
+  // No fogo: queima a mão.
+  type Gesto = 'pegar' | 'longe' | 'fogo' | 'por' | 'jogar';
+  const SEGURAR = 450; // ms
+  const anel = document.createElement('div');
+  anel.className = 'segurar';
+  anel.hidden = true;
+  anel.setAttribute('aria-hidden', 'true');
+  (tela.parentElement ?? tela).append(anel);
+  let aperto: { id: number; x: number; y: number; anda: number; espera: number } | null = null;
+  const ndc = new THREE.Vector2();
+  /** O que se apertou: um ponto e o que há nele (null: o chão, achado pela altura dos pés). */
+  interface Toque {
+    point: THREE.Vector3;
+    distance: number;
+    object: THREE.Object3D | null;
+    face?: THREE.Face | null;
+    coisa?: Coisa | null;
+  }
+  const chaoDoToque = new THREE.Plane();
+  /** O que está no ponto (x, y) da tela (no meio dela, com o mouse preso). */
+  const naTela = (x: number, y: number): Toque | undefined => {
+    const r = tela.getBoundingClientRect();
+    if (document.pointerLockElement === tela) {
+      x = r.left + r.width / 2;
+      y = r.top + r.height / 2;
+    }
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    raio.setFromCamera(ndc, controles.camera);
+    raio.near = 0;
+    raio.far = 40;
+    const h: Toque | undefined = raio.intersectObject(opcoes.cena, true).find((x) => tapaVista(x.object));
+    // Uma coisa cuja caixa o raio cruza antes do que ele acertou, ou logo atrás (a boca de um
+    // cesto, ou um cesto encostado numa pessoa): não precisa de pontaria perfeita.
+    const c = coisaNoRaio(raio.ray, (h?.distance ?? 40) + (h && !ehFogo(h.object) ? 0.35 : 0.05));
+    if (c && (!h || coisaDe(h.object) !== c.coisa)) {
+      return { point: raio.ray.at(c.distancia, new THREE.Vector3()), distance: c.distancia, object: c.coisa.objeto, coisa: c.coisa };
+    }
+    if (h) return h;
+    // Nada acertado: o chão onde se pisa, se o raio desce até ele.
+    chaoDoToque.set(CIMA, -pe);
+    const p = raio.ray.intersectPlane(chaoDoToque, new THREE.Vector3());
+    return p ? { point: p, distance: p.distanceTo(raio.ray.origin), object: null } : undefined;
+  };
+  const gestoEm = (h: Toque | undefined): Gesto | null => {
+    if (!h || !atual || anima || descanso || trocando || pondo || voo) return null;
+    controles.getTarget(olho);
+    const longe = h.point.distanceTo(olho);
+    if (mao) return longe <= 2.6 ? 'por' : 'jogar';
+    if (ehFogo(h.object)) return longe <= 2.8 ? 'fogo' : null;
+    const c = h.coisa ?? coisaDe(h.object);
+    if (!c || c.objeto.userData.queimando) return null;
+    return longe <= ALCANCE_MAO + 0.4 ? 'pegar' : 'longe';
+  };
+  const cancelarAperto = (): void => {
+    if (!aperto) return;
+    clearTimeout(aperto.espera);
+    aperto = null;
+    anel.hidden = true;
+    anel.classList.remove('enchendo');
+  };
+  const fazerGesto = (x: number, y: number): void => {
+    const h = naTela(x, y);
+    const g = gestoEm(h);
+    if (!g || !h) return;
+    if (g === 'pegar') {
+      const c = h.coisa ?? coisaDe(h.object);
+      if (c) pegar(c);
+    } else if (g === 'longe') efeitos.aviso('Está longe: chegue mais perto para pegar.');
+    else if (g === 'fogo') queimarMao();
+    else if (g === 'jogar') jogar(h.point);
+    else if (g === 'por' && mao) {
+      // Numa superfície de cima: ali; senão, no que houver embaixo, rente ao que se apertou.
+      const normal = h.face && h.object ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : CIMA;
+      let lugar = h.point.clone();
+      if (normal.y <= 0.55) {
+        lugar = h.point.clone().addScaledVector(raio.ray.direction, -(0.05 + mao.meia));
+        lugar.y = superficie(lugar.x, lugar.z, h.point.y) ?? chaoBase(lugar.x, lugar.z);
+      }
+      controles.getTarget(olho);
+      if (Math.hypot(lugar.x - olho.x, lugar.z - olho.z) < 0.3 + mao.meia) soltar();
+      else por(lugar);
+    }
+  };
+  tela.addEventListener(
+    'pointerdown',
+    (e) => {
+      cancelarAperto();
+      delete tela.dataset.segurou;
+      if (!atual || anima || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (!gestoEm(naTela(e.clientX, e.clientY))) return;
+      const r = (tela.parentElement ?? tela).getBoundingClientRect();
+      const preso = document.pointerLockElement === tela;
+      anel.style.left = `${preso ? r.width / 2 : e.clientX - r.left}px`;
+      anel.style.top = `${preso ? r.height / 2 : e.clientY - r.top}px`;
+      anel.hidden = false;
+      anel.classList.remove('enchendo');
+      void anel.offsetWidth;
+      anel.classList.add('enchendo');
+      const { clientX: x, clientY: y } = e;
+      aperto = {
+        id: e.pointerId,
+        x,
+        y,
+        anda: 0,
+        espera: window.setTimeout(() => {
+          cancelarAperto();
+          tela.dataset.segurou = '1';
+          fazerGesto(x, y);
+        }, SEGURAR),
+      };
+    },
+    { capture: true },
+  );
+  tela.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!aperto || e.pointerId !== aperto.id) return;
+      // Arrastar é olhar em volta, não segurar.
+      aperto.anda += Math.abs(e.movementX) + Math.abs(e.movementY);
+      if (aperto.anda > 12 || Math.hypot(e.clientX - aperto.x, e.clientY - aperto.y) > 12) cancelarAperto();
+    },
+    { capture: true },
+  );
+  for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    tela.addEventListener(tipo, (e) => {
+      if (aperto && e.pointerId === aperto.id) cancelarAperto();
+    });
+  }
+
   const quadro = (dt: number): void => {
     if (!atual) return;
     if (++idadePisos > 600) pisosVelhos = true;
+    efeitos.quadro(dt);
+    moverCoisas(dt);
+    if (anima) {
+      // Andar ou pular no meio da animação pula para o fim dela.
+      const quer = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].some((k) => teclas.has(k));
+      if (quer || Math.hypot(eixoX, eixoY) > 0.5) acabarAnimacao();
+      else {
+        quadroAnimacao(dt);
+        return;
+      }
+    }
     mover(dt);
     if (!descanso) {
       // Os pés: no chão, em cima de algo, ou no ar (subindo, ou caindo do que se desceu).
@@ -770,6 +1295,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     descansar,
     levantar,
     descansando: () => descanso,
+    animando: () => anima !== null,
     coisaNaMira: () => (descanso || mao ? null : naMira),
     pegar,
     soltar,

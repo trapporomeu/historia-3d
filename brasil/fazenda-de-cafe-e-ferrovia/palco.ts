@@ -250,6 +250,11 @@ export function criarPalco(host: HTMLElement): Palco {
   let inicio = { x: 0, y: 0 };
   renderer.domElement.addEventListener('pointerdown', (e) => (inicio = { x: e.clientX, y: e.clientY }));
   renderer.domElement.addEventListener('pointerup', (e) => {
+    // Apertou e segurou para pegar, pôr ou jogar (primeira pessoa): soltar não escolhe nada.
+    if (renderer.domElement.dataset.segurou) {
+      delete renderer.domElement.dataset.segurou;
+      return;
+    }
     if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) >= 6) return;
     const p = tocar(e);
     selecionar(p?.id ?? null);

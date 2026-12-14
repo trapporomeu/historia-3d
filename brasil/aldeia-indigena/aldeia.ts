@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { parte } from './partes';
+import { marcarFogo } from './descanso';
 import { criarRede } from './rede';
 import { arara, arco, boneco, cachorro, cocar, peixe, type Boneco } from './gente';
 
@@ -337,6 +338,7 @@ function yanomami(r: () => number): { grupo: THREE.Group; pecas: PecaPronta[]; c
     const chama = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 7), matChama);
     chama.position.y = 0.48;
     fogo.add(chama);
+    marcarFogo(fogo, 0.55);
     chamas.push(chama);
     fogo.position.copy(c);
     familias.add(fogo);
@@ -429,7 +431,7 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   }
   const fogoBeiju = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.24, 6), new THREE.MeshStandardMaterial({ color: '#ffb347', emissive: '#ff7a1a', emissiveIntensity: 0.9 }));
   fogoBeiju.position.set(0, 0.12, 0.62);
-  beiju.add(fogoBeiju);
+  beiju.add(marcarFogo(fogoBeiju, 0.3));
   const aB = (3 * Math.PI) / 8;
   grupoXingu.add(por(beiju, Math.cos(aB) * 6.3, Math.sin(aB) * 6.3, aB + Math.PI));
   xingu.push({ id: 'mulher-beiju', objeto: beiju, ancora: acima(mulher) });

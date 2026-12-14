@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import type { Interior, PecaPronta } from './casa-xinguana';
 import { arco, boneco, cachorro, type Boneco } from './gente';
-import { marcarPegavel } from './descanso';
+import { marcarFogo, marcarPegavel } from './descanso';
 import { parte } from './partes';
 import { criarRede } from './rede';
 import { OLHOS } from './primeira-pessoa';
@@ -254,7 +254,7 @@ export function criarCasaYanomami(): Interior {
       g.add(luz);
       luzes.push(luz);
     }
-    fogos.add(g);
+    fogos.add(marcarFogo(g, 0.45));
     rodas.push({ x: f.x, z: f.y, r: 0.5 + FOLGA });
     // Redes: duas dos lados do fogo (do corredor até o fundo) e uma atrás dele.
     const cor = (i: number): string => coresRede[(k + i) % coresRede.length];
@@ -288,7 +288,7 @@ export function criarCasaYanomami(): Interior {
     cacho.position.set(p.x, alto - 0.9, p.y);
     const corda = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 4), matPostinho);
     corda.position.set(p.x, alto - 0.05, p.y);
-    bananas.add(marcarPegavel(cacho, 'o cacho de banana'), corda);
+    bananas.add(marcarPegavel(cacho, 'o cacho de banana', 'fruta'), corda);
   }
   grupo.add(bananas);
   const pb = naFamilia(0, 0.9, 15.6);
@@ -310,7 +310,7 @@ export function criarCasaYanomami(): Interior {
   }
   const pc = naFamilia(0, 0.75, 16.0);
   cesto.position.set(pc.x, 0, pc.y);
-  grupo.add(marcarPegavel(cesto, 'o cesto'));
+  grupo.add(marcarPegavel(cesto, 'o cesto', 'palha'));
   peca('yano-cesto', cesto, new THREE.Vector3(0, 0.9, 0));
 
   // Arcos e flechas compridas, encostados num esteio do corredor.

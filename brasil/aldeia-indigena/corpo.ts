@@ -3,7 +3,10 @@
  * (avatar.ts): os braços e as mãos ficam sempre na parte de baixo da tela
  * (presos na câmera) e balançam ao andar; a aba do chapéu ou do boné aparece
  * em cima; o tronco, as pernas e os pés acompanham para onde se olha e
- * aparecem quando se olha para baixo.
+ * aparecem quando se olha para baixo. Visto de fora (a câmera sai do olho ao
+ * deitar e ao sentar, para mostrar o corpo se ajeitando), ganha cabeça,
+ * cabelo, chapéu e braços, e cada pose (de pé, sentado, deitado) vira uma Pose
+ * que dá para misturar com outra, quadro a quadro.
  */
 import * as THREE from 'three';
 import { aoMudarAvatar, avatar, type Avatar } from './avatar';
@@ -17,12 +20,63 @@ const BY = -0.15;
 const BZ = -0.36;
 /** Deitado, quanto a cabeça fica mais alta que os pés (radianos). */
 const INCLINADO = 0.18;
-const noCorpo = new THREE.Vector3();
 const OURO = '#d4a23a';
 const PALHA = '#d8c27a';
 
 /** De pé (andando), sentado num banco ou cadeira, ou deitado numa rede, cama ou esteira. */
 export type Postura = 'pe' | 'sentado' | 'deitado';
+
+/** Onde e como o corpo está: dá para misturar duas (misturarPoses) numa animação. */
+export interface Pose {
+  /** Onde fica o pé do corpo (a origem do grupo, embaixo dos olhos de quem está de pé). */
+  posicao: THREE.Vector3;
+  giro: THREE.Quaternion;
+  /** 0: pernas retas; 1: sentado (coxas para a frente, canelas para baixo). */
+  dobra: number;
+  /** 1: corpo redondo; 0,55: achatado, deitado. */
+  achata: number;
+  /** 0: parado; 1: andando (as pernas e os braços balançam com a fase). */
+  passo: number;
+  fase: number;
+  /** Altura dos olhos de pé (a escala do corpo). */
+  olhos: number;
+}
+
+const giroPara = (frente: THREE.Vector3, inclina = 0): THREE.Quaternion =>
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(inclina, Math.atan2(-frente.x, -frente.z), 0, 'YXZ'));
+
+/** De pé, com os pés em `pes`, olhando para `frente` (no chão). */
+export function poseDePe(pes: THREE.Vector3, frente: THREE.Vector3, olhos: number): Pose {
+  return { posicao: pes.clone(), giro: giroPara(frente), dobra: 0, achata: 1, passo: 0, fase: 0, olhos };
+}
+
+/** Sentado com os olhos em `olho`, de frente para `frente`. */
+export function poseSentado(olho: THREE.Vector3, frente: THREE.Vector3, olhos: number): Pose {
+  return { posicao: new THREE.Vector3(olho.x, olho.y - olhos, olho.z), giro: giroPara(frente), dobra: 1, achata: 1, passo: 0, fase: 0, olhos };
+}
+
+/** Deitado de costas com os olhos em `olho`; `frente` vai da cabeça para os pés. */
+export function poseDeitado(olho: THREE.Vector3, frente: THREE.Vector3, olhos: number): Pose {
+  const e = olhos / 1.6;
+  // A cabeça um pouco mais alta (como num travesseiro), para os pés aparecerem por cima do peito;
+  // os olhos ficam um pouco acima e para trás do pescoço do boneco.
+  const giro = giroPara(frente, Math.PI / 2 - INCLINADO);
+  const noCorpo = new THREE.Vector3(0, olhos + 0.16 * e, -0.08 * e).applyQuaternion(giro);
+  return { posicao: olho.clone().sub(noCorpo), giro, dobra: 0, achata: 0.55, passo: 0, fase: 0, olhos };
+}
+
+/** O meio do caminho entre duas poses (t de 0 a 1). */
+export function misturarPoses(a: Pose, b: Pose, t: number): Pose {
+  return {
+    posicao: a.posicao.clone().lerp(b.posicao, t),
+    giro: a.giro.clone().slerp(b.giro, t),
+    dobra: a.dobra + (b.dobra - a.dobra) * t,
+    achata: a.achata + (b.achata - a.achata) * t,
+    passo: a.passo + (b.passo - a.passo) * t,
+    fase: a.fase + (b.fase - a.fase) * t,
+    olhos: a.olhos + (b.olhos - a.olhos) * t,
+  };
+}
 
 export interface Corpo {
   /** O tronco e as pernas (vai na cena). */
@@ -37,6 +91,12 @@ export interface Corpo {
    * para os pés.
    */
   quadro(olho: THREE.Vector3, frente: THREE.Vector3, andou: number, olhos: number, parado: boolean, postura?: Postura): void;
+  /** Põe o corpo nesta pose (numa animação, com a câmera de fora). */
+  posar(p: Pose): void;
+  /** Visto de fora: aparecem a cabeça e os braços do corpo, e somem os da câmera. */
+  deFora(sim: boolean): void;
+  /** As mãos dão um tranco para trás (encostou no fogo). */
+  susto(): void;
 }
 
 /** Tira o que havia (liberando a memória da placa de vídeo). */
@@ -62,12 +122,17 @@ export function criarCorpo(): Corpo {
   const corpo = new THREE.Group();
   grupo.add(corpo);
   const pernas = [new THREE.Group(), new THREE.Group()];
+  // Só para quando a câmera olha de fora: cabeça (com cabelo, chapéu, óculos) e braços.
+  const cabeca = new THREE.Group();
+  const bracosFora = [new THREE.Group(), new THREE.Group()];
+  let deFora = false;
   /** O joelho de cada perna (dobra ao sentar). */
   let joelhos: THREE.Group[] = [];
 
   /** Monta tudo de novo com a roupa do personagem. */
   const vestir = (a: Avatar): void => {
-    for (const g of [bracoE, bracoD, aba, corpo, ...pernas]) esvaziar(g);
+    for (const g of [bracoE, bracoD, aba, corpo, ...pernas, cabeca, ...bracosFora]) esvaziar(g);
+    corpo.add(cabeca, ...bracosFora);
 
     // ----- Braços, no espaço da câmera (olhando para -z) -----
     const braco = (g: THREE.Group, lado: number): void => {
@@ -161,6 +226,98 @@ export function criarCorpo(): Corpo {
       quadril.add(coxa, joelho);
       corpo.add(quadril);
     });
+
+    // ----- Cabeça e braços do corpo (só visto de fora) -----
+    const pele = mat(a.pele);
+    const pescoco = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8), pele);
+    pescoco.position.set(0, 1.39, 0.16);
+    const rosto = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), pele);
+    rosto.position.set(0, 1.5, 0.13);
+    rosto.scale.set(0.92, 1.05, 1);
+    cabeca.add(pescoco, rosto);
+    const escuro = mat('#2a1d16');
+    for (const x of [-0.04, 0.04]) {
+      const olho = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), escuro);
+      olho.position.set(x, 1.52, 0.025);
+      cabeca.add(olho);
+    }
+    const nariz = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.04, 6), pele);
+    nariz.rotation.x = -Math.PI / 2;
+    nariz.position.set(0, 1.49, 0.01);
+    cabeca.add(nariz);
+    // Cabelo: uma calota por cima, mais o que cada estilo tem.
+    const corCabelo = mat(a.corCabelo);
+    const calota = (r: number, ate: number): THREE.Mesh => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, ate), corCabelo);
+      m.position.set(0, 1.52, 0.15);
+      m.rotation.x = -0.35;
+      return m;
+    };
+    if (a.cabelo === 'curto') cabeca.add(calota(0.124, Math.PI * 0.5));
+    if (a.cabelo === 'cacheado') {
+      const c = calota(0.15, Math.PI * 0.58);
+      c.position.y = 1.53;
+      cabeca.add(c);
+    }
+    if (a.cabelo === 'comprido' || a.cabelo === 'coque' || a.cabelo === 'trancas') cabeca.add(calota(0.126, Math.PI * 0.55));
+    if (a.cabelo === 'comprido') {
+      const costas = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.06), corCabelo);
+      costas.position.set(0, 1.36, 0.25);
+      cabeca.add(costas);
+    }
+    if (a.cabelo === 'coque') {
+      const coque = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), corCabelo);
+      coque.position.set(0, 1.6, 0.25);
+      cabeca.add(coque);
+    }
+    if (a.cabelo === 'trancas') {
+      for (const x of [-0.09, 0.09]) {
+        const tranca = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.32, 6), corCabelo);
+        tranca.position.set(x, 1.32, 0.22);
+        cabeca.add(tranca);
+      }
+    }
+    // O que vai na cabeça.
+    if (a.cabeca === 'chapeu' || a.cabeca === 'chapeu-palha') {
+      const m = mat(a.cabeca === 'chapeu-palha' ? PALHA : a.corCabeca);
+      const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.11, 14), m);
+      copa.position.set(0, 1.66, 0.13);
+      const abaFora = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.015, 24), m);
+      abaFora.position.set(0, 1.6, 0.13);
+      cabeca.add(copa, abaFora);
+    } else if (a.cabeca === 'bone' || a.cabeca === 'lenco') {
+      const m = mat(a.corCabeca);
+      const topo = new THREE.Mesh(new THREE.SphereGeometry(0.127, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), m);
+      topo.position.set(0, 1.53, 0.13);
+      cabeca.add(topo);
+      if (a.cabeca === 'bone') {
+        const pala = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.11), m);
+        pala.position.set(0, 1.55, -0.02);
+        cabeca.add(pala);
+      }
+    }
+    if (a.oculos) {
+      for (const x of [-0.043, 0.043]) {
+        const lente = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.005, 6, 14), escuro);
+        lente.position.set(x, 1.52, 0.012);
+        cabeca.add(lente);
+      }
+    }
+    // Braços pendurados nos ombros (giram no ombro).
+    [-1, 1].forEach((lado, i) => {
+      const g = bracosFora[i];
+      g.position.set(lado * 0.2, 1.31, 0.2);
+      const cima = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.3, 8), mat(a.camisa));
+      cima.position.y = -0.15;
+      const baixoBraco = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.038, 0.27, 8), mat(a.mangasCompridas ? a.camisa : a.pele));
+      baixoBraco.position.y = -0.43;
+      const maoFora = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.04), pele);
+      maoFora.position.y = -0.61;
+      g.add(cima, baixoBraco, maoFora);
+      g.rotation.z = lado * 0.08;
+    });
+    cabeca.visible = deFora;
+    for (const b of bracosFora) b.visible = deFora;
     // Não é tocável: só aparece.
     grupo.traverse((o) => (o.raycast = () => {}));
     bracos.traverse((o) => (o.raycast = () => {}));
@@ -178,39 +335,57 @@ export function criarCorpo(): Corpo {
   };
   mostrar(false);
 
+  const posar = (p: Pose): void => {
+    const e = p.olhos / 1.6;
+    corpo.scale.set(e, e, e * p.achata);
+    grupo.quaternion.copy(p.giro);
+    grupo.position.copy(p.posicao);
+    const s = Math.sin(p.fase) * p.passo;
+    pernas[0].rotation.x = p.dobra * (Math.PI / 2) + s * 0.55;
+    pernas[1].rotation.x = p.dobra * (Math.PI / 2) - s * 0.55;
+    for (const j of joelhos) j.rotation.x = -p.dobra * (Math.PI / 2);
+    // Braços: balançam ao contrário das pernas; sentado, as mãos vão para o colo.
+    bracosFora[0].rotation.x = -s * 0.5 + p.dobra * 0.7;
+    bracosFora[1].rotation.x = s * 0.5 + p.dobra * 0.7;
+  };
+
+  let assusta = 0;
+
   return {
     grupo,
     bracos,
     mostrar,
+    posar,
+    susto: () => {
+      assusta = 1;
+    },
+    deFora: (sim) => {
+      deFora = sim;
+      cabeca.visible = sim;
+      for (const b of bracosFora) b.visible = sim;
+      bracos.visible = visivel && !sim;
+    },
     quadro: (olho, frente, andou, olhos, parado, postura = 'pe') => {
+      // O tranco das mãos (fogo) vai passando.
+      bracos.position.set(0, -0.07 * assusta, 0.16 * assusta);
+      assusta = assusta < 0.01 ? 0 : assusta * 0.9;
       const escala = olhos / 1.6;
       corpo.scale.setScalar(escala);
       // Descansando, os braços saem da frente da visão (dá para olhar o teto, o céu).
-      bracos.visible = visivel && postura === 'pe';
+      bracos.visible = visivel && postura === 'pe' && !deFora;
       if (postura === 'deitado') {
-        // Deitado de costas: a frente do corpo para cima e os pés para "frente", com a cabeça
-        // um pouco mais alta (como num travesseiro), para os pés aparecerem por cima do peito.
-        // O boneco é redondo; deitado, a largura dos ombros viraria a grossura do corpo: achata.
-        corpo.scale.set(escala, escala, escala * 0.55);
-        grupo.rotation.set(Math.PI / 2 - INCLINADO, Math.atan2(-frente.x, -frente.z), 0, 'YXZ');
-        // Os olhos ficam um pouco acima e para trás do pescoço do boneco (como o queixo e o peito vistos de quem está deitado).
-        grupo.position.set(0, 0, 0);
-        noCorpo.set(0, olhos + 0.16 * escala, -0.08 * escala).applyEuler(grupo.rotation);
-        grupo.position.copy(olho).sub(noCorpo);
-        for (const p of pernas) p.rotation.x = 0;
-        for (const j of joelhos) j.rotation.x = 0;
+        posar(poseDeitado(olho, frente, olhos));
+        balanco = 0;
+        return;
+      }
+      if (postura === 'sentado') {
+        // Coxas para a frente, canelas para baixo.
+        posar(poseSentado(olho, frente, olhos));
         balanco = 0;
         return;
       }
       grupo.rotation.set(0, Math.atan2(-frente.x, -frente.z), 0, 'YXZ');
       grupo.position.set(olho.x, olho.y - olhos, olho.z);
-      if (postura === 'sentado') {
-        // Coxas para a frente, canelas para baixo.
-        for (const p of pernas) p.rotation.x = Math.PI / 2;
-        for (const j of joelhos) j.rotation.x = -Math.PI / 2;
-        balanco = 0;
-        return;
-      }
       for (const j of joelhos) j.rotation.x = 0;
       fase += andou * 5.5;
       // O balanço cresce quando se anda e some aos poucos ao parar.

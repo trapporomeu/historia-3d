@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { parte, type Casa } from './partes';
 import { balaio, boneco, type Boneco } from './gente';
-import { marcarDescanso, marcarPegavel } from './descanso';
+import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
 
 export const OLHOS = 1.6;
 
@@ -596,6 +596,7 @@ export function fogo(tamanho = 1): { grupo: THREE.Group; chamas: THREE.Mesh[]; l
   const luz = new THREE.PointLight('#ff9a4a', 2.5 * tamanho, 6, 1.6);
   luz.position.y = 0.5;
   g.add(luz);
+  marcarFogo(g, 0.35 * tamanho);
   return { grupo: g, chamas, luz };
 }
 
@@ -882,7 +883,7 @@ function casaGrande(): Interior {
   for (let k = 0; k < 6; k++) {
     const prato = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.02, 16), mat('#ffffff', { roughness: 0.2 }));
     prato.position.set(-2.2 + k * 0.88, 0.83, k % 2 ? 0.38 : -0.38);
-    mesaJ.add(marcarPegavel(prato, 'o prato'));
+    mesaJ.add(marcarPegavel(prato, 'o prato', 'louca'));
   }
   const fruteira = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.1, 0.15, 16), mat('#d8dde0', { metalness: 0.7, roughness: 0.25 }));
   fruteira.position.y = 0.9;
@@ -1132,7 +1133,7 @@ function senzala(): Interior {
   const panela = pote('#5a3a2a', 0.7);
   panela.position.set(0.0, 0.12, 0.0);
   panela.scale.set(1, 0.7, 1);
-  fogueira.add(marcarPegavel(panela, 'a panela de barro'));
+  fogueira.add(marcarPegavel(panela, 'a panela de barro', 'barro'));
   o.add(fogueira, 0, 0, -2.9);
   o.obstaculo(0, -2.9, 1.0, 1.0);
   peca('fogo-senzala', fogueira, new THREE.Vector3(0, 1.3, 0));

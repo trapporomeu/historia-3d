@@ -13,7 +13,7 @@
  * sobre os Kamaiurá: lugar de guardar polvilho e mandioca.
  */
 import * as THREE from 'three';
-import { marcarDescanso, marcarPegavel } from './descanso';
+import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
 import { arara, arco, boneco, type Boneco } from './gente';
 import { parte } from './partes';
 import { criarRede } from './rede';
@@ -342,7 +342,8 @@ export function criarCasaXinguana(): Interior {
   torrador.add(luzFogo);
   const TORRADOR = new THREE.Vector2(-2.7, -2.3);
   torrador.position.set(TORRADOR.x, 0, TORRADOR.y);
-  grupo.add(torrador);
+  // A chapa de torrar beiju e o fogo embaixo dela: quentes.
+  grupo.add(marcarFogo(torrador, 0.6));
   peca('torrador', torrador, new THREE.Vector3(0, 1.1, 0));
 
   // Panelas grandes de barro.
@@ -367,7 +368,7 @@ export function criarCasaXinguana(): Interior {
   ] as const) {
     const p = panela(r0, a0, cor);
     p.position.set(x, 0, z);
-    panelas.add(marcarPegavel(p, 'a panela de barro'));
+    panelas.add(marcarPegavel(p, 'a panela de barro', 'barro'));
   }
   panelas.position.set(2.5, 0, -2.9);
   grupo.add(panelas);
@@ -460,7 +461,7 @@ export function criarCasaXinguana(): Interior {
   b2.rotation.y = 2.2;
   bancos.add(b1, b2);
   // Dá para sentar neles e também levar para outro lugar (e sentar lá).
-  for (const b of [b1, b2]) marcarPegavel(marcarDescanso(b, 'sentar', 'no banco', [0, 0.47, 0], [0, 0, 1]), 'o banco');
+  for (const b of [b1, b2]) marcarPegavel(marcarDescanso(b, 'sentar', 'no banco', [0, 0.47, 0], [0, 0, 1]), 'o banco', 'madeira');
   bancos.position.set(2.3, 0, 1.5);
   grupo.add(bancos);
   peca('bancos', bancos, new THREE.Vector3(0.4, 0.9, 0));

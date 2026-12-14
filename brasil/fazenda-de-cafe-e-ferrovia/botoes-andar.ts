@@ -151,6 +151,7 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
   let mostrado = '';
   /** O botão do meio (e a tecla F): soltar o que está na mão, levantar, pegar o que se olha, ou deitar e sentar. */
   const trocar = (): void => {
+    if (andar.animando()) return;
     if (andar.segurando()) andar.soltar();
     else if (andar.descansando()) andar.levantar();
     else {
@@ -173,7 +174,7 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
     let rotulo = '';
     let curtoTexto = '';
     let nome = '';
-    if (ligado) {
+    if (ligado && !andar.animando()) {
       const s = andar.segurando();
       const d = andar.descansando();
       const c = s || d ? null : andar.coisaNaMira();

@@ -743,3 +743,72 @@ html.capa, html.capa body { background: transparent; }
     line-height: 1.35;
   }
 }
+
+/* ---------- Joguinho: aviso curto, ardor do fogo e o anel de apertar e segurar ---------- */
+.aviso-jogo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8.4rem;
+  z-index: 3;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  padding: 0.5rem 0.95rem;
+  border-radius: 1rem;
+  background: var(--flutuante);
+  box-shadow: var(--sombra);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(0.4rem);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.aviso-jogo.visivel { opacity: 1; transform: none; }
+@media (max-width: 820px) { .aviso-jogo { bottom: 8rem; font-size: 0.85rem; } }
+/* O ardor de quem pôs a mão no fogo: a borda da tela fica vermelha e passa. */
+.ardor {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 70%, transparent 35%, rgb(230 70 20 / 0.45) 75%, rgb(170 20 10 / 0.7));
+}
+.ardor.agora { animation: ardor 1.2s ease-out; }
+@keyframes ardor {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* Apertando e segurando numa coisa: um anel que enche; cheio, pega. */
+@property --enche {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.segurar {
+  position: absolute;
+  z-index: 3;
+  width: 3.4rem;
+  height: 3.4rem;
+  margin: -1.7rem 0 0 -1.7rem;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(var(--acento) calc(var(--enche) * 1turn), rgb(255 255 255 / 0.35) 0);
+  mask: radial-gradient(circle, transparent 58%, #000 60%);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
+}
+.segurar[hidden] { display: none; }
+.segurar.enchendo { animation: encher 0.45s linear forwards; }
+@keyframes encher {
+  from { --enche: 0; }
+  to { --enche: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ardor.agora { animation-duration: 0.6s; }
+  .aviso-jogo { transition: none; }
+}
