@@ -11,10 +11,11 @@
  * (ao casar, a mulher pendura a rede perto da do marido e faz um fogo novo).
  */
 import * as THREE from 'three';
-import { marcarDescanso } from './descanso';
 import type { Interior, PecaPronta } from './casa-xinguana';
 import { arco, boneco, cachorro, type Boneco } from './gente';
+import { marcarPegavel } from './descanso';
 import { parte } from './partes';
+import { criarRede } from './rede';
 import { OLHOS } from './primeira-pessoa';
 
 // Longe da maquete e da casa do Xingu (que fica em x = 600).
@@ -97,16 +98,6 @@ const TERRA = textura(256, 256, 31, (c, r) => {
   }
 });
 TERRA.repeat.set(10, 10);
-
-/** Rede entre dois pontos, com a barriga caída. */
-function rede(de: THREE.Vector3, ate: THREE.Vector3, m: THREE.Material, barriga = 0.65): THREE.Mesh {
-  const meio = de.clone().lerp(ate, 0.5);
-  meio.y -= barriga;
-  const curva = new THREE.QuadraticBezierCurve3(de, meio, ate);
-  const r = new THREE.Mesh(new THREE.TubeGeometry(curva, 16, 0.16, 7, false), m);
-  const cabeca = curva.getPoint(0.3);
-  return marcarDescanso(r, 'deitar', 'na rede', [cabeca.x, cabeca.y + 0.02, cabeca.z], [ate.x - de.x, 0, ate.z - de.z]);
-}
 
 /** Arco de toro deitado no raio r, na altura y, sem o pedaço da passagem. */
 function aro(r: number, y: number, grossura: number, m: THREE.Material): THREE.Mesh {
@@ -214,7 +205,8 @@ export function criarCasaYanomami(): Interior {
   const luzes: THREE.PointLight[] = [];
   const rodas: { x: number; z: number; r: number }[] = [...esteios];
   const segmentos: { a: THREE.Vector2; b: THREE.Vector2 }[] = [];
-  const coresRede = ['#ede4cf', '#d9c7a2', '#a88a5a', '#e6dcc4'].map((c) => mat(c, { side: THREE.DoubleSide }));
+  // Redes de algodão (cru ou tingido de urucum) e uma de cipó, mais escura.
+  const coresRede = ['#ede4cf', '#c0573a', '#a88a5a', '#e6dcc4'];
   const matPostinho = mat('#6b4e33');
   /** Ponto de uma família: rumo da família + desvio de lado (m) e raio. */
   const naFamilia = (k: number, lado: number, r: number): THREE.Vector2 => {
@@ -229,10 +221,10 @@ export function criarCasaYanomami(): Interior {
     redes.add(m);
     rodas.push({ x: p.x, z: p.y, r: 0.06 + FOLGA });
   };
-  const pendura = (a: THREE.Vector2, b: THREE.Vector2, y: number, m: THREE.Material): void => {
+  const pendura = (a: THREE.Vector2, b: THREE.Vector2, y: number, cor: string): void => {
     postinho(a, y + 0.25);
     postinho(b, y + 0.25);
-    redes.add(rede(new THREE.Vector3(a.x, y, a.y), new THREE.Vector3(b.x, y, b.y), m));
+    redes.add(criarRede(new THREE.Vector3(a.x, y, a.y), new THREE.Vector3(b.x, y, b.y), { cor, barriga: 0.65, largura: 1.3, fechada: cor === '#a88a5a' }));
     segmentos.push({ a, b });
   };
   const fogoPos: THREE.Vector2[] = [];
@@ -265,7 +257,7 @@ export function criarCasaYanomami(): Interior {
     fogos.add(g);
     rodas.push({ x: f.x, z: f.y, r: 0.5 + FOLGA });
     // Redes: duas dos lados do fogo (do corredor até o fundo) e uma atrás dele.
-    const cor = (i: number): THREE.Material => coresRede[(k + i) % coresRede.length];
+    const cor = (i: number): string => coresRede[(k + i) % coresRede.length];
     pendura(naFamilia(k, -1.7, 15.3), naFamilia(k, -1.7, 19.0), 1.25, cor(0));
     pendura(naFamilia(k, 1.7, 15.3), naFamilia(k, 1.7, 19.0), 1.25, cor(1));
     pendura(naFamilia(k, -1.15, 18.75), naFamilia(k, 1.15, 18.75), 1.15, cor(2));
@@ -296,7 +288,7 @@ export function criarCasaYanomami(): Interior {
     cacho.position.set(p.x, alto - 0.9, p.y);
     const corda = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 4), matPostinho);
     corda.position.set(p.x, alto - 0.05, p.y);
-    bananas.add(cacho, corda);
+    bananas.add(marcarPegavel(cacho, 'o cacho de banana'), corda);
   }
   grupo.add(bananas);
   const pb = naFamilia(0, 0.9, 15.6);
@@ -318,7 +310,7 @@ export function criarCasaYanomami(): Interior {
   }
   const pc = naFamilia(0, 0.75, 16.0);
   cesto.position.set(pc.x, 0, pc.y);
-  grupo.add(cesto);
+  grupo.add(marcarPegavel(cesto, 'o cesto'));
   peca('yano-cesto', cesto, new THREE.Vector3(0, 0.9, 0));
 
   // Arcos e flechas compridas, encostados num esteio do corredor.
@@ -431,7 +423,8 @@ export function criarCasaYanomami(): Interior {
   grupo.updateMatrixWorld(true);
   const caixas: { x0: number; x1: number; z0: number; z1: number }[] = [];
   const caixa = new THREE.Box3();
-  for (const o of [cesto, flechas, cao, xama.grupo, mulher.grupo, homem.grupo, ...kids.map((k) => k.grupo)]) {
+  // (O cesto, que dá para levar, segura a pessoa onde estiver: descanso.ts.)
+  for (const o of [flechas, cao, xama.grupo, mulher.grupo, homem.grupo, ...kids.map((k) => k.grupo)]) {
     caixa.setFromObject(o);
     const m = 0.2;
     caixas.push({ x0: caixa.min.x - OX - m, x1: caixa.max.x - OX + m, z0: caixa.min.z - OZ - m, z1: caixa.max.z - OZ + m });

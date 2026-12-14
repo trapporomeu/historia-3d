@@ -29,6 +29,7 @@ import {
   type PecaPronta,
 } from './interiores';
 import { balaio, boneco, rodo, type Boneco } from './gente';
+import { marcarPegavel } from './descanso';
 
 // ---------- Peças comuns ----------
 
@@ -217,14 +218,14 @@ function tulha(): Interior {
   ]) {
     const b = balaio();
     b.position.set(x, 0.11, z);
-    ferramentas.add(b);
+    ferramentas.add(marcarPegavel(b, 'o balaio'));
   }
   const r1 = rodo();
   r1.position.set(-3.75, 1.15, -2.2);
   r1.rotation.z = 0.12;
   ferramentas.add(r1);
   o.grupo.add(ferramentas);
-  o.obstaculo(-3.2, -1.1, 1.1, 1.0);
+  // (Os balaios, que dá para levar, seguram a pessoa onde estiverem: descanso.ts.)
   peca('balaios-tulha', ferramentas, new THREE.Vector3(-3.2, 1.1, -1.0));
 
   // Pessoas: até 1888, escravizados; depois, um camarada.

@@ -2,11 +2,13 @@
  * Botões de quem anda em primeira pessoa:
  * - no celular e no tablet sem teclado, como num joguinho, a bolinha de direção
  *   (embaixo, à esquerda) e o botão de pular (embaixo, à direita);
- * - no meio, acima da barra, "Deitar na rede", "Sentar no banco"… quando há um
- *   lugar assim por perto, e "Levantar" quando se está deitado ou sentado
+ * - no meio, acima da barra, o que dá para fazer ali: "Pegar a panela" olhando
+ *   para uma coisa solta, "Soltar a panela" com ela na mão, "Deitar na rede" ou
+ *   "Sentar no banco" perto de um lugar assim, e "Levantar" deitado ou sentado
  *   (no teclado, a tecla F faz o mesmo).
  */
 import { icone } from './controles';
+import { aoMudarToque, usaToque } from './dica';
 import type { PrimeiraPessoa } from './primeira-pessoa';
 
 export interface BotoesAndar {
@@ -24,8 +26,7 @@ const CHAVE_TECLADO = 'tem-teclado';
 
 export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): BotoesAndar {
   let ligado = false;
-  // A bolinha e o pular são para celular e tablet (o toque é o jeito principal de mexer)…
-  const toque = matchMedia('(pointer: coarse)').matches;
+  // A bolinha e o pular são para quem usa toque (dica.ts decide, o mesmo que escolhe o texto da dica)…
   // …sem teclado. O navegador não conta se há um teclado ligado: a primeira tecla
   // apertada fora de um campo de texto mostra que há (e vale até fechar a aba).
   let teclado = false;
@@ -38,7 +39,7 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
 
   // Os botões começam escondidos, e a imagem de um ícone só carrega quando ele aparece:
   // carrega já, para o botão não surgir vazio enquanto ela chega.
-  for (const nome of ['pular', 'deitar', 'sentar', 'levantar']) {
+  for (const nome of ['pular', 'deitar', 'sentar', 'levantar', 'pegar', 'soltar']) {
     const url = /url\("(.+)"\)/.exec(icone(nome).style.getPropertyValue('--icone'))?.[1];
     if (url) new Image().src = url;
   }
@@ -74,8 +75,9 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
   palco.append(base, pular, descansar);
 
   const arrumar = (): void => {
-    base.hidden = pular.hidden = !(ligado && toque && !teclado);
+    base.hidden = pular.hidden = !(ligado && usaToque() && !teclado);
   };
+  aoMudarToque(() => arrumar());
   addEventListener(
     'keydown',
     (e) => {
@@ -147,11 +149,15 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
 
   // ----- Deitar / sentar / levantar -----
   let mostrado = '';
+  /** O botão do meio (e a tecla F): soltar o que está na mão, levantar, pegar o que se olha, ou deitar e sentar. */
   const trocar = (): void => {
-    if (andar.descansando()) andar.levantar();
+    if (andar.segurando()) andar.soltar();
+    else if (andar.descansando()) andar.levantar();
     else {
+      const c = andar.coisaNaMira();
       const p = andar.pertoDeDescanso();
-      if (p) andar.descansar(p);
+      if (c) andar.pegar(c);
+      else if (p) andar.descansar(p);
     }
   };
   descansar.addEventListener('click', trocar);
@@ -168,11 +174,21 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
     let curtoTexto = '';
     let nome = '';
     if (ligado) {
+      const s = andar.segurando();
       const d = andar.descansando();
-      const p = d ? null : andar.pertoDeDescanso();
-      if (d) {
+      const c = s || d ? null : andar.coisaNaMira();
+      const p = s || d || c ? null : andar.pertoDeDescanso();
+      if (s) {
+        rotulo = `Soltar ${s.nome}`;
+        curtoTexto = 'Soltar';
+        nome = 'soltar';
+      } else if (d) {
         rotulo = curtoTexto = 'Levantar';
         nome = 'levantar';
+      } else if (c) {
+        rotulo = `Pegar ${c.nome}`;
+        curtoTexto = 'Pegar';
+        nome = 'pegar';
       } else if (p) {
         rotulo = p.rotulo;
         curtoTexto = p.descanso.jeito === 'deitar' ? 'Deitar' : 'Sentar';

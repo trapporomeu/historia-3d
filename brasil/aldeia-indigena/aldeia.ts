@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { parte } from './partes';
+import { criarRede } from './rede';
 import { arara, arco, boneco, cachorro, cocar, peixe, type Boneco } from './gente';
 
 export interface PecaPronta {
@@ -315,7 +316,6 @@ function yanomami(r: () => number): { grupo: THREE.Group; pecas: PecaPronta[]; c
   const matPedra = material('#8d8a84');
   const matLenha = material('#4a3524');
   const matChama = material(corDe('fogos'), { emissive: '#ff7a1a', emissiveIntensity: 0.9, flatShading: true });
-  const matRede = material('#c9784a', { side: THREE.DoubleSide });
   const chamas: THREE.Mesh[] = [];
   const n = 12;
   let ancora = new THREE.Vector3();
@@ -345,10 +345,7 @@ function yanomami(r: () => number): { grupo: THREE.Group; pecas: PecaPronta[]; c
       const da = lado * 0.13;
       const de = new THREE.Vector3(Math.cos(a + da) * 5.7, 1.25, Math.sin(a + da) * 5.7);
       const ate = new THREE.Vector3(Math.cos(a + da * 1.6) * 8.4, 0.95, Math.sin(a + da * 1.6) * 8.4);
-      const meio = de.clone().lerp(ate, 0.5).setY(0.35);
-      const curva = new THREE.QuadraticBezierCurve3(de, meio, ate);
-      const rede = new THREE.Mesh(new THREE.TubeGeometry(curva, 14, 0.26, 6, false), matRede);
-      familias.add(rede);
+      familias.add(criarRede(de, ate, { cor: '#c9784a', largura: 0.9, barriga: 0.75 }));
     }
     if (i === 3) ancora = c.clone().setY(0.6);
   }

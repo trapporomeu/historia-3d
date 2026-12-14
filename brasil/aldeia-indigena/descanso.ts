@@ -68,3 +68,77 @@ export function descansoPerto(x: number, z: number, alcance = 1.5, serve: (a: Ac
   perto.sort((p, q) => p.dist - q.dist);
   return perto.find((p) => serve(p.a))?.a ?? null;
 }
+
+// ---------- Coisas que dá para pegar com a mão e pôr em outro lugar ----------
+
+/** Uma coisa solta (panela, cesto, banco, balaio, prato…). */
+export interface Coisa {
+  objeto: THREE.Object3D;
+  /** Completa o botão: "Pegar" + " a panela". */
+  nome: string;
+}
+
+const coisas: { coisa: Coisa; caixa: THREE.Box3 | null }[] = [];
+
+/** Marca a coisa como dá-para-pegar. `nome` com o artigo: "a panela", "o cesto". */
+export function marcarPegavel<T extends THREE.Object3D>(objeto: T, nome: string): T {
+  coisas.push({ coisa: { objeto, nome }, caixa: null });
+  return objeto;
+}
+
+/** A caixa da coisa no mundo (medida uma vez, e de novo quando ela muda de lugar). */
+function caixaDe(c: { coisa: Coisa; caixa: THREE.Box3 | null }): THREE.Box3 {
+  if (!c.caixa) {
+    c.coisa.objeto.updateWorldMatrix(true, true);
+    c.caixa = new THREE.Box3().setFromObject(c.coisa.objeto);
+  }
+  return c.caixa;
+}
+
+/** A coisa mudou de lugar: mede a caixa dela de novo na próxima vez. */
+export function moveuCoisa(objeto: THREE.Object3D): void {
+  for (const c of coisas) if (c.coisa.objeto === objeto) c.caixa = null;
+}
+
+/**
+ * Uma coisa solta segura quem anda em (x, z)? Só segura se for mais alta que
+ * `altura` (a altura dos pés mais um degrau): numa mais baixa, dá para subir.
+ */
+export function coisaBloqueia(x: number, z: number, altura: number): boolean {
+  for (const c of coisas) {
+    const o = c.coisa.objeto;
+    if (o.userData.naMao || !aVista(o)) continue;
+    const b = caixaDe(c);
+    if (b.max.y <= altura) continue;
+    const m = 0.22;
+    if (x > b.min.x - m && x < b.max.x + m && z > b.min.z - m && z < b.max.z + m) return true;
+  }
+  return false;
+}
+
+const centro = new THREE.Vector3();
+const ate = new THREE.Vector3();
+/**
+ * A coisa para onde se está olhando (a mais perto do meio da visão), até
+ * `alcance` metros do olho, entre as que passam em `serve` (sem parede no meio).
+ */
+export function coisaNaMira(olho: THREE.Vector3, vista: THREE.Vector3, alcance: number, serve: (p: THREE.Vector3) => boolean): Coisa | null {
+  let melhor: Coisa | null = null;
+  let menor = 0.35; // radianos fora da coisa, no máximo
+  for (const c of coisas) {
+    const o = c.coisa.objeto;
+    if (o.userData.naMao || !aVista(o)) continue;
+    const b = caixaDe(c);
+    if (b.distanceToPoint(olho) > alcance) continue;
+    b.getCenter(centro);
+    ate.subVectors(centro, olho);
+    const dist = Math.max(ate.length(), 0.01);
+    const tamanho = b.getSize(ate.clone()).length() / 2;
+    const fora = ate.angleTo(vista) - Math.atan2(tamanho * 0.8, dist);
+    if (fora < menor && serve(centro)) {
+      menor = fora;
+      melhor = c.coisa;
+    }
+  }
+  return melhor;
+}

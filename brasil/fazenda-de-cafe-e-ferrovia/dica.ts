@@ -3,8 +3,39 @@
  * começar a se mexer (girar, arrastar, aproximar, andar) e some 10 segundos depois.
  * Se o texto dela mudar (por exemplo, ao entrar em "Primeira pessoa"), volta a
  * aparecer e a conta recomeça.
+ *
+ * Aqui também se decide se a pessoa usa toque ou mouse (classe "toque" no <html>):
+ * a dica escolhe o texto por isso, e a bolinha de andar aparece por isso, então
+ * os dois nunca discordam. Começa pelo aparelho (tela de toque como jeito
+ * principal) e muda com o que a pessoa usar de fato: tocou, é toque; clicou com
+ * o mouse, é mouse.
  */
 import { movimentoReduzido } from './preferencias';
+
+const raiz = document.documentElement;
+let toque = matchMedia('(pointer: coarse)').matches;
+raiz.classList.toggle('toque', toque);
+const ouvintes = new Set<() => void>();
+const definirToque = (sim: boolean): void => {
+  if (sim === toque) return;
+  toque = sim;
+  raiz.classList.toggle('toque', sim);
+  for (const f of ouvintes) f();
+};
+addEventListener(
+  'pointerdown',
+  (e) => {
+    if (e.pointerType === 'touch') definirToque(true);
+    else if (e.pointerType === 'mouse') definirToque(false);
+  },
+  { capture: true },
+);
+/** A pessoa está usando toque (e não mouse)? */
+export const usaToque = (): boolean => toque;
+/** Avisa quando muda de toque para mouse ou o contrário. */
+export const aoMudarToque = (f: () => void): void => {
+  ouvintes.add(f);
+};
 
 /** Quanto tempo a dica fica depois do primeiro movimento. */
 const ESPERA = 10_000;

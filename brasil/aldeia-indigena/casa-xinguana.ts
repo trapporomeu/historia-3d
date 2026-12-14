@@ -13,9 +13,10 @@
  * sobre os Kamaiurá: lugar de guardar polvilho e mandioca.
  */
 import * as THREE from 'three';
-import { marcarDescanso } from './descanso';
+import { marcarDescanso, marcarPegavel } from './descanso';
 import { arara, arco, boneco, type Boneco } from './gente';
 import { parte } from './partes';
+import { criarRede } from './rede';
 import { OLHOS, type Lugar } from './primeira-pessoa';
 
 export interface PecaPronta {
@@ -134,16 +135,6 @@ function naParede(phi: number, y: number, recuo = 0): THREE.Vector3 {
 }
 
 /** Rede de algodão entre dois pontos, com a barriga caída. */
-function rede(de: THREE.Vector3, ate: THREE.Vector3, cor: THREE.Material): THREE.Mesh {
-  const meio = de.clone().lerp(ate, 0.5);
-  meio.y -= 0.95;
-  const curva = new THREE.QuadraticBezierCurve3(de, meio, ate);
-  const r = new THREE.Mesh(new THREE.TubeGeometry(curva, 18, 0.17, 7, false), cor);
-  // Dá para deitar (afundando um pouco no pano): a cabeça do lado do tronco do meio, os pés para a beirada.
-  const cabeca = curva.getPoint(0.3);
-  return marcarDescanso(r, 'deitar', 'na rede', [cabeca.x, cabeca.y + 0.03, cabeca.z], [ate.x - de.x, 0, ate.z - de.z]);
-}
-
 export function criarCasaXinguana(): Interior {
   const grupo = new THREE.Group();
   grupo.position.set(OX, 0, OZ);
@@ -280,8 +271,8 @@ export function criarCasaXinguana(): Interior {
 
   // ---------- Redes, nas duas pontas, do tronco do meio até os mourões da beirada ----------
   const redes = new THREE.Group();
-  const coresRede = ['#ece2cc', '#e2d4b4', '#efe7d6', '#d9c7a2'].map((c) => mat(c, { side: THREE.DoubleSide }));
-  const listra = mat('#b4472f', { side: THREE.DoubleSide });
+  // Redes de algodão, da cor do fio cru; uma com faixas tingidas de urucum.
+  const coresRede = ['#ece2cc', '#e2d4b4', '#efe7d6', '#d9c7a2'];
   const mourao = mat('#6b4e33');
   const segmentosRede: { a: THREE.Vector2; b: THREE.Vector2 }[] = [];
   const postes: THREE.Vector2[] = [];
@@ -296,7 +287,8 @@ export function criarCasaXinguana(): Interior {
       postes.push(new THREE.Vector2(px, pz));
       const de = new THREE.Vector3(lado * (PILAR_X + 0.15), 1.55, (k - 3) * 0.08);
       const ate = new THREE.Vector3(px - lado * 0.08, 1.55, pz);
-      redes.add(rede(de, ate, k === 2 ? listra : coresRede[(k + (lado > 0 ? 0 : 2)) % coresRede.length]));
+      const cor = coresRede[(k + (lado > 0 ? 0 : 2)) % coresRede.length];
+      redes.add(criarRede(de, ate, { cor, listra: k === 2 ? '#b4472f' : undefined, barriga: 0.95 }));
       segmentosRede.push({ a: new THREE.Vector2(de.x, de.z), b: new THREE.Vector2(ate.x, ate.z) });
     }
   }
@@ -375,7 +367,7 @@ export function criarCasaXinguana(): Interior {
   ] as const) {
     const p = panela(r0, a0, cor);
     p.position.set(x, 0, z);
-    panelas.add(p);
+    panelas.add(marcarPegavel(p, 'a panela de barro'));
   }
   panelas.position.set(2.5, 0, -2.9);
   grupo.add(panelas);
@@ -416,25 +408,49 @@ export function criarCasaXinguana(): Interior {
   grupo.add(mandioca);
   peca('mandioca', mandioca, new THREE.Vector3(-0.3, 1.6, 0));
 
-  // Bancos de madeira (a ponta de cada um lembra uma cabeça de bicho).
+  // Bancos de madeira entalhados num bloco só, baixos, com o assento côncavo e
+  // a forma de um bicho: cabeça e bico numa ponta, rabo na outra (como os
+  // bancos de urubu-rei do Alto Xingu).
   const bancos = new THREE.Group();
   const matBanco = mat('#7a5634');
+  const perfilBanco = new THREE.Shape();
+  perfilBanco.moveTo(-0.16, 0);
+  perfilBanco.lineTo(0.16, 0);
+  perfilBanco.lineTo(0.18, 0.11);
+  perfilBanco.quadraticCurveTo(0, 0.01, -0.18, 0.11);
+  perfilBanco.closePath();
+  const geoAssento = new THREE.ExtrudeGeometry(perfilBanco, { depth: 0.66, bevelEnabled: false, curveSegments: 10 });
+  geoAssento.rotateY(Math.PI / 2);
+  geoAssento.translate(-0.33, 0, 0);
   const banco = (): THREE.Group => {
     const g = new THREE.Group();
-    const assento = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.7, 10, 1, false, 0, Math.PI), matBanco);
-    assento.rotation.set(0, 0, Math.PI / 2);
-    assento.position.y = 0.3;
-    assento.rotation.x = Math.PI;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.3), matBanco);
-    base.position.y = 0.07;
-    const pe = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.2), matBanco);
-    pe.position.y = 0.2;
-    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), matBanco);
-    cabeca.position.set(0.4, 0.33, 0);
-    const bico = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 6), matBanco);
-    bico.rotation.z = -Math.PI / 2;
-    bico.position.set(0.52, 0.32, 0);
-    g.add(assento, base, pe, cabeca, bico);
+    const assento = new THREE.Mesh(geoAssento, matBanco);
+    assento.position.y = 0.19;
+    g.add(assento);
+    // Dois pés largos, do mesmo bloco.
+    for (const x of [-0.2, 0.2]) {
+      const pe = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.19, 0.28), matBanco);
+      pe.position.set(x, 0.095, 0);
+      g.add(pe);
+    }
+    const pescoco = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.12, 8), matBanco);
+    pescoco.rotation.z = -1.1;
+    pescoco.position.set(0.37, 0.3, 0);
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), matBanco);
+    cabeca.position.set(0.43, 0.35, 0);
+    const bico = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 8), matBanco);
+    bico.rotation.z = -Math.PI / 2 - 0.35;
+    bico.position.set(0.53, 0.32, 0);
+    const olhos = mat('#1c1410');
+    for (const s of [-1, 1]) {
+      const olho = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), olhos);
+      olho.position.set(0.47, 0.37, s * 0.058);
+      g.add(olho);
+    }
+    const rabo = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.2), matBanco);
+    rabo.rotation.z = 0.35;
+    rabo.position.set(-0.38, 0.29, 0);
+    g.add(pescoco, cabeca, bico, rabo);
     return g;
   };
   const b1 = banco();
@@ -443,7 +459,8 @@ export function criarCasaXinguana(): Interior {
   b2.position.set(1.0, 0, -0.5);
   b2.rotation.y = 2.2;
   bancos.add(b1, b2);
-  for (const b of [b1, b2]) marcarDescanso(b, 'sentar', 'no banco', [0, 0.47, 0], [0, 0, 1]);
+  // Dá para sentar neles e também levar para outro lugar (e sentar lá).
+  for (const b of [b1, b2]) marcarPegavel(marcarDescanso(b, 'sentar', 'no banco', [0, 0.47, 0], [0, 0, 1]), 'o banco');
   bancos.position.set(2.3, 0, 1.5);
   grupo.add(bancos);
   peca('bancos', bancos, new THREE.Vector3(0.4, 0.9, 0));
@@ -544,7 +561,8 @@ export function criarCasaXinguana(): Interior {
   grupo.updateMatrixWorld(true);
   const caixas: { x0: number; x1: number; z0: number; z1: number }[] = [];
   const caixa = new THREE.Box3();
-  for (const o of [panelas, mandioca, bancos, papagaio, dono.grupo, mulher.grupo, ...kids.map((k) => k.grupo), arcos]) {
+  // (As panelas e os bancos, que dá para levar, seguram a pessoa onde estiverem: descanso.ts.)
+  for (const o of [mandioca, papagaio, dono.grupo, mulher.grupo, ...kids.map((k) => k.grupo), arcos]) {
     caixa.setFromObject(o);
     const m = 0.2;
     caixas.push({ x0: caixa.min.x - OX - m, x1: caixa.max.x - OX + m, z0: caixa.min.z - OZ - m, z1: caixa.max.z - OZ + m });

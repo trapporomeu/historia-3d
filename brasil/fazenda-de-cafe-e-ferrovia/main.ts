@@ -99,7 +99,14 @@ const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   corpo,
   aoSairPelaPorta: () => sairDeDentro(),
   aoEntrarPor: (casa) => entrarEm(casa),
+  cena: palco.scene,
 });
+// Ninguém pisa em gente nem em bicho (pulando, dá para subir em bancos, camas, mesas…).
+for (const p of [...fazenda.pecas, ...interiores.flatMap((i) => i.pecas)]) {
+  const t = parte(p.id).tipo;
+  if (t === 'pessoa' || t === 'animal') p.objeto.userData.semPiso = true;
+}
+
 // No toque: a bolinha de direção e o pular. Perto de uma rede, cama ou banco: deitar, sentar e levantar.
 const botoesAndar = criarBotoesAndar(document.getElementById('palco')!, andar);
 let dentro: Interior | null = null;
@@ -304,8 +311,8 @@ const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { nota: partesNota.textContent!, mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha, e o espaço pula. Perto de uma cama, esteira, cadeira ou banco, F deita ou senta. Clique na cena para olhar com o mouse (Esc solta). Para entrar ou sair, passe por uma porta.';
-const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular. Arraste a tela para olhar em volta. Para entrar ou sair, passe por uma porta.';
+  'Setas ou WASD andam para onde você olha, e o espaço pula (dá para subir nas coisas). F pega e solta pratos, balaios e panelas, e deita ou senta perto de uma cama, esteira, cadeira ou banco. Clique na cena para olhar com o mouse (Esc solta). Para entrar ou sair, passe por uma porta.';
+const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular e subir nas coisas. O botão do meio pega, solta, deita e senta. Arraste a tela para olhar em volta. Para entrar ou sair, passe por uma porta.';
 const mira = document.querySelector<HTMLElement>('.mira')!;
 document.addEventListener('pointerlockchange', () => (mira.hidden = !andar.mousePreso()));
 const NOTA_DENTRO: Record<Casa, string> = {

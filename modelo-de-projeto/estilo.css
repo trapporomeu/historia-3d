@@ -166,10 +166,9 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
 }
 /* A dica fala do mouse no computador e dos dedos na tela de toque. */
 .dica-toque { display: none; }
-@media (pointer: coarse) {
-  .dica-mouse { display: none; }
-  .dica-toque { display: inline; }
-}
+/* "toque" vem de dica.ts: o mesmo que decide se a bolinha de andar aparece. */
+.toque .dica-mouse { display: none; }
+.toque .dica-toque { display: inline; }
 
 /* Botãozinho de cada peça: um ponto com o nome ao lado. */
 .rotulos { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
@@ -588,3 +587,28 @@ html.capa, html.capa body { background: transparent; }
 /* A dica some 10 s depois que a pessoa começa a se mexer (dica.ts). */
 .palco-dica { transition: opacity 0.6s ease, visibility 0.6s; }
 .palco-dica.sumida { opacity: 0; visibility: hidden; }
+
+/* A caixinha de instruções: um cartão de cantos redondos (uma pílula com várias
+   linhas vira um balão redondo no celular), com as linhas equilibradas. */
+.palco-dica {
+  border-radius: 1rem;
+  padding: 0.5rem 0.9rem;
+  max-width: min(34rem, calc(100% - 2rem));
+  line-height: 1.4;
+  text-wrap: balance;
+  /* Centrada sem o left: 50% (que deixava a caixinha com no máximo metade da largura no celular). */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  transform: none;
+}
+@container (max-width: 560px) {
+  .palco-dica {
+    max-width: calc(100% - 1.5rem);
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.85rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+}

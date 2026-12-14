@@ -80,7 +80,14 @@ const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   corpo,
   aoSairPelaPorta: () => sairDeDentro(dentro?.portaDaSaida() ?? 'frente'),
   aoEntrarPor: (valor) => entrarEm(valor),
+  cena: palco.scene,
 });
+// Ninguém pisa em gente nem em bicho (pulando, dá para subir em bancos, camas, mesas…).
+for (const p of [...aldeias.pecas, ...casaXingu.pecas, ...casaYano.pecas]) {
+  const t = parte(p.id).tipo;
+  if (t === 'pessoa' || t === 'animal') p.objeto.userData.semPiso = true;
+}
+
 // No toque: a bolinha de direção e o pular. Perto de uma rede, cama ou banco: deitar, sentar e levantar.
 const botoesAndar = criarBotoesAndar(document.getElementById('palco')!, andar);
 const andares = criarAndares(aldeias);
@@ -300,8 +307,8 @@ const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha, e o espaço pula. Perto de uma rede, esteira ou banco, F deita ou senta. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
-const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+  'Setas ou WASD andam para onde você olha, e o espaço pula (dá para subir nas coisas). F pega e solta panelas, bancos e cestos, e deita ou senta perto de uma rede, esteira ou banco. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular e subir nas coisas. O botão do meio pega, solta, deita e senta. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
 const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const foraNota = partesNota.textContent!;
