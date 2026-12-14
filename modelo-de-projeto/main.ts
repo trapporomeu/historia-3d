@@ -24,6 +24,7 @@ import { criarPalco } from './palco';
 import { PARTES, parte } from './partes';
 import { deslizante, grupo, icone, interruptor } from './controles';
 import { movimentoReduzido, mudar, temaEscuro } from './preferencias';
+import { dicaQueSome } from './dica';
 
 const telaPequena = (): boolean => matchMedia('(max-width: 820px)').matches;
 document.querySelectorAll<HTMLElement>('[data-icone]').forEach((el) => el.replaceWith(icone(el.dataset.icone!)));
@@ -206,3 +207,5 @@ palco.aoQuadro((dt) => {
 nomes = !telaPequena();
 atualizar();
 palco.enquadrar(formas, false, 1.25);
+
+dicaQueSome(document.getElementById('palco')!);

@@ -717,3 +717,7 @@ html.capa, html.capa body { background: transparent; }
   .com-teclado .dica-toque { display: none; }
   .com-teclado .descansar .tecla { display: inline-block; }
 }
+
+/* A dica some 10 s depois que a pessoa começa a se mexer (dica.ts). */
+.palco-dica { transition: opacity 0.6s ease, visibility 0.6s; }
+.palco-dica.sumida { opacity: 0; visibility: hidden; }

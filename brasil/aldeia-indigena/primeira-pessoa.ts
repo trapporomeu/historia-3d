@@ -398,15 +398,13 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const mover = (dt: number): void => {
     if (!atual) return;
     if (descanso) {
-      // Deitado ou sentado: girar (Q e E, ou a bolinha para os lados) olha em volta;
-      // andar (setas, WASD, bolinha para cima ou para baixo) levanta.
+      // Deitado ou sentado: girar (Q e E) olha em volta; andar (setas, WASD, bolinha) levanta.
       let gira = 0;
       if (teclas.has('KeyQ')) gira += 1;
       if (teclas.has('KeyE')) gira -= 1;
-      gira -= eixoX;
       if (gira) void controles.rotate(gira * GIRO * dt, 0, false);
       const quer = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => teclas.has(k));
-      if (quer || Math.abs(eixoY) > 0.5) levantar();
+      if (quer || Math.hypot(eixoX, eixoY) > 0.5) levantar();
       return;
     }
     // Teclado: setas e WASD andam (para a frente é para onde se olha); Q e E giram.
@@ -419,11 +417,10 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     if (teclas.has('ArrowRight') || teclas.has('KeyD')) lado += 1;
     if (teclas.has('KeyQ')) gira += 1;
     if (teclas.has('KeyE')) gira -= 1;
-    // A bolinha, como num joguinho: para cima anda, para baixo volta e para os lados
-    // vira a visão (mais devagar com ela pouco puxada).
-    gira -= eixoX;
     if (gira) void controles.rotate(gira * GIRO * dt, 0, false);
+    // A bolinha soma aos teclados (e anda mais devagar com ela pouco puxada).
     anda += eixoY;
+    lado += eixoX;
     if (embalo) {
       // No máximo 15 cm por quadro, para nunca pular por cima de uma parede.
       const d = THREE.MathUtils.clamp(embalo * (1 - Math.exp(-dt * (movimentoReduzido() ? 30 : 6))), -0.15, 0.15);
