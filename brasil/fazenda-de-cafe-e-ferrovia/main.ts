@@ -304,7 +304,7 @@ const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { nota: partesNota.textContent!, mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
   'Setas ou WASD andam para onde você olha, e o espaço pula. Perto de uma cama, esteira, cadeira ou banco, F deita ou senta. Clique na cena para olhar com o mouse (Esc solta). Para entrar ou sair, passe por uma porta.';
-const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular. Arraste a tela para olhar em volta. Para entrar ou sair, passe por uma porta.';
+const DICA_PESSOA_TOQUE = 'Na bolinha, para cima anda e para os lados vira; a seta pula. Arraste a tela para olhar em volta. Para entrar ou sair, passe por uma porta.';
 const mira = document.querySelector<HTMLElement>('.mira')!;
 document.addEventListener('pointerlockchange', () => (mira.hidden = !andar.mousePreso()));
 const NOTA_DENTRO: Record<Casa, string> = {

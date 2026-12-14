@@ -300,7 +300,7 @@ const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
 const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
 const DICA_PESSOA_MOUSE =
   'Setas ou WASD andam para onde você olha, e o espaço pula. Perto de uma rede, esteira ou banco, F deita ou senta. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
-const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+const DICA_PESSOA_TOQUE = 'Na bolinha, para cima anda e para os lados vira; a seta pula. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
 const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const foraNota = partesNota.textContent!;
