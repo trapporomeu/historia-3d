@@ -97,7 +97,21 @@ export interface Corpo {
   deFora(sim: boolean): void;
   /** As mãos dão um tranco para trás (encostou no fogo). */
   susto(): void;
+  /**
+   * Segurando algo de meia largura `meia` (metros): coisa larga vai com as duas
+   * mãos, uma de cada lado; coisa pequena, na palma da direita. null: mãos livres.
+   */
+  segurar(meia: number | null): void;
 }
+
+/** Onde fica cada mão, no espaço da câmera, com os braços parados. */
+export const MAO_Y = -0.26;
+export const MAO_Z = -0.6;
+export const MAO_X = 0.18;
+/** Coisa mais estreita que isso (meia largura) vai numa mão só. */
+export const UMA_MAO = 0.1;
+/** Até onde as mãos se abrem para os lados. */
+const ABRE = 0.36;
 
 /** Tira o que havia (liberando a memória da placa de vídeo). */
 function esvaziar(g: THREE.Object3D): void {
@@ -350,12 +364,16 @@ export function criarCorpo(): Corpo {
   };
 
   let assusta = 0;
+  let pega: number | null = null;
 
   return {
     grupo,
     bracos,
     mostrar,
     posar,
+    segurar: (meia) => {
+      pega = meia;
+    },
     susto: () => {
       assusta = 1;
     },
@@ -397,6 +415,20 @@ export function criarCorpo(): Corpo {
       bracoD.position.y = BY + Math.abs(Math.sin(fase)) * 0.012 * balanco;
       bracoE.position.z = BZ + s * 0.03;
       bracoD.position.z = BZ - s * 0.03;
+      // Segurando: larga, as mãos se abrem até os lados dela; pequena, a direita vem para o meio.
+      // (A mão fica 3 cm para dentro do ombro, pelo giro do braço.)
+      const dentro = MAO_X - BX;
+      if (pega === null) {
+        bracoE.position.x = -BX;
+        bracoD.position.x = BX;
+      } else if (pega >= UMA_MAO) {
+        const x = Math.min(pega + 0.02, ABRE);
+        bracoE.position.x = -(x - dentro);
+        bracoD.position.x = x - dentro;
+      } else {
+        bracoE.position.x = -BX;
+        bracoD.position.x = BX - 0.04;
+      }
     },
   };
 }

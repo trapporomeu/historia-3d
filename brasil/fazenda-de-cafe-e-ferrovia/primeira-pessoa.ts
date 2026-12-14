@@ -14,7 +14,7 @@
  */
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
-import { misturarPoses, poseDeitado, poseDePe, poseSentado, type Corpo, type Pose } from './corpo';
+import { misturarPoses, poseDeitado, poseDePe, poseSentado, type Corpo, type Pose, MAO_X, MAO_Y, MAO_Z, UMA_MAO } from './corpo';
 import { coisaBloqueia, coisaDe, coisaNaMira, coisaNoRaio, descansoPerto, ehFogo, fogoEm, moveuCoisa, type Achado, type Coisa } from './descanso';
 import { criarEfeitos } from './efeitos';
 import { OLHOS } from './interiores';
@@ -901,6 +901,10 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     volta: { posicao: THREE.Vector3; giro: THREE.Quaternion };
     /** Da origem da coisa até o fundo dela; altura e meia largura. */
     baixo: number;
+    /** Da origem até o meio da caixa dela, quando foi pega. */
+    meio: THREE.Vector3;
+    /** Vai com as duas mãos (larga) ou numa só (pequena, ou comprida como um remo). */
+    duas: boolean;
     altura: number;
     meia: number;
     /** Como ela estava no mundo, e para onde se olhava quando foi pega. */
@@ -960,6 +964,11 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       coisa: c,
       volta: { posicao: o.position.clone(), giro: o.quaternion.clone() },
       baixo: w.y - caixa.min.y,
+      meio: caixa.getCenter(new THREE.Vector3()).sub(w),
+      // Comprida e fina (remo, vara): segura-se pelo meio, com uma mão.
+      duas:
+        Math.max(tamanho.x, tamanho.z) / 2 >= UMA_MAO &&
+        !(Math.max(tamanho.x, tamanho.z) > 0.6 && Math.max(tamanho.x, tamanho.z) > 2.5 * Math.min(tamanho.x, tamanho.z)),
       altura: tamanho.y,
       meia: Math.max(tamanho.x, tamanho.z) / 2,
       giro0: o.getWorldQuaternion(new THREE.Quaternion()),
@@ -970,18 +979,25 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     perto = null;
     noMao();
   };
-  /** Leva a coisa na frente do corpo, um pouco à direita e na altura da cintura, virando junto. */
+  /**
+   * Leva a coisa nas mãos (corpo.ts): larga, entre as duas, presa pelos lados;
+   * pequena, em cima da palma da direita. Vira junto com quem olha, mas fica em pé.
+   */
+  const naCamera = new THREE.Vector3();
   const noMao = (): void => {
     if (!mao) return;
-    const f = olhando();
-    controles.getTarget(olho);
-    const alvo = olho
-      .clone()
-      .addScaledVector(f, 0.35 + mao.meia)
-      .addScaledVector(lado.set(-f.z, 0, f.x), 0.18);
-    // Na altura da cintura (o fundo nunca abaixo dos pés).
-    alvo.y = Math.max(pe, olho.y - 0.75 - mao.altura / 2) + mao.baixo;
-    const giro = new THREE.Quaternion().setFromAxisAngle(EIXO_Y, giroDaVista() - mao.olhar0).multiply(mao.giro0);
+    const duas = mao.duas;
+    // As mãos seguram a coisa larga pelos lados, perto da borda (ela fica mais baixa e
+    // não tapa a vista); a pequena fica sobre a palma.
+    if (duas) naCamera.set(0, MAO_Y - mao.altura * 0.25, MAO_Z);
+    else naCamera.set(MAO_X - 0.04, MAO_Y + 0.03 + mao.altura / 2, MAO_Z);
+    const cam = controles.camera;
+    cam.updateMatrixWorld();
+    const meio = cam.localToWorld(naCamera);
+    const vira = new THREE.Quaternion().setFromAxisAngle(EIXO_Y, giroDaVista() - mao.olhar0);
+    const giro = vira.clone().multiply(mao.giro0);
+    // O meio da coisa vai às mãos; a origem dela fica deslocada do meio (girando junto).
+    const alvo = meio.sub(mao.meio.clone().applyQuaternion(vira));
     colocar(mao.coisa.objeto, alvo, giro);
   };
   const soltar = (): void => {
@@ -1454,6 +1470,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       agua(dt);
     }
     noMao();
+    corpo.segurar(mao ? (mao.duas ? mao.meia : 0) : null);
     controles.getTarget(olho);
     if (descanso) {
       corpo.quadro(olho, descanso.frente, 0, atual.olhos ?? OLHOS, true, descanso.descanso.jeito === 'deitar' ? 'deitado' : 'sentado');
