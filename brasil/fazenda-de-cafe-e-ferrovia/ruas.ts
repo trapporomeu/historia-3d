@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Fazenda } from './fazenda';
-import { RAIO, TRILHO_Z, riachoX } from './fazenda';
+import { RAIO, riachoX } from './fazenda';
 import { parte, type Casa } from './partes';
 import type { Lugar, Ponto } from './primeira-pessoa';
 
@@ -154,8 +154,6 @@ export function criarRuas(fazenda: Fazenda, pode: (casa: Casa) => boolean): Ruas
   const livre = (x: number, z: number): boolean => {
     if (naPorta(x, z)) return true;
     if (x * x + z * z > (RAIO - 0.8) ** 2) return false;
-    // O riacho só se atravessa pelo pontilhão da linha do trem.
-    if (Math.abs(x - riachoX(z)) < 1.1 && Math.abs(z - TRILHO_Z) > 1.3) return false;
     for (const s of SOLTOS) if ((x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r) return false;
     for (const g of gente) if (dentroDe(g.caixa, x, z) && visivel(g.objeto)) return false;
     for (const c of itens) {
@@ -195,6 +193,11 @@ export function criarRuas(fazenda: Fazenda, pode: (casa: Casa) => boolean): Ruas
 
   return {
     livre,
+    // O riacho: raso (dá para atravessar a pé, com a água pela canela ou o joelho).
+    agua: (x: number, z: number): number => {
+      const u = Math.abs(x - riachoX(z)) / 0.9;
+      return u >= 1 ? 0 : 0.5 * (1 - u * u);
+    },
     saiu: () => false,
     entrada: naPorta,
     chaoY,

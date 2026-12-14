@@ -88,7 +88,6 @@ export function criarAndares(aldeias: Aldeias): Andares {
 
   const livreComum = (x: number, z: number): boolean => {
     if (Math.hypot(x, z) > RAIO - 0.6) return false;
-    if (Math.abs(z - rioZ(x)) < 1.4 + 0.15) return false;
     for (const a of arvores) if ((x - a.x) ** 2 + (z - a.z) ** 2 < a.r * a.r) return false;
     for (const g of gente) if (x > g.x0 && x < g.x1 && z > g.z0 && z < g.z1 && visivel(g.objeto)) return false;
     return true;
@@ -123,7 +122,13 @@ export function criarAndares(aldeias: Aldeias): Andares {
   };
   const comunais = ovais.slice(0, 8);
 
+  /** O rio (2,8 m de largura na maquete): raso na beira, fundo no meio, onde se nada. */
+  const agua = (x: number, z: number): number => {
+    const u = Math.abs(z - rioZ(x)) / 1.4;
+    return u >= 1 ? 0 : 1.6 * (1 - u * u);
+  };
   const xingu: Lugar = {
+    agua,
     livre: (x, z) => {
       if (!livreComum(x, z)) return false;
       if (comunais.some((o) => naPorta(o, x, z, o.meioZ - 0.1))) return true;
@@ -153,6 +158,7 @@ export function criarAndares(aldeias: Aldeias): Andares {
     return diferenca(Math.atan2(x, -z), 0) < VAO / 2 - FOLGA / Math.max(r, 1) && z < 0;
   };
   const yanomami: Lugar = {
+    agua,
     livre: (x, z) => {
       if (!livreComum(x, z)) return false;
       const r = Math.hypot(x, z);

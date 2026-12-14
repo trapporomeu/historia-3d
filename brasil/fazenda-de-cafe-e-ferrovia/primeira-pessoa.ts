@@ -38,6 +38,11 @@ export interface Lugar {
   entrada?(x: number, z: number): Casa | null;
   /** Altura do chão (plataformas); sem isso, 0. */
   chaoY?(x: number, z: number): number;
+  /**
+   * Água (um rio, um riacho): a profundidade em (x, z), com a superfície na altura
+   * do chão; 0 onde é seco. No raso se anda devagar; no fundo, nada-se.
+   */
+  agua?(x: number, z: number): number;
   /** Paredes: nada do outro lado delas serve para deitar ou sentar. */
   paredes?: THREE.Object3D[];
   /** Escadas e alçapões que levam a outro andar (um porão, um sótão). */
@@ -80,9 +85,12 @@ export interface OpcoesPrimeiraPessoa {
 const PERTO = 0.05; // distância da câmera até o olho
 const VELOCIDADE = 1.5; // metros por segundo, andando
 const GIRO = 1.8; // radianos por segundo, girando pelo teclado (Q e E)
+const GIRO_ARRASTO = 0.35; // arrastar com o mouse (com o dedo, o sinal se inverte)
 const SENSIBILIDADE = 0.0023; // radianos por pixel do mouse, com o mouse preso
 const IMPULSO = 3.2; // m/s para cima ao pular (uns 50 cm de altura, como uma pessoa de verdade)
 const GRAVIDADE = 9.8; // m/s²
+const TOPO_AGUA = 0.03; // m: a faixa da água fica um pouco acima do chão
+const BOIA = 0.3; // m: os olhos acima da água, nadando
 const PASSO = 0.32; // m: degrau que se sobe sem pular (mais alto que isso, só pulando)
 const ALCANCE_MAO = 2.3; // m do olho até a coisa, para pegar
 
@@ -182,9 +190,23 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     return raio.intersectObjects(paredes, false).length === 0;
   };
 
-  /** O chão do lugar (sem contar o que está em cima dele). */
-  const chaoBase = (x: number, z: number): number => atual?.chaoY?.(x, z) ?? 0;
   const olhos = (): number => atual?.olhos ?? OLHOS;
+  /** Quanto de água há em (x, z) (0: seco). */
+  const fundura = (x: number, z: number): number => atual?.agua?.(x, z) ?? 0;
+  /** A superfície da água (ou o chão seco) em (x, z). */
+  const nivel = (x: number, z: number): number => atual?.chaoY?.(x, z) ?? 0;
+  /** O chão do lugar (sem contar o que está em cima dele); num rio, o fundo. */
+  const chaoBase = (x: number, z: number): number => nivel(x, z) - fundura(x, z);
+  /**
+   * Onde os pés ficam em (x, z): no chão; num rio raso, no fundo; no fundo do rio,
+   * boiando, com os olhos uns 30 cm acima da água.
+   */
+  const chaoPes = (x: number, z: number): number => {
+    const d = fundura(x, z);
+    return d > 0 ? Math.max(nivel(x, z) - d, nivel(x, z) + BOIA - olhos()) : nivel(x, z);
+  };
+  /** Nadando (a água passa da altura em que se boia)? */
+  const nadandoEm = (x: number, z: number): boolean => fundura(x, z) > olhos() - BOIA;
 
   // ----- Em que os pés pousam -----
   const baixo = new THREE.Vector3(0, -1, 0);
@@ -231,10 +253,12 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       m.raycast(raio, batidas);
       for (const h of batidas) if ((mais === null || h.point.y > mais) && pisavel(h.object)) mais = h.point.y;
     }
+    // Num rio, o chão da maquete passa por baixo da água: lá, o que conta é o fundo.
+    if (mais !== null && mais <= nivel(x, z) + 0.06 && fundura(x, z) > 0) return null;
     return mais;
   };
   /** Onde os pés param em (x, z), vindo da altura `de`: o chão ou algo até um degrau acima. */
-  const solo = (x: number, z: number, de = pe): number => Math.max(chaoBase(x, z), superficie(x, z, de + PASSO) ?? -Infinity);
+  const solo = (x: number, z: number, de = pe): number => Math.max(chaoPes(x, z), superficie(x, z, de + PASSO) ?? -Infinity);
   const lado = new THREE.Vector3();
   /**
    * Dá para ir para (x, z), onde o lugar não deixa andar (perto de um móvel, de
@@ -268,6 +292,13 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const andar = (dx: number, dz: number, escorregar = true): boolean => {
     if (!atual || trocando) return false;
     controles.getTarget(olho);
+    // Na água se anda devagar (quanto mais funda, mais devagar); nadando, mais ainda.
+    const d = pe < nivel(olho.x, olho.z) - 0.05 ? fundura(olho.x, olho.z) : 0;
+    if (d > 0) {
+      const f = nadandoEm(olho.x, olho.z) ? 0.55 : 1 - 0.45 * Math.min(1, d / 1.1);
+      dx *= f;
+      dz *= f;
+    }
     const tentativas: [number, number][] = escorregar
       ? [
           [dx, dz],
@@ -376,7 +407,13 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   // ----- Mouse preso (como num jogo): mexer o mouse olha em volta -----
   const mousePreso = (): boolean => document.pointerLockElement === tela;
   tela.addEventListener('pointerdown', (e) => {
-    if (!atual || e.pointerType !== 'mouse' || e.button !== 0 || mousePreso()) return;
+    if (!atual) return;
+    // Arrastando com o mouse, a visão vai para onde o mouse vai, como num jogo (e como com o
+    // mouse preso). Com o dedo, arrasta-se a cena: o dedo "puxa" o que está na frente.
+    const giro = e.pointerType === 'mouse' ? GIRO_ARRASTO : -GIRO_ARRASTO;
+    controles.azimuthRotateSpeed = giro;
+    controles.polarRotateSpeed = giro;
+    if (e.pointerType !== 'mouse' || e.button !== 0 || mousePreso()) return;
     // Alguns navegadores devolvem uma promessa (que falha se o pedido for negado).
     const pedido = tela.requestPointerLock?.() as unknown as Promise<void> | undefined;
     pedido?.catch?.(() => {});
@@ -431,8 +468,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     controles.minPolarAngle = Math.PI * 0.06;
     controles.maxPolarAngle = Math.PI * 0.82;
     // Arrastar para a direita olha para a direita (por isso o sinal trocado).
-    controles.azimuthRotateSpeed = -0.35;
-    controles.polarRotateSpeed = -0.35;
+    controles.azimuthRotateSpeed = GIRO_ARRASTO;
+    controles.polarRotateSpeed = GIRO_ARRASTO;
     controles.dollyToCursor = false;
     controles.mouseButtons.left = mousePreso() ? A.NONE : A.ROTATE;
     controles.mouseButtons.middle = A.NONE;
@@ -472,6 +509,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     pe = 0;
     subida = 0;
     noAr = false;
+    naAgua = 0;
     naMira = null;
     descanso = null;
     emPe = null;
@@ -506,7 +544,15 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       levantar();
       return;
     }
-    if (!trocando && !noAr && subida === 0) subida = IMPULSO;
+    if (trocando || noAr || subida !== 0) return;
+    controles.getTarget(olho);
+    if (fundura(olho.x, olho.z) > 0 && pe < nivel(olho.x, olho.z) - 0.05) {
+      // Na água o pulo é curto (a água segura), e espirra.
+      subida = nadandoEm(olho.x, olho.z) ? IMPULSO * 0.45 : IMPULSO * 0.7;
+      efeitos.respingo(opcoes.cena, new THREE.Vector3(olho.x, nivel(olho.x, olho.z) + TOPO_AGUA, olho.z), true);
+      return;
+    }
+    subida = IMPULSO;
   };
 
   const mexer = (x: number, y: number): void => {
@@ -1013,6 +1059,23 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       }
       return;
     }
+    // Caiu na água: o que é leve boia; barro e louça vão para o fundo.
+    const d = fundura(meio.x, meio.z);
+    if (d > 0.05) {
+      const sup = nivel(meio.x, meio.z) + TOPO_AGUA;
+      efeitos.respingo(opcoes.cena, new THREE.Vector3(meio.x, sup, meio.z), impacto > 1.5);
+      efeitos.molhou(o);
+      if (c.feito === 'barro' || c.feito === 'louca') efeitos.aviso(`${Maiuscula(c.nome)} afundou na água.`);
+      else {
+        const caixaO = new THREE.Box3().setFromObject(o);
+        // Boia com um terço para fora da água (e sempre um pouco à mostra).
+        o.position.y += sup + Math.max(0.025, (caixaO.max.y - caixaO.min.y) * 0.33) - caixaO.max.y;
+        o.updateMatrixWorld(true);
+        moveuCoisa(o);
+        efeitos.aviso(`${Maiuscula(c.nome)} está boiando.`);
+      }
+      return;
+    }
     // Louça é mais frágil que barro; pôr com a mão (impacto 0) nunca quebra.
     if ((c.feito === 'louca' && impacto > 2.5) || (c.feito === 'barro' && impacto > 3.2)) {
       efeitos.quebrar(o);
@@ -1322,6 +1385,33 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     controles.enabled = true;
   };
 
+  // ----- Na água -----
+  /** 0: seco; 1: no raso; 2: nadando. */
+  let naAgua = 0;
+  let semRespingo = 0;
+  const ultimoRespingo = new THREE.Vector3();
+  const agua = (dt: number): void => {
+    controles.getTarget(olho);
+    // Na água só quem está com os pés dentro dela (não em cima de uma ponte, de uma canoa).
+    const d = noAr || pe > nivel(olho.x, olho.z) - 0.05 ? 0 : fundura(olho.x, olho.z);
+    const agora = d <= 0 ? 0 : nadandoEm(olho.x, olho.z) ? 2 : 1;
+    const sup = new THREE.Vector3(olho.x, nivel(olho.x, olho.z) + TOPO_AGUA, olho.z);
+    if (agora !== naAgua) {
+      if (agora > 0 && naAgua === 0) efeitos.respingo(opcoes.cena, sup, true);
+      if (agora === 2) efeitos.aviso('Aqui é fundo: você está nadando.');
+      else if (agora === 1 && naAgua === 0) efeitos.aviso('Na água: anda-se mais devagar.');
+      naAgua = agora;
+      ultimoRespingo.copy(sup);
+    }
+    // Andando ou nadando, a água faz anéis em volta.
+    semRespingo -= dt;
+    if (agora > 0 && semRespingo <= 0 && ultimoRespingo.distanceTo(sup) > 0.35) {
+      efeitos.respingo(opcoes.cena, sup);
+      ultimoRespingo.copy(sup);
+      semRespingo = 0.25;
+    }
+  };
+
   const quadro = (dt: number): void => {
     if (!atual) return;
     if (++idadePisos > 600) pisosVelhos = true;
@@ -1361,6 +1451,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
         void controles.moveTo(olho.x, pe + olhos(), olho.z, false);
       }
       noAr = pe > embaixo + 0.01;
+      agua(dt);
     }
     noMao();
     controles.getTarget(olho);

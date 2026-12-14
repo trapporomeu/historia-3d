@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { parte } from './partes';
-import { marcarFogo } from './descanso';
+import { marcarFogo, marcarPegavel } from './descanso';
 import { criarRede } from './rede';
 import { arara, arco, boneco, cachorro, cocar, peixe, type Boneco } from './gente';
 
@@ -106,6 +106,8 @@ function rio(): THREE.Group {
     trilha.push(new THREE.Vector2(0.35 * Math.sin(i * 0.5), z));
   }
   const caminho = new THREE.Mesh(faixa(trilha, 1, 0.025), material('#c9ae84', { side: THREE.DoubleSide }));
+  // Na água se entra (primeira-pessoa.ts): ela não é piso, os pés vão até o fundo.
+  agua.userData.semPiso = true;
   g.add(agua, caminho);
   return g;
 }
@@ -251,7 +253,8 @@ function xingu(): { grupo: THREE.Group; pecas: PecaPronta[] } {
   const remo = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.14), material('#5a4029'));
   remo.position.set(0.2, 0.02, 0);
   remo.rotation.y = 0.3;
-  canoa.add(casco, remo);
+  // O remo se pega (de dentro do rio ou da beira) e, jogado na água, boia.
+  canoa.add(casco, marcarPegavel(remo, 'o remo', 'madeira'));
   canoa.position.set(2.4, 0.16, rioZ(2.4) + 0.4);
   canoa.rotation.y = -0.18;
   grupo.add(canoa);

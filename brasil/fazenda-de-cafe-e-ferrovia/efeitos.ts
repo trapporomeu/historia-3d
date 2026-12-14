@@ -15,6 +15,10 @@ export interface Efeitos {
   quebrar(o: THREE.Object3D): void;
   /** 'some': queima até virar cinza; 'assa': escurece e fica. */
   queimar(o: THREE.Object3D, fim: 'some' | 'assa'): void;
+  /** Anéis e gotas na água, em `p` (no mundo), dentro de `pai` (a cena). */
+  respingo(pai: THREE.Object3D, p: THREE.Vector3, forte?: boolean): void;
+  /** A coisa caiu na água (boiando ou no fundo): volta para o lugar ao sair. */
+  molhou(o: THREE.Object3D): void;
   quadro(dt: number): void;
   /** Desfaz cacos e queimados; devolve as coisas que voltaram a ser inteiras. */
   restaurar(): THREE.Object3D[];
@@ -55,6 +59,36 @@ export function criarEfeitos(palco: HTMLElement): Efeitos {
   let avisoAte = 0;
 
   const quebrados: { o: THREE.Object3D; cacos: Caco[] }[] = [];
+  const molhados = new Set<THREE.Object3D>();
+  /** Anéis que crescem e somem na água. */
+  const aneis: { m: THREE.Mesh; t: number; dur: number; ate: number }[] = [];
+  const gotas: { m: THREE.Mesh; v: THREE.Vector3; y0: number }[] = [];
+  const corAnel = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.7, depthWrite: false });
+  const geoAnel = new THREE.RingGeometry(0.85, 1, 28);
+  geoAnel.rotateX(-Math.PI / 2);
+  const geoGota = new THREE.SphereGeometry(0.025, 5, 4);
+  const corGota = new THREE.MeshBasicMaterial({ color: '#e8f4ff' });
+  const respingo = (pai: THREE.Object3D, p: THREE.Vector3, forte = false): void => {
+    const n = forte ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(geoAnel, corAnel.clone());
+      m.position.set(p.x, p.y + 0.012, p.z);
+      m.scale.setScalar(0.05);
+      m.renderOrder = 2;
+      pai.add(m);
+      aneis.push({ m, t: -i * 0.18, dur: forte ? 1.3 : 0.9, ate: forte ? 0.9 : 0.5 });
+    }
+    if (!forte || movimentoReduzido()) return;
+    for (let i = 0; i < 10; i++) {
+      const g = new THREE.Mesh(geoGota, corGota);
+      g.position.copy(p);
+      const a = Math.random() * Math.PI * 2;
+      const v = new THREE.Vector3(Math.cos(a) * (0.4 + Math.random() * 0.6), 1.6 + Math.random() * 1.4, Math.sin(a) * (0.4 + Math.random() * 0.6));
+      pai.add(g);
+      gotas.push({ m: g, v, y0: p.y });
+    }
+  };
+  const molhou = (o: THREE.Object3D): void => void molhados.add(o);
   const queimados: Queimando[] = [];
   const centro = new THREE.Vector3();
   const tamanho = new THREE.Vector3();
@@ -147,6 +181,28 @@ export function criarEfeitos(palco: HTMLElement): Efeitos {
   };
 
   const quadro = (dt: number): void => {
+    for (let i = aneis.length - 1; i >= 0; i--) {
+      const a = aneis[i];
+      a.t += dt;
+      if (a.t < 0) continue;
+      const k = Math.min(1, a.t / a.dur);
+      a.m.scale.setScalar(0.05 + a.ate * (1 - (1 - k) * (1 - k)));
+      (a.m.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - k);
+      if (k >= 1) {
+        a.m.removeFromParent();
+        (a.m.material as THREE.Material).dispose();
+        aneis.splice(i, 1);
+      }
+    }
+    for (let i = gotas.length - 1; i >= 0; i--) {
+      const g = gotas[i];
+      g.v.y -= GRAVIDADE * dt;
+      g.m.position.addScaledVector(g.v, dt);
+      if (g.m.position.y < g.y0) {
+        g.m.removeFromParent();
+        gotas.splice(i, 1);
+      }
+    }
     if (avisoAte && performance.now() > avisoAte) {
       caixaAviso.classList.remove('visivel');
       avisoAte = 0;
@@ -207,7 +263,15 @@ export function criarEfeitos(palco: HTMLElement): Efeitos {
   };
 
   const restaurar = (): THREE.Object3D[] => {
-    const voltaram = [...quebrados.map((q) => q.o), ...queimados.map((q) => q.o)];
+    const voltaram = [...quebrados.map((q) => q.o), ...queimados.map((q) => q.o), ...molhados];
+    molhados.clear();
+    for (const a of aneis) {
+      a.m.removeFromParent();
+      (a.m.material as THREE.Material).dispose();
+    }
+    aneis.length = 0;
+    for (const g of gotas) g.m.removeFromParent();
+    gotas.length = 0;
     for (const q of quebrados) {
       for (const c of q.cacos) {
         c.m.removeFromParent();
@@ -242,5 +306,5 @@ export function criarEfeitos(palco: HTMLElement): Efeitos {
     return voltaram;
   };
 
-  return { aviso, queimou, quebrar, queimar, quadro, restaurar };
+  return { aviso, queimou, quebrar, queimar, respingo, molhou, quadro, restaurar };
 }

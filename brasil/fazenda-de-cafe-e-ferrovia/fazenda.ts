@@ -118,7 +118,10 @@ function chao(): THREE.Group {
 function riacho(): THREE.Mesh {
   const linha: THREE.Vector2[] = [];
   for (let z = -RAIO - 2; z <= RAIO + 2; z += 0.5) linha.push(new THREE.Vector2(riachoX(z), z));
-  return new THREE.Mesh(faixa(linha, 1.8, 0.03), material('#5b8fb0', { roughness: 0.25, flatShading: false, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(faixa(linha, 1.8, 0.03), material('#5b8fb0', { roughness: 0.25, flatShading: false, side: THREE.DoubleSide }));
+  // Na água se entra (primeira-pessoa.ts): ela não é piso, os pés vão até o fundo.
+  m.userData.semPiso = true;
+  return m;
 }
 
 /** Estrada de terra do terreiro até a estação. */
