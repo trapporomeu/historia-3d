@@ -1,6 +1,7 @@
 {
   "name": "historia-3d",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "description": "História 3D: projetos 3D interativos de História para o ensino, do 1º ano do fundamental ao 3º do médio.",
