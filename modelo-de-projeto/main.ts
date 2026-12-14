@@ -132,17 +132,6 @@ ferramenta('nomes').addEventListener('click', () => {
   nomes = !nomes;
   atualizar();
 });
-ferramenta('recomecar').addEventListener('click', () => {
-  palco.selecionar(null);
-  palco.isolar(null);
-  escondidas.clear();
-  giro.definir(true);
-  vel.definir(0.1);
-  formas.rotation.set(0, 0, 0);
-  nomes = !telaPequena();
-  atualizar();
-  palco.enquadrar(formas, !movimentoReduzido());
-});
 
 const painel = document.querySelector<HTMLElement>('.partes')!;
 function abrirLista(sim: boolean): void {

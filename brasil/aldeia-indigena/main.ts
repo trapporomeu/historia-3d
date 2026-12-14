@@ -295,15 +295,6 @@ ferramenta('nomes').addEventListener('click', () => {
   atualizar();
 });
 ferramenta('pessoa').addEventListener('click', () => (pessoa ? desligarPessoa() : ligarPessoa()));
-ferramenta('recomecar').addEventListener('click', () => {
-  palco.selecionar(null);
-  palco.isolar(null);
-  escondidas.clear();
-  corte = true;
-  nomes = !telaPequena();
-  mudarModo(modo);
-  enquadrar();
-});
 
 // ---------- Ligar e desligar a primeira pessoa ----------
 const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
@@ -350,7 +341,6 @@ function arrumarTela(): void {
   partesTitulo.textContent = dentro ? CASA_TEXTO[dentro.qual] : 'Partes';
   partesNota.textContent = dentro ? NOTA_DENTRO[dentro.qual] : foraNota;
   palco.bloquearToque(dentro ? dentro.paredes : []);
-  ferramenta('recomecar').hidden = pessoa;
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
   botoesAndar.mostrar(pessoa);
   isolar.hidden = pessoa;

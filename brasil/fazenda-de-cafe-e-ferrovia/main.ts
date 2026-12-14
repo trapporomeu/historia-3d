@@ -297,14 +297,6 @@ ferramenta('nomes').addEventListener('click', () => {
   atualizar();
 });
 ferramenta('pessoa').addEventListener('click', () => (pessoa ? desligarPessoa() : ligarPessoa()));
-ferramenta('recomecar').addEventListener('click', () => {
-  palco.selecionar(null);
-  palco.isolar(null);
-  escondidas.clear();
-  nomes = !telaPequena();
-  mudarModo(modo);
-  enquadrar();
-});
 
 // ---------- Entrar e sair das casas ----------
 const troca = document.querySelector<HTMLElement>('.troca')!;
@@ -357,7 +349,6 @@ function arrumarTela(): void {
   // A senzala e a casa de colono só existem numa das épocas.
   troca.hidden = dentro?.casa === 'senzala' || dentro?.casa === 'colonia';
   ferramenta('sair').hidden = !dentro;
-  ferramenta('recomecar').hidden = pessoa;
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
   botoesAndar.mostrar(pessoa);
   partesTitulo.textContent = dentro ? CASA_TEXTO[dentro.casa] : 'Partes';
