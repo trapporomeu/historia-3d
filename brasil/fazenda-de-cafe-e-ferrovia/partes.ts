@@ -607,13 +607,13 @@ export const PARTES: Parte[] = [
   },
   {
     id: 'porao-tulha',
-    nome: 'Assoalho sobre porão',
+    nome: 'Alçapão e porão',
     onde: 'ambas',
     tipo: 'lugar',
     dentro: 'tulha',
     cor: '#7a5232',
     texto:
-      'Nos inventários das fazendas, a tulha aparece quase sempre como uma construção assoalhada sobre porão: o piso de tábuas ficava acima do chão, com um vão embaixo. Assim o café ficava longe da umidade da terra, que podia estragar os grãos.',
+      'Nos inventários das fazendas, a tulha aparece quase sempre como uma construção assoalhada sobre porão: o piso de tábuas ficava acima do chão, com um vão embaixo. Assim o café ficava longe da umidade da terra, que podia estragar os grãos, e o ar corria por baixo. Em primeira pessoa, dá para descer pela escada do alçapão e ver o porão: o chão de terra, os esteios e os barrotes que seguram o assoalho. A altura variava de uma fazenda para outra; esta é um exemplo.',
   },
   {
     id: 'balaios-tulha',

@@ -5,7 +5,8 @@
  * - no meio, acima da barra, o que dá para fazer ali: "Pegar a panela" olhando
  *   para uma coisa solta, "Soltar a panela" com ela na mão, "Deitar na rede" ou
  *   "Sentar no banco" perto de um lugar assim, e "Levantar" deitado ou sentado
- *   (no teclado, a tecla F faz o mesmo).
+ *   (no teclado, a tecla F faz o mesmo), e "Descer ao porão" ou "Subir" perto
+ *   de uma escada para outro andar.
  */
 import { icone } from './controles';
 import { aoMudarToque, usaToque } from './dica';
@@ -39,7 +40,7 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
 
   // Os botões começam escondidos, e a imagem de um ícone só carrega quando ele aparece:
   // carrega já, para o botão não surgir vazio enquanto ela chega.
-  for (const nome of ['pular', 'deitar', 'sentar', 'levantar', 'pegar', 'soltar']) {
+  for (const nome of ['pular', 'deitar', 'sentar', 'levantar', 'pegar', 'soltar', 'descer', 'subir']) {
     const url = /url\("(.+)"\)/.exec(icone(nome).style.getPropertyValue('--icone'))?.[1];
     if (url) new Image().src = url;
   }
@@ -156,8 +157,10 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
     else if (andar.descansando()) andar.levantar();
     else {
       const c = andar.coisaNaMira();
+      const e = andar.pertoDePassagem();
       const p = andar.pertoDeDescanso();
       if (c) andar.pegar(c);
+      else if (e) andar.passar(e);
       else if (p) andar.descansar(p);
     }
   };
@@ -178,7 +181,8 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
       const s = andar.segurando();
       const d = andar.descansando();
       const c = s || d ? null : andar.coisaNaMira();
-      const p = s || d || c ? null : andar.pertoDeDescanso();
+      const e = s || d || c ? null : andar.pertoDePassagem();
+      const p = s || d || c || e ? null : andar.pertoDeDescanso();
       if (s) {
         rotulo = `Soltar ${s.nome}`;
         curtoTexto = 'Soltar';
@@ -190,6 +194,10 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
         rotulo = `Pegar ${c.nome}`;
         curtoTexto = 'Pegar';
         nome = 'pegar';
+      } else if (e) {
+        rotulo = e.rotulo;
+        curtoTexto = e.sentido === 'descer' ? 'Descer' : 'Subir';
+        nome = e.sentido;
       } else if (p) {
         rotulo = p.rotulo;
         curtoTexto = p.descanso.jeito === 'deitar' ? 'Deitar' : 'Sentar';

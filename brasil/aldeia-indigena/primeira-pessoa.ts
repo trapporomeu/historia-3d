@@ -43,9 +43,33 @@ export interface Lugar {
   chaoY?(x: number, z: number): number;
   /** Paredes: nada do outro lado delas serve para deitar ou sentar. */
   paredes?: THREE.Object3D[];
+  /** Escadas e alçapões que levam a outro andar (um porão, um sótão). */
+  passagens?: Passagem[];
   /** Altura dos olhos; sem isso, OLHOS. */
   olhos?: number;
   inicio: Ponto;
+}
+
+/**
+ * Uma escada (num alçapão, por exemplo) que leva a outro andar, que é outro
+ * lugar (com o seu chão e as suas paredes). Perto do pé dela, o botão do meio
+ * (e a tecla F) oferece "Descer ao porão" ou "Subir para a tulha".
+ */
+export interface Passagem {
+  /** Onde se fica para usar a escada, deste lado (no mundo). */
+  x: number;
+  z: number;
+  /** Até onde dela (m) o botão aparece. */
+  perto?: number;
+  rotulo: string;
+  sentido: 'descer' | 'subir';
+  /** Para onde se olha na escada, no chão: de frente para os degraus. */
+  olharX: number;
+  olharZ: number;
+  /** Por onde o olho passa, do começo ao fim da escada (no mundo). */
+  caminho: THREE.Vector3[];
+  /** O outro lado: o lugar e onde se chega nele. */
+  destino(): { lugar: Lugar; onde: Ponto };
 }
 
 export interface OpcoesPrimeiraPessoa {
@@ -101,8 +125,12 @@ export interface PrimeiraPessoa {
   levantar(): void;
   /** Onde está deitado ou sentado (null: de pé). */
   descansando(): Achado | null;
-  /** O corpo está deitando, sentando ou levantando (visto de fora). */
+  /** O corpo está deitando, sentando, levantando ou na escada. */
   animando(): boolean;
+  /** Uma escada para outro andar bem perto (null: nenhuma). */
+  pertoDePassagem(): Passagem | null;
+  /** Desce ou sobe a escada (com o que está na mão, não dá). */
+  passar(p: Passagem): void;
   /** Uma coisa para pegar, bem na frente (null: nenhuma, ou a mão já está ocupada). */
   coisaNaMira(): Coisa | null;
   pegar(c: Coisa): void;
@@ -384,6 +412,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
         toques: { ...controles.touches },
       };
     }
+    pararEscada();
     pararAnimacao();
     cancelarAperto();
     acabarCoisas();
@@ -427,6 +456,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const sair = (): void => {
     if (!atual || !guardado) return;
     const g = guardado;
+    pararEscada();
     pararAnimacao();
     cancelarAperto();
     acabarCoisas();
@@ -474,7 +504,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   };
 
   const pular = (): void => {
-    if (!atual || anima) return;
+    if (!atual || anima || escada) return;
     if (descanso) {
       levantar();
       return;
@@ -1146,7 +1176,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     return p ? { point: p, distance: p.distanceTo(raio.ray.origin), object: null } : undefined;
   };
   const gestoEm = (h: Toque | undefined): Gesto | null => {
-    if (!h || !atual || anima || descanso || trocando || pondo || voo) return null;
+    if (!h || !atual || anima || escada || descanso || trocando || pondo || voo) return null;
     controles.getTarget(olho);
     const longe = h.point.distanceTo(olho);
     if (mao) return longe <= 2.6 ? 'por' : 'jogar';
@@ -1231,11 +1261,79 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     });
   }
 
+
+  // ----- Escadas para outro andar (porão, sótão) -----
+  /** Descendo ou subindo uma escada: o olho vai pelo caminho, de frente para os degraus. */
+  let escada: { p: Passagem; pontos: THREE.Vector3[]; comp: number[]; total: number; t: number; dur: number } | null = null;
+  const pertoDePassagem = (): Passagem | null => {
+    if (!atual?.passagens || trocando || descanso || anima || escada) return null;
+    controles.getTarget(olho);
+    for (const p of atual.passagens) {
+      if (Math.hypot(olho.x - p.x, olho.z - p.z) <= (p.perto ?? 1.1) && Math.abs(pe - chaoBase(p.x, p.z)) < 0.4) return p;
+    }
+    return null;
+  };
+  const passar = (p: Passagem): void => {
+    if (!atual || escada || anima || descanso || trocando) return;
+    if (mao) {
+      efeitos.aviso('Solte o que está na mão: na escada, as duas mãos seguram os degraus.');
+      return;
+    }
+    cancelarAperto();
+    controles.getTarget(olho);
+    const pontos = [olho.clone(), ...p.caminho.map((v) => v.clone())];
+    const comp = [0];
+    for (let i = 1; i < pontos.length; i++) comp.push(comp[i - 1] + pontos[i].distanceTo(pontos[i - 1]));
+    const total = comp[comp.length - 1] || 1;
+    escada = { p, pontos, comp, total, t: 0, dur: movimentoReduzido() ? 0.01 : Math.max(1.4, total * 0.75) };
+    destino = null;
+    embalo = 0;
+    controles.enabled = false;
+    corpo.mostrar(false);
+  };
+  const noCaminho = new THREE.Vector3();
+  const quadroEscada = (dt: number): void => {
+    if (!escada) return;
+    const e = escada;
+    e.t = Math.min(1, e.t + dt / e.dur);
+    const k = e.t * e.t * (3 - 2 * e.t);
+    const s = k * e.total;
+    let i = 1;
+    while (i < e.comp.length - 1 && e.comp[i] < s) i++;
+    const f = (s - e.comp[i - 1]) / Math.max(1e-6, e.comp[i] - e.comp[i - 1]);
+    noCaminho.lerpVectors(e.pontos[i - 1], e.pontos[i], THREE.MathUtils.clamp(f, 0, 1));
+    // Um degrau de cada vez: o corpo balança de leve a cada um (uns 25 cm).
+    if (!movimentoReduzido()) noCaminho.y += Math.sin((s / 0.25) * Math.PI) * 0.025 * Math.sin(e.t * Math.PI);
+    // Descendo, olha os degraus lá embaixo; subindo, o alçapão lá em cima.
+    const inclina = (e.p.sentido === 'descer' ? -0.55 : 0.6) * Math.sin(Math.min(1, e.t * 3) * Math.PI * 0.5);
+    const n = Math.hypot(e.p.olharX, e.p.olharZ) || 1;
+    const dx = (e.p.olharX / n) * Math.cos(inclina);
+    const dz = (e.p.olharZ / n) * Math.cos(inclina);
+    const dy = Math.sin(inclina);
+    void controles.setLookAt(noCaminho.x - dx * PERTO, noCaminho.y - dy * PERTO, noCaminho.z - dz * PERTO, noCaminho.x, noCaminho.y, noCaminho.z, false);
+    if (e.t >= 1) {
+      escada = null;
+      controles.enabled = true;
+      const { lugar, onde } = e.p.destino();
+      entrar(lugar, onde);
+    }
+  };
+  /** Saiu no meio da escada: termina do outro lado ou para onde estava (sair). */
+  const pararEscada = (): void => {
+    if (!escada) return;
+    escada = null;
+    controles.enabled = true;
+  };
+
   const quadro = (dt: number): void => {
     if (!atual) return;
     if (++idadePisos > 600) pisosVelhos = true;
     efeitos.quadro(dt);
     moverCoisas(dt);
+    if (escada) {
+      quadroEscada(dt);
+      return;
+    }
     if (anima) {
       // Andar ou pular no meio da animação pula para o fim dela.
       const quer = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].some((k) => teclas.has(k));
@@ -1298,7 +1396,9 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     descansar,
     levantar,
     descansando: () => descanso,
-    animando: () => anima !== null,
+    animando: () => anima !== null || escada !== null,
+    pertoDePassagem,
+    passar,
     coisaNaMira: () => (descanso || mao ? null : naMira),
     pegar,
     soltar,

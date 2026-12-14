@@ -12,6 +12,7 @@
  * (Costa e Bortolucci, USP).
  */
 import * as THREE from 'three';
+import type { Passagem } from './primeira-pessoa';
 import { parte, type Casa } from './partes';
 import { balaio, boneco, type Boneco } from './gente';
 import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
@@ -41,6 +42,8 @@ export interface Interior {
   /** Onde se começa e para onde se olha (no mundo). */
   inicio: { x: number; z: number; olharX: number; olharZ: number };
   animar(t: number, mover: boolean): void;
+  /** Escadas para outro andar (o porão da tulha). */
+  passagens?: Passagem[];
 }
 
 // ---------- Materiais e texturas ----------
@@ -191,6 +194,36 @@ export function caixaComTextura(l: number, a: number, p: number, escala: number)
   return g;
 }
 
+/**
+ * Plano deitado (no chão ou no teto) de x0..x1 por z0..z1, com um buraco retangular
+ * (um alçapão). Já vem na posição; `paraBaixo` vira a face para baixo (o lado de
+ * baixo do assoalho, visto do porão). A textura repete a cada `escala` m.
+ */
+export function planoComBuraco(x0: number, x1: number, z0: number, z1: number, b: Ret, escala = 1, paraBaixo = false): THREE.BufferGeometry {
+  // No plano XY: y = -z (deitado para cima) ou y = z (para baixo), para a face ficar do lado certo.
+  const s = paraBaixo ? 1 : -1;
+  const forma = new THREE.Shape([
+    new THREE.Vector2(x0, s * z0),
+    new THREE.Vector2(x1, s * z0),
+    new THREE.Vector2(x1, s * z1),
+    new THREE.Vector2(x0, s * z1),
+  ]);
+  forma.holes.push(
+    new THREE.Path([
+      new THREE.Vector2(b.x0, s * b.z0),
+      new THREE.Vector2(b.x0, s * b.z1),
+      new THREE.Vector2(b.x1, s * b.z1),
+      new THREE.Vector2(b.x1, s * b.z0),
+    ]),
+  );
+  const g = new THREE.ShapeGeometry(forma);
+  g.rotateX(paraBaixo ? Math.PI / 2 : -Math.PI / 2);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / escala, -pos.getZ(i) / escala);
+  return g;
+}
+
 export function planoComTextura(l: number, p: number, escala: number): THREE.PlaneGeometry {
   const g = new THREE.PlaneGeometry(l, p);
   const uv = g.getAttribute('uv') as THREE.BufferAttribute;
@@ -223,9 +256,11 @@ interface Comodo {
   janelas?: { lado: Lado; centro: number; alta?: boolean }[];
   /** Porta fechada (só a folha de madeira, não se passa). */
   fechadas?: { lado: Lado; centro: number }[];
+  /** Vão no piso (um alçapão), nas mesmas medidas do cômodo. */
+  buraco?: Ret;
 }
 
-interface Ret {
+export interface Ret {
   x0: number;
   x1: number;
   z0: number;
@@ -292,10 +327,16 @@ export class Obra {
     const p = z1 - z0;
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
-    // Piso
-    const piso = new THREE.Mesh(c.piso.escala ? planoComTextura(l, p, c.piso.escala) : new THREE.PlaneGeometry(l, p), c.piso.mat);
-    piso.rotation.x = -Math.PI / 2;
-    piso.position.set(cx, 0.002, cz);
+    // Piso (com o vão do alçapão, se houver)
+    let piso: THREE.Mesh;
+    if (c.buraco) {
+      piso = new THREE.Mesh(planoComBuraco(x0, x1, z0, z1, c.buraco, c.piso.escala ?? Math.max(l, p)), c.piso.mat);
+      piso.position.y = 0.002;
+    } else {
+      piso = new THREE.Mesh(c.piso.escala ? planoComTextura(l, p, c.piso.escala) : new THREE.PlaneGeometry(l, p), c.piso.mat);
+      piso.rotation.x = -Math.PI / 2;
+      piso.position.set(cx, 0.002, cz);
+    }
     piso.userData.chao = true;
     this.grupo.add(piso);
     this.chaos.push(piso);
@@ -434,11 +475,17 @@ export class Obra {
     this.dentros.push({ x0, x1, z0, z1 });
   }
 
-  /** Chão de fora, só para ver pelas portas e janelas (não se anda nele). */
-  fora(cor: string, y = -0.01, x0 = -60, x1 = 60, z0 = -60, z1 = 60): void {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat(cor));
-    m.rotation.x = -Math.PI / 2;
-    m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+  /** Chão de fora, só para ver pelas portas e janelas (não se anda nele); `vao`: onde ele não passa (em cima de um porão). */
+  fora(cor: string, y = -0.01, x0 = -60, x1 = 60, z0 = -60, z1 = 60, vao?: Ret): void {
+    let m: THREE.Mesh;
+    if (vao) {
+      m = new THREE.Mesh(planoComBuraco(x0, x1, z0, z1, vao), mat(cor));
+      m.position.y = y;
+    } else {
+      m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mat(cor));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+    }
     this.grupo.add(m);
   }
 
