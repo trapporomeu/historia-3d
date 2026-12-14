@@ -14,7 +14,8 @@ import {
   ASSOALHO,
   ESPESSURA,
   Obra,
-  planoComBuraco,
+  porao,
+  vaoDoAlcapao,
   TERRA,
   TIJOLO,
   TELHAS,
@@ -28,9 +29,7 @@ import {
   virar,
   type Interior,
   type PecaPronta,
-  type Ret,
 } from './interiores';
-import type { Lugar, Passagem } from './primeira-pessoa';
 import { balaio, boneco, rodo, type Boneco } from './gente';
 import { marcarFogo, marcarPegavel } from './descanso';
 
@@ -155,7 +154,7 @@ function tulha(): Interior {
   // O alçapão: um vão de 90 cm no assoalho, com a escada para o porão.
   const AX = 2.4;
   const AZ = -1.6;
-  const vao: Ret = { x0: AX - 0.45, x1: AX + 0.45, z0: AZ - 0.45, z1: AZ + 0.45 };
+  const vao = vaoDoAlcapao(AX, AZ);
   // O chão de fora não passa por baixo da tulha: ali fica o porão.
   o.fora('#a98a62', -0.01, -60, 60, -60, 60, { x0: -4, x1: 4, z0: -6, z1: 0 });
   o.comodo({
@@ -193,124 +192,26 @@ function tulha(): Interior {
   o.obstaculo(0, -4.6, 8, 2.85);
   peca('cafe-em-coco', repartimentos, new THREE.Vector3(0, 1.75, -4.4));
 
-  // Alçapão aberto (a tampa de tábuas em pé, presa na beirada) e a escada de mão.
-  const alcapao = new THREE.Group();
-  const tampa = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.9), madeira);
-  tampa.position.set(-0.47, 0.45, 0);
-  tampa.rotation.z = 0.12;
-  tampa.userData.semPiso = true; // uma tábua fina em pé: não dá para ficar em cima
-  const moldura = new THREE.Group();
-  for (const [l, p, x, z] of [
-    [0.98, 0.05, 0, -0.47],
-    [0.98, 0.05, 0, 0.47],
-    [0.05, 0.9, -0.47, 0],
-    [0.05, 0.9, 0.47, 0],
-  ] as const) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(l, 0.2, p), madeira);
-    b.position.set(x, -0.1, z);
-    moldura.add(b);
-  }
-  alcapao.add(tampa, moldura);
-  o.add(alcapao, AX, 0, AZ);
-  o.obstaculo(AX, AZ - 0.1, 0.9, 1.1);
-  peca('porao-tulha', alcapao, new THREE.Vector3(0, 1.4, 0));
-
-  // ----- O porão, embaixo do assoalho -----
-  const HP = 2.2; // do chão de terra até o assoalho
-  const baixo = new Obra(1000, 240);
-  baixo.grupo.position.set(0, -HP, 0);
-  o.grupo.add(baixo.grupo);
-  const pedra = mat('#ffffff', { map: TIJOLO, color: '#8a7766' });
-  baixo.comodo({
-    x0: -4, x1: 4, z0: -6, z1: 0, altura: HP,
-    parede: { mat: pedra, escala: 1.4 },
-    piso: { mat: mat('#ffffff', { map: TERRA, color: '#8a7860' }), escala: 1.6 },
+  // Alçapão aberto e, embaixo, o porão (interiores.ts).
+  let tulhaLugar: Interior;
+  const { alcapao, descer, baixo } = porao(o, 1000, 240, {
+    area: { x0: -4, x1: 4, z0: -6, z1: 0 },
+    ax: AX,
+    az: AZ,
+    altura: 2.2,
+    esteios: [
+      [-2, -4.2],
+      [-2, -1.8],
+      [0.4, -4.2],
+      [0.4, -1.8],
+      [2.6, -4.2],
+    ],
+    parede: mat('#ffffff', { map: TIJOLO, color: '#8a7766' }),
+    madeira,
+    subir: 'Subir para a tulha',
+    cima: () => tulhaLugar,
   });
-  // O lado de baixo do assoalho, com o mesmo vão, e os barrotes que o seguram.
-  const forro = new THREE.Mesh(planoComBuraco(-4, 4, -6, 0, vao, 1.2, true), mat('#ffffff', { map: ASSOALHO, color: '#9a8a78' }));
-  forro.position.y = HP - 0.03;
-  baixo.grupo.add(forro);
-  const viga = mat('#4e3826');
-  const barrotes = new THREE.Group();
-  for (let x = -3.6; x <= 3.61; x += 0.6) {
-    const noVao = x > vao.x0 - 0.06 && x < vao.x1 + 0.06;
-    const trechos: [number, number][] = noVao ? [[-6, vao.z0], [vao.z1, 0]] : [[-6, 0]];
-    for (const [a, b] of trechos) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, b - a), viga);
-      m.position.set(x, HP - 0.11, (a + b) / 2);
-      barrotes.add(m);
-    }
-  }
-  // Os esteios (pilares de madeira) que seguram os barrotes no meio do porão.
-  for (const [x, z] of [
-    [-2, -4.2],
-    [-2, -1.8],
-    [0.4, -4.2],
-    [0.4, -1.8],
-    [2.6, -4.2],
-  ] as const) {
-    const e = new THREE.Mesh(new THREE.BoxGeometry(0.18, HP - 0.2, 0.18), viga);
-    e.position.set(x, (HP - 0.2) / 2, z);
-    const sapata = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.34), pedra);
-    sapata.position.set(x, 0.06, z);
-    barrotes.add(e, sapata);
-    baixo.obstaculo(x, z, 0.18, 0.18);
-  }
-  baixo.grupo.add(barrotes);
-  // Respiros: aberturas no alto das paredes, por onde o ar corre e entra um pouco de luz.
-  const claro = new THREE.MeshBasicMaterial({ color: '#f2ecd8' });
-  const respiros = new THREE.Group();
-  const respiro = (x: number, z: number, vira: number): void => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.22), claro);
-    m.position.set(x, HP - 0.45, z);
-    m.rotation.y = vira;
-    respiros.add(m);
-  };
-  const dentro = ESPESSURA + 0.004;
-  for (const x of [-2.6, 0, 2.6]) {
-    respiro(x, -6 + dentro, 0);
-    respiro(x, -dentro, Math.PI);
-  }
-  for (const z of [-4.5, -1.5]) {
-    respiro(-4 + dentro, z, Math.PI / 2);
-    respiro(4 - dentro, z, -Math.PI / 2);
-  }
-  baixo.grupo.add(respiros);
-  const luzPorao = new THREE.PointLight('#ffe9c4', 1.4, 9, 1.6);
-  luzPorao.position.set(AX, HP - 0.3, AZ);
-  baixo.grupo.add(luzPorao);
-
-  // A escada de mão, encostada na beirada do fundo do vão e inclinada para quem vem da porta:
-  // a ponta de cima passa uns 55 cm do assoalho, para segurar ao subir.
-  const ESC_TOPO = AZ - 0.4;
-  const ESC_PE = AZ + 0.3;
-  const escada = new THREE.Group();
-  const topo = new THREE.Vector3(AX, HP + 0.55, ESC_TOPO);
-  const pe = new THREE.Vector3(AX, 0, ESC_PE);
-  const eixo = topo.clone().sub(pe);
-  const comp = eixo.length();
-  const inclina = Math.atan2(-eixo.z, eixo.y); // positivo: o alto da escada vai para -z
-  for (const lado of [-0.22, 0.22]) {
-    const trilho = new THREE.Mesh(new THREE.BoxGeometry(0.06, comp, 0.07), madeira);
-    trilho.position.set(lado, comp / 2, 0);
-    escada.add(trilho);
-  }
-  for (let s = 0.3; s < comp - 0.1; s += 0.28) {
-    const degrau = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.44, 6), madeira);
-    degrau.rotation.z = Math.PI / 2;
-    degrau.position.set(0, s, 0);
-    escada.add(degrau);
-  }
-  escada.position.copy(pe);
-  escada.position.x = 0;
-  escada.rotation.x = -inclina;
-  const suporte = new THREE.Group();
-  // Na escada se sobe pelo botão "Descer/Subir", não pulando nos degraus.
-  suporte.userData.semPiso = true;
-  suporte.position.x = AX;
-  suporte.add(escada);
-  baixo.grupo.add(suporte);
-  baixo.obstaculo(AX, (ESC_TOPO + ESC_PE) / 2, 0.5, ESC_PE - ESC_TOPO);
+  peca('porao-tulha', alcapao, new THREE.Vector3(0, 1.4, 0));
 
   // Balaios e rodo, perto da porta.
   const ferramentas = new THREE.Group();
@@ -366,57 +267,6 @@ function tulha(): Interior {
   peca('camarada-tulha', camarada.grupo, acimaDe(camarada));
   o.obstaculo(1.1, -2.6, 0.5, 0.5);
   o.obstaculo(-2.5, -2.6, 0.5, 0.5);
-
-  // Descer e subir: o olho passa pelo vão, de frente para os degraus (de frente para -z).
-  const W = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(1000 + x, y, 240 + z);
-  const OLHO = 1.6;
-  const emCima = { x: 1000 + AX, z: 240 - 0.62, olharX: 0, olharZ: -1 };
-  const embaixo = { x: 1000 + AX, z: 240 + AZ + 0.8, olharX: 0, olharZ: -1 };
-  /** Onde fica o olho de quem está na escada com os olhos na altura y (acima do assoalho): uns 40 cm atrás dela, no peito. */
-  const naEscada = (y: number): number => {
-    const peito = y - 0.5;
-    return ESC_TOPO + ((ESC_PE - ESC_TOPO) * (0.55 - peito)) / (HP + 0.55) + 0.4;
-  };
-  let tulhaLugar: Interior;
-  const porao: Lugar = {
-    livre: (x, z) => baixo.livre(x, z),
-    saiu: () => false,
-    chaoY: () => -HP,
-    paredes: baixo.paredes,
-    inicio: embaixo,
-    passagens: [
-      {
-        x: embaixo.x,
-        z: embaixo.z,
-        rotulo: 'Subir para a tulha',
-        sentido: 'subir',
-        olharX: 0,
-        olharZ: -1,
-        caminho: [
-          W(AX, OLHO - HP, naEscada(OLHO - HP)),
-          W(AX, OLHO - 1.1, naEscada(OLHO - 1.1)),
-          W(AX, OLHO + 0.05, AZ + 0.15),
-          W(AX, OLHO, emCima.z - 240),
-        ],
-        destino: () => ({ lugar: tulhaLugar, onde: emCima }),
-      },
-    ],
-  };
-  const descer: Passagem = {
-    x: emCima.x,
-    z: emCima.z,
-    rotulo: 'Descer ao porão',
-    sentido: 'descer',
-    olharX: 0,
-    olharZ: -1,
-    caminho: [
-      W(AX, OLHO + 0.05, AZ + 0.15),
-      W(AX, OLHO - 1.1, naEscada(OLHO - 1.1)),
-      W(AX, OLHO - HP, naEscada(OLHO - HP)),
-      W(AX, OLHO - HP, embaixo.z - 240),
-    ],
-    destino: () => ({ lugar: porao, onde: embaixo }),
-  };
 
   tulhaLugar = {
     casa: 'tulha',

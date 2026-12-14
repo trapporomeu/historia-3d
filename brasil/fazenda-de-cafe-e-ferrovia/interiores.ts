@@ -12,7 +12,7 @@
  * (Costa e Bortolucci, USP).
  */
 import * as THREE from 'three';
-import type { Passagem } from './primeira-pessoa';
+import type { Lugar, Passagem } from './primeira-pessoa';
 import { parte, type Casa } from './partes';
 import { balaio, boneco, type Boneco } from './gente';
 import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
@@ -105,6 +105,40 @@ export const TIJOLO = textura(256, 256, (c) => {
       c.fillRect(j * 64 + desloca + 2, i * 16 + 2, 60, 12);
       if (desloca) c.fillRect(-32 + 2, i * 16 + 2, 60, 12);
     }
+});
+
+/** Alvenaria de pedra (o alicerce do porão): pedras irregulares em fiadas, com argamassa. Emenda nas bordas. */
+export const PEDRA = textura(256, 256, (c) => {
+  c.fillStyle = '#8a8478';
+  c.fillRect(0, 0, 256, 256);
+  const fiadas = [0, 46, 84, 130, 170, 214, 256];
+  for (let f = 0; f < fiadas.length - 1; f++) {
+    const y0 = fiadas[f] + 3;
+    const y1 = fiadas[f + 1] - 3;
+    let x = -r() * 60;
+    while (x < 256) {
+      const l = 38 + r() * 56;
+      const v = 0.8 + r() * 0.35;
+      const tom = r() < 0.3 ? [150, 138, 118] : [138, 136, 130];
+      c.fillStyle = `rgb(${Math.round(tom[0] * v)},${Math.round(tom[1] * v)},${Math.round(tom[2] * v)})`;
+      // Um polígono torto em vez de um retângulo, para parecer pedra.
+      const pontos = [
+        [x + 3 + r() * 6, y0 + r() * 4],
+        [x + l - 3 - r() * 6, y0 + r() * 4],
+        [x + l - r() * 4, (y0 + y1) / 2],
+        [x + l - 3 - r() * 6, y1 - r() * 4],
+        [x + 3 + r() * 6, y1 - r() * 4],
+        [x + r() * 4, (y0 + y1) / 2],
+      ];
+      for (const d of [0, 256, -256]) {
+        c.beginPath();
+        pontos.forEach(([px, py], i) => (i ? c.lineTo(px + d, py) : c.moveTo(px + d, py)));
+        c.closePath();
+        c.fill();
+      }
+      x += l;
+    }
+  }
 });
 
 export const TERRA = textura(256, 256, (c) => {
@@ -671,11 +705,209 @@ export const sentar = (b: Boneco, assento: number): void => void (b.grupo.positi
 /** Ponto logo acima da cabeça, no espaço do grupo do boneco (sentado ou de pé). */
 export const acimaDe = (b: Boneco): THREE.Vector3 => new THREE.Vector3(0, b.altura * 1.08 + 0.12, 0);
 
+// ---------- Porão com alçapão (tulha, casa-grande) ----------
+
+/** O vão de 90 cm de um alçapão com centro em (ax, az), nas medidas da obra. */
+export const vaoDoAlcapao = (ax: number, az: number): Ret => ({ x0: ax - 0.45, x1: ax + 0.45, z0: az - 0.45, z1: az + 0.45 });
+
+export interface OpcoesPorao {
+  /** Onde fica o porão (embaixo de que cômodos), nas medidas da obra. */
+  area: Ret;
+  /** Centro do alçapão; quem desce vem do lado +z, de frente para -z. */
+  ax: number;
+  az: number;
+  /** Do chão de terra até o assoalho. */
+  altura: number;
+  /** Esteios (pilares) no meio do porão. */
+  esteios: [number, number][];
+  /** Paredes (o alicerce) de dentro do porão. */
+  parede: THREE.Material;
+  madeira: THREE.Material;
+  /** Rótulo do botão de subir ("Subir para a tulha"). */
+  subir: string;
+  /** O lugar de cima (o interior), para onde se volta. */
+  cima: () => Lugar;
+}
+
+/**
+ * Monta, na obra `o` (centro do mundo em ox, oz), o alçapão aberto e o porão embaixo:
+ * chão de terra, alicerce, esteios, barrotes, o lado de baixo do assoalho, respiros e a
+ * escada de mão. O piso do cômodo de cima precisa do vão (`buraco: vaoDoAlcapao(ax, az)`)
+ * e o chão de fora não pode passar por baixo (`fora(..., area)`).
+ * Devolve o alçapão (para a ficha), a passagem de descer e a obra de baixo.
+ */
+export function porao(o: Obra, ox: number, oz: number, op: OpcoesPorao): { alcapao: THREE.Group; descer: Passagem; baixo: Obra } {
+  const { area, ax: AX, az: AZ, altura: HP, madeira } = op;
+  const vao = vaoDoAlcapao(AX, AZ);
+
+  // Alçapão aberto: a tampa de tábuas em pé, presa na beirada, e a moldura.
+  const alcapao = new THREE.Group();
+  const tampa = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.9), madeira);
+  tampa.position.set(-0.47, 0.45, 0);
+  tampa.rotation.z = 0.12;
+  tampa.userData.semPiso = true; // uma tábua fina em pé: não dá para ficar em cima
+  alcapao.add(tampa);
+  for (const [l, p, x, z] of [
+    [0.98, 0.05, 0, -0.47],
+    [0.98, 0.05, 0, 0.47],
+    [0.05, 0.9, -0.47, 0],
+    [0.05, 0.9, 0.47, 0],
+  ] as const) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(l, 0.2, p), madeira);
+    b.position.set(x, -0.1, z);
+    alcapao.add(b);
+  }
+  o.add(alcapao, AX, 0, AZ);
+  o.obstaculo(AX, AZ - 0.1, 0.9, 1.1);
+
+  // O porão: uma segunda obra, no mesmo lugar, mais embaixo.
+  const baixo = new Obra(ox, oz);
+  baixo.grupo.position.set(0, -HP, 0);
+  o.grupo.add(baixo.grupo);
+  const { x0, x1, z0, z1 } = area;
+  baixo.comodo({
+    x0, x1, z0, z1, altura: HP,
+    parede: { mat: op.parede, escala: 1.4 },
+    piso: { mat: mat('#ffffff', { map: TERRA, color: '#8a7860' }), escala: 1.6 },
+  });
+  // O lado de baixo do assoalho, com o mesmo vão, e os barrotes que o seguram.
+  const forro = new THREE.Mesh(planoComBuraco(x0, x1, z0, z1, vao, 1.2, true), mat('#ffffff', { map: ASSOALHO, color: '#9a8a78' }));
+  forro.position.y = HP - 0.03;
+  baixo.grupo.add(forro);
+  const viga = mat('#4e3826');
+  const estrutura = new THREE.Group();
+  for (let x = x0 + 0.4; x <= x1 - 0.39; x += 0.6) {
+    const noVao = x > vao.x0 - 0.06 && x < vao.x1 + 0.06;
+    const trechos: [number, number][] = noVao ? [[z0, vao.z0], [vao.z1, z1]] : [[z0, z1]];
+    for (const [a, b] of trechos) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, b - a), viga);
+      m.position.set(x, HP - 0.11, (a + b) / 2);
+      estrutura.add(m);
+    }
+  }
+  for (const [x, z] of op.esteios) {
+    const e = new THREE.Mesh(new THREE.BoxGeometry(0.18, HP - 0.2, 0.18), viga);
+    e.position.set(x, (HP - 0.2) / 2, z);
+    const sapata = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.34), op.parede);
+    sapata.position.set(x, 0.06, z);
+    estrutura.add(e, sapata);
+    baixo.obstaculo(x, z, 0.18, 0.18);
+  }
+  baixo.grupo.add(estrutura);
+  // Respiros: aberturas no alto das paredes, por onde o ar corre e entra um pouco de luz.
+  const claro = new THREE.MeshBasicMaterial({ color: '#f2ecd8' });
+  const respiros = new THREE.Group();
+  const respiro = (x: number, z: number, vira: number): void => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.22), claro);
+    m.position.set(x, HP - 0.45, z);
+    m.rotation.y = vira;
+    respiros.add(m);
+  };
+  const dentro = ESPESSURA + 0.004;
+  const ao = (a: number, b: number): number[] => {
+    const n = Math.max(1, Math.round((b - a) / 2.7));
+    return Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 0.5)) / n);
+  };
+  for (const x of ao(x0, x1)) {
+    respiro(x, z0 + dentro, 0);
+    respiro(x, z1 - dentro, Math.PI);
+  }
+  for (const z of ao(z0, z1)) {
+    respiro(x0 + dentro, z, Math.PI / 2);
+    respiro(x1 - dentro, z, -Math.PI / 2);
+  }
+  baixo.grupo.add(respiros);
+  const luz = new THREE.PointLight('#ffe9c4', 1.4, 9, 1.6);
+  luz.position.set(AX, HP - 0.3, AZ);
+  baixo.grupo.add(luz);
+  if (x1 - x0 > 9) {
+    const luz2 = new THREE.PointLight('#ffe9c4', 1.0, 9, 1.6);
+    luz2.position.set((x0 + x1) / 2 - (AX > (x0 + x1) / 2 ? 2.5 : -2.5), HP - 0.4, (z0 + z1) / 2);
+    baixo.grupo.add(luz2);
+  }
+
+  // A escada de mão, encostada na beirada do fundo do vão e inclinada para quem vem de +z:
+  // a ponta de cima passa uns 55 cm do assoalho, para segurar ao subir.
+  const ESC_TOPO = AZ - 0.4;
+  const ESC_PE = AZ + 0.3;
+  const escada = new THREE.Group();
+  const comp = Math.hypot(HP + 0.55, ESC_PE - ESC_TOPO);
+  const inclina = Math.atan2(ESC_PE - ESC_TOPO, HP + 0.55); // positivo: o alto da escada vai para -z
+  for (const lado of [-0.22, 0.22]) {
+    const trilho = new THREE.Mesh(new THREE.BoxGeometry(0.06, comp, 0.07), madeira);
+    trilho.position.set(lado, comp / 2, 0);
+    escada.add(trilho);
+  }
+  for (let s = 0.3; s < comp - 0.1; s += 0.28) {
+    const degrau = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.44, 6), madeira);
+    degrau.rotation.z = Math.PI / 2;
+    degrau.position.set(0, s, 0);
+    escada.add(degrau);
+  }
+  escada.position.set(AX, 0, ESC_PE);
+  escada.rotation.x = -inclina;
+  // Na escada se sobe pelo botão "Descer/Subir", não pulando nos degraus.
+  escada.userData.semPiso = true;
+  baixo.grupo.add(escada);
+  baixo.obstaculo(AX, (ESC_TOPO + ESC_PE) / 2, 0.5, ESC_PE - ESC_TOPO);
+
+  // Descer e subir: o olho passa pelo vão, de frente para os degraus (de frente para -z).
+  const W = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(ox + x, y, oz + z);
+  const emCima = { x: ox + AX, z: oz + AZ + 0.98, olharX: 0, olharZ: -1 };
+  const embaixo = { x: ox + AX, z: oz + AZ + 0.8, olharX: 0, olharZ: -1 };
+  /** Onde fica o olho de quem está na escada com os olhos na altura y (acima do assoalho): uns 40 cm atrás dela, no peito. */
+  const naEscada = (y: number): number => ESC_TOPO + ((ESC_PE - ESC_TOPO) * (0.55 - (y - 0.5))) / (HP + 0.55) + 0.4;
+  const lugarDeBaixo: Lugar = {
+    livre: (x, z) => baixo.livre(x, z),
+    saiu: () => false,
+    chaoY: () => -HP,
+    paredes: baixo.paredes,
+    inicio: embaixo,
+    passagens: [
+      {
+        x: embaixo.x,
+        z: embaixo.z,
+        rotulo: op.subir,
+        sentido: 'subir',
+        olharX: 0,
+        olharZ: -1,
+        caminho: [
+          W(AX, OLHOS - HP, naEscada(OLHOS - HP)),
+          W(AX, OLHOS - 1.1, naEscada(OLHOS - 1.1)),
+          W(AX, OLHOS + 0.05, AZ + 0.15),
+          W(AX, OLHOS, emCima.z - oz),
+        ],
+        destino: () => ({ lugar: op.cima(), onde: emCima }),
+      },
+    ],
+  };
+  const descer: Passagem = {
+    x: emCima.x,
+    z: emCima.z,
+    rotulo: 'Descer ao porão',
+    sentido: 'descer',
+    olharX: 0,
+    olharZ: -1,
+    caminho: [
+      W(AX, OLHOS + 0.05, AZ + 0.15),
+      W(AX, OLHOS - 1.1, naEscada(OLHOS - 1.1)),
+      W(AX, OLHOS - HP, naEscada(OLHOS - HP)),
+      W(AX, OLHOS - HP, embaixo.z - oz),
+    ],
+    destino: () => ({ lugar: lugarDeBaixo, onde: embaixo }),
+  };
+  return { alcapao, descer, baixo };
+}
+
 // ---------- Casa-grande ----------
 
 function casaGrande(): Interior {
   const o = new Obra(1000, 0);
-  o.fora('#a99a72', -0.02);
+  // Embaixo da sala de jantar fica o porão; o alçapão abre num canto livre dela.
+  const SALA_JANTAR: Ret = { x0: -7, x1: 7, z0: -13, z1: -8 };
+  const AX = 5.4;
+  const AZ = -9.9;
+  o.fora('#a99a72', -0.02, -60, 60, -60, 60, SALA_JANTAR);
   const esc = new THREE.Group();
   const col = new THREE.Group();
   o.grupo.add(esc, col);
@@ -732,7 +964,7 @@ function casaGrande(): Interior {
   o.comodo({
     x0: -7, x1: 7, z0: -13, z1: -8, altura: H,
     parede: { mat: mat('#ffffff', { map: PINTURA }), escala: 1.0 },
-    piso: assoalho, teto: forro,
+    piso: assoalho, teto: forro, buraco: vaoDoAlcapao(AX, AZ),
     portas: [{ lado: 'n', centro: 0.5, largura: 1.6 }, { lado: 's', centro: 4.5, largura: 1.2 }],
     janelas: [{ lado: 'o', centro: -10.5 }, { lado: 'l', centro: -10.5 }, { lado: 's', centro: -5 }, { lado: 's', centro: -2 }],
   });
@@ -1006,6 +1238,27 @@ function casaGrande(): Interior {
   o.obstaculo(2.5, -10.6, 0.5, 0.5);
   peca('mucama', mucama.grupo, acimaDe(mucama));
 
+  // ----- Porão -----
+  let casaLugar: Interior;
+  const { alcapao, descer, baixo } = porao(o, 1000, 0, {
+    area: SALA_JANTAR,
+    ax: AX,
+    az: AZ,
+    altura: 2.1,
+    esteios: [
+      [-4.5, -10.5],
+      [-1.5, -10.5],
+      [1.5, -10.5],
+      [3.6, -11.6],
+    ],
+    // Alicerce de pedra, como o embasamento que se vê por fora.
+    parede: mat('#ffffff', { map: PEDRA }),
+    madeira: mat('#6a4a30'),
+    subir: 'Subir para a casa',
+    cima: () => casaLugar,
+  });
+  peca('porao-casa', alcapao, new THREE.Vector3(0, 1.4, 0));
+
   // ----- Cozinha -----
   const fogao = new THREE.Group();
   const corpoF = new THREE.Mesh(caixaComTextura(2.4, 0.85, 0.9, 1.0), mat('#ffffff', { map: TIJOLO }));
@@ -1066,7 +1319,7 @@ function casaGrande(): Interior {
   o.obstaculo(3.75, -15.5, 0.5, 0.5);
 
   const lustres = [lv, lE, lEsc, lJ];
-  return {
+  casaLugar = {
     casa: 'casa-grande',
     grupo: o.grupo,
     escravidao: esc,
@@ -1074,8 +1327,9 @@ function casaGrande(): Interior {
     pecas,
     livre: (x, z) => o.livre(x, z),
     saiu: (x, z) => o.saiu(x, z),
-    chaos: o.chaos,
+    chaos: [...o.chaos, ...baixo.chaos],
     paredes: o.paredes,
+    passagens: [descer],
     inicio: { x: 1000.5, z: -1.0, olharX: 0, olharZ: -1 },
     animar: (t, mover) => {
       const s = (f: number, fase = 0): number => (mover ? Math.sin(t * f + fase) : 0);
@@ -1088,6 +1342,7 @@ function casaGrande(): Interior {
       for (const l of lustres) l.chamas.forEach((c, i) => (c.scale.y = 1 + s(11, i) * 0.2));
     },
   };
+  return casaLugar;
 }
 
 // ---------- Senzala ----------

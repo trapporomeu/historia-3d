@@ -615,6 +615,19 @@ export const PARTES: Parte[] = [
     texto:
       'Nos inventários das fazendas, a tulha aparece quase sempre como uma construção assoalhada sobre porão: o piso de tábuas ficava acima do chão, com um vão embaixo. Assim o café ficava longe da umidade da terra, que podia estragar os grãos, e o ar corria por baixo. Em primeira pessoa, dá para descer pela escada do alçapão e ver o porão: o chão de terra, os esteios e os barrotes que seguram o assoalho. A altura variava de uma fazenda para outra; esta é um exemplo.',
   },
+  // Fontes: sedes "sobre porão", que isolava a casa da umidade (Rosada, Fazenda Santa Thereza);
+  // porão alto com portas e janelas (Fazenda Pau d'Alho, A Casa Senhorial); alicerce de pedra
+  // e estrutura de madeira (Fazenda São Joaquim, Instituto Cidade Viva).
+  {
+    id: 'porao-casa',
+    nome: 'Alçapão e porão da casa',
+    onde: 'ambas',
+    tipo: 'lugar',
+    dentro: 'casa-grande',
+    cor: '#7a5232',
+    texto:
+      'Muitas sedes de fazenda de café foram construídas sobre porão: o assoalho ficava acima da terra, apoiado no alicerce de pedra e em esteios e barrotes de madeira. Assim a casa ficava longe da umidade do chão. Em algumas, o porão era alto, com portas e janelas, e podia ser usado. Em primeira pessoa, dá para descer pelo alçapão da sala de jantar e ver o porão por dentro. A altura e o jeito de entrar variavam de uma casa para outra; este é um exemplo.',
+  },
   {
     id: 'balaios-tulha',
     nome: 'Balaios e rodo',
