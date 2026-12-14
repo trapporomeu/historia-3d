@@ -36,6 +36,13 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
   }
   document.documentElement.classList.toggle('com-teclado', teclado);
 
+  // Os botões começam escondidos, e a imagem de um ícone só carrega quando ele aparece:
+  // carrega já, para o botão não surgir vazio enquanto ela chega.
+  for (const nome of ['pular', 'deitar', 'sentar', 'levantar']) {
+    const url = /url\("(.+)"\)/.exec(icone(nome).style.getPropertyValue('--icone'))?.[1];
+    if (url) new Image().src = url;
+  }
+
   const base = document.createElement('div');
   base.className = 'bolinha';
   base.setAttribute('aria-hidden', 'true');
