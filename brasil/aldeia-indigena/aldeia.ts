@@ -323,8 +323,11 @@ function yanomami(r: () => number): { grupo: THREE.Group; pecas: PecaPronta[]; c
   const chamas: THREE.Mesh[] = [];
   const n = 12;
   let ancora = new THREE.Vector3();
+  // Os fogos ficam só embaixo do telhado: a passagem (-z) fica livre, sem fogo nem rede.
+  const margem = 0.12;
+  const arco = Math.PI * 2 - vao - 2 * margem;
   for (let i = 0; i < n; i++) {
-    const a = -Math.PI / 2 + ((i + 0.5) / n) * Math.PI * 2;
+    const a = -Math.PI / 2 + vao / 2 + margem + ((i + 0.5) / n) * arco;
     const c = new THREE.Vector3(Math.cos(a) * 7.1, 0, Math.sin(a) * 7.1);
     const fogo = new THREE.Group();
     for (let k = 0; k < 5; k++) {
