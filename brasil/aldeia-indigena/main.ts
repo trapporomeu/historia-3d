@@ -299,10 +299,30 @@ ferramenta('pessoa').addEventListener('click', () => (pessoa ? desligarPessoa() 
 // ---------- Ligar e desligar a primeira pessoa ----------
 const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
-const fora = { mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
-const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha, e o espaço pula (dá para subir nas coisas). Segure o clique numa panela, banco ou cesto para pegar; com ele na mão, segure o clique em outro lugar para pôr ou jogar (F também pega e solta). Cuidado com o fogo. F deita ou senta perto de uma rede, esteira ou banco. Clique na cena para olhar com o mouse (Esc solta). Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
-const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular e subir nas coisas. Segure o dedo numa coisa para pegar; com ela na mão, segure em outro lugar para pôr ou jogar. O botão do meio também pega e solta, e deita e senta. Arraste a tela para olhar em volta. Nas casas do Xingu, entre pela porta; no yano, pela passagem do lado do rio.';
+const fora = { mouse: dicaMouse.innerHTML, toque: dicaToque.innerHTML };
+/** Itens da caixinha de instruções: [o que fazer, como]. */
+const itensDica = (xs: [string, string][]): string =>
+  xs.map(([o, c]) => `<span class="dica-item"><b>${o}</b> ${c}</span>`).join('');
+const DICA_PESSOA_MOUSE = itensDica([
+  ['Andar', 'setas ou WASD'],
+  ['Olhar', 'clique na cena e mexa o mouse (Esc solta)'],
+  ['Pular e subir', 'espaço'],
+  ['Pegar', 'segure o clique numa panela, banco ou cesto (ou F)'],
+  ['Pôr ou jogar', 'com algo na mão, segure o clique em outro lugar'],
+  ['Deitar ou sentar', 'F perto de rede, esteira ou banco'],
+  ['Entrar', 'pela porta no Xingu; no yano, pela passagem do lado do rio'],
+  ['Cuidado', 'o fogo queima'],
+]);
+const DICA_PESSOA_TOQUE = itensDica([
+  ['Andar', 'a bolinha'],
+  ['Olhar', 'arraste a tela'],
+  ['Pular e subir', 'a seta'],
+  ['Pegar', 'segure o dedo numa coisa'],
+  ['Pôr ou jogar', 'com algo na mão, segure em outro lugar'],
+  ['Deitar ou sentar', 'o botão do meio'],
+  ['Entrar', 'pela porta no Xingu; no yano, pela passagem do lado do rio'],
+  ['Cuidado', 'o fogo queima'],
+]);
 const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const foraNota = partesNota.textContent!;
@@ -344,8 +364,8 @@ function arrumarTela(): void {
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
   botoesAndar.mostrar(pessoa);
   isolar.hidden = pessoa;
-  dicaMouse.textContent = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
-  dicaToque.textContent = pessoa ? DICA_PESSOA_TOQUE : fora.toque;
+  dicaMouse.innerHTML = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
+  dicaToque.innerHTML = pessoa ? DICA_PESSOA_TOQUE : fora.toque;
   // Andando, só os nomes do que está por perto (e, na casa, do que não tem palha na frente).
   palco.ocultarRotuloSe(pessoa ? tapado : null);
   ambiente();

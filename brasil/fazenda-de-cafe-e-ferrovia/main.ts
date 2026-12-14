@@ -304,10 +304,30 @@ const partesTitulo = document.getElementById('partes-titulo')!;
 const partesNota = document.querySelector<HTMLElement>('.partes-nota')!;
 const dicaMouse = document.querySelector<HTMLElement>('.dica-mouse')!;
 const dicaToque = document.querySelector<HTMLElement>('.dica-toque')!;
-const fora = { nota: partesNota.textContent!, mouse: dicaMouse.textContent!, toque: dicaToque.textContent! };
-const DICA_PESSOA_MOUSE =
-  'Setas ou WASD andam para onde você olha, e o espaço pula (dá para subir nas coisas). Segure o clique num prato, balaio ou panela para pegar; com ele na mão, segure o clique em outro lugar para pôr ou jogar (F também pega e solta). Cuidado com o fogo. F deita ou senta perto de uma cama, esteira, cadeira ou banco. Clique na cena para olhar com o mouse (Esc solta). Para entrar ou sair, passe por uma porta.';
-const DICA_PESSOA_TOQUE = 'Use a bolinha para andar e a seta para pular e subir nas coisas. Segure o dedo numa coisa para pegar; com ela na mão, segure em outro lugar para pôr ou jogar. O botão do meio também pega e solta, e deita e senta. Arraste a tela para olhar em volta. Para entrar ou sair, passe por uma porta.';
+const fora = { nota: partesNota.textContent!, mouse: dicaMouse.innerHTML, toque: dicaToque.innerHTML };
+/** Itens da caixinha de instruções: [o que fazer, como]. */
+const itensDica = (xs: [string, string][]): string =>
+  xs.map(([o, c]) => `<span class="dica-item"><b>${o}</b> ${c}</span>`).join('');
+const DICA_PESSOA_MOUSE = itensDica([
+  ['Andar', 'setas ou WASD'],
+  ['Olhar', 'clique na cena e mexa o mouse (Esc solta)'],
+  ['Pular e subir', 'espaço'],
+  ['Pegar', 'segure o clique num prato, balaio ou panela (ou F)'],
+  ['Pôr ou jogar', 'com algo na mão, segure o clique em outro lugar'],
+  ['Deitar ou sentar', 'F perto de cama, esteira, cadeira ou banco'],
+  ['Entrar e sair', 'passe por uma porta'],
+  ['Cuidado', 'o fogo queima'],
+]);
+const DICA_PESSOA_TOQUE = itensDica([
+  ['Andar', 'a bolinha'],
+  ['Olhar', 'arraste a tela'],
+  ['Pular e subir', 'a seta'],
+  ['Pegar', 'segure o dedo numa coisa'],
+  ['Pôr ou jogar', 'com algo na mão, segure em outro lugar'],
+  ['Deitar ou sentar', 'o botão do meio'],
+  ['Entrar e sair', 'passe por uma porta'],
+  ['Cuidado', 'o fogo queima'],
+]);
 const mira = document.querySelector<HTMLElement>('.mira')!;
 document.addEventListener('pointerlockchange', () => (mira.hidden = !andar.mousePreso()));
 const NOTA_DENTRO: Record<Casa, string> = {
@@ -353,8 +373,8 @@ function arrumarTela(): void {
   botoesAndar.mostrar(pessoa);
   partesTitulo.textContent = dentro ? CASA_TEXTO[dentro.casa] : 'Partes';
   partesNota.textContent = dentro ? NOTA_DENTRO[dentro.casa] : fora.nota;
-  dicaMouse.textContent = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
-  dicaToque.textContent = pessoa ? DICA_PESSOA_TOQUE : fora.toque;
+  dicaMouse.innerHTML = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
+  dicaToque.innerHTML = pessoa ? DICA_PESSOA_TOQUE : fora.toque;
   palco.bloquearToque(dentro ? dentro.paredes : []);
   palco.ocultarRotuloSe(pessoa ? tapadoPorParede : null);
   ambienteDeFora(pessoa && !dentro);

@@ -161,14 +161,12 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
   z-index: 2; /* fica fixa, por cima dos rótulos */
 }
 /* Com a troca de modo no topo e o palco estreito, a dica desce para não ficar por cima. */
-@container (max-width: 960px) {
-  .troca ~ .palco-dica { top: 4.2rem; }
-}
 /* A dica fala do mouse no computador e dos dedos na tela de toque. */
+.dica-mouse { display: grid; }
 .dica-toque { display: none; }
 /* "toque" vem de dica.ts: o mesmo que decide se a bolinha de andar aparece. */
 .toque .dica-mouse { display: none; }
-.toque .dica-toque { display: inline; }
+.toque .dica-toque { display: grid; }
 
 /* Botãozinho de cada peça: um ponto com o nome ao lado. */
 .rotulos { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
@@ -611,4 +609,15 @@ html.capa, html.capa body { background: transparent; }
     font-size: 0.78rem;
     line-height: 1.35;
   }
+}
+
+/* A caixinha de instruções: itens curtos ("Girar  arraste…") numa grade de duas
+   colunas alinhada à esquerda. Fica sempre abaixo da troca de modo, sem cobri-la. */
+.dica-mouse, .dica-toque { grid-template-columns: repeat(2, auto); justify-content: center; gap: 0.25rem 1.4rem; text-align: left; }
+.dica-item { display: block; }
+.dica-item b { margin-right: 0.3rem; font-weight: 650; color: var(--texto); }
+.palco-dica { padding: 0.5rem 0.95rem; text-wrap: wrap; }
+.troca:not([hidden]) ~ .palco-dica { top: 4.2rem; }
+@container (max-width: 560px) {
+  .dica-mouse, .dica-toque { gap: 0.2rem 0.9rem; }
 }
