@@ -3,7 +3,7 @@
  * - no celular e no tablet sem teclado, como num joguinho, a bolinha de direção
  *   (embaixo, à esquerda) e o botão de pular (embaixo, à direita);
  * - no meio, acima da barra, o que dá para fazer ali: "Pegar a panela" olhando
- *   para uma coisa solta, "Soltar a panela" com ela na mão, "Deitar na rede" ou
+ *   para uma coisa solta, "Soltar a panela" com ela na mão (a tecla G também), "Deitar na rede" ou
  *   "Sentar no banco" perto de um lugar assim, e "Levantar" deitado ou sentado
  *   (no teclado, a tecla F faz o mesmo), e "Descer ao porão" ou "Subir" perto
  *   de uma escada para outro andar.
@@ -150,27 +150,29 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
 
   // ----- Deitar / sentar / levantar -----
   let mostrado = '';
-  /** O botão do meio (e a tecla F): soltar o que está na mão, levantar, pegar o que se olha, ou deitar e sentar. */
+  /** O botão do meio (e a tecla F): levantar, pegar o que se olha, usar a escada, soltar o que está na mão, ou deitar e sentar. */
   const trocar = (): void => {
     if (andar.animando()) return;
-    if (andar.segurando()) andar.soltar();
-    else if (andar.descansando()) andar.levantar();
+    if (andar.descansando()) andar.levantar();
     else {
       const c = andar.coisaNaMira();
       const e = andar.pertoDePassagem();
       const p = andar.pertoDeDescanso();
       if (c) andar.pegar(c);
       else if (e) andar.passar(e);
+      else if (andar.segurando()) andar.soltar();
       else if (p) andar.descansar(p);
     }
   };
   descansar.addEventListener('click', trocar);
   addEventListener('keydown', (e) => {
-    if (!ligado || e.code !== 'KeyF' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!ligado || (e.code !== 'KeyF' && e.code !== 'KeyG') || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.target;
     if (el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
     e.preventDefault();
-    trocar();
+    // G sempre solta, mesmo olhando para outra coisa que dá para pegar.
+    if (e.code === 'KeyF') trocar();
+    else if (!andar.animando() && andar.segurando()) andar.soltar();
   });
 
   const quadro = (): void => {
@@ -180,14 +182,10 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
     if (ligado && !andar.animando()) {
       const s = andar.segurando();
       const d = andar.descansando();
-      const c = s || d ? null : andar.coisaNaMira();
-      const e = s || d || c ? null : andar.pertoDePassagem();
+      const c = d ? null : andar.coisaNaMira();
+      const e = d || c ? null : andar.pertoDePassagem();
       const p = s || d || c || e ? null : andar.pertoDeDescanso();
-      if (s) {
-        rotulo = `Soltar ${s.nome}`;
-        curtoTexto = 'Soltar';
-        nome = 'soltar';
-      } else if (d) {
+      if (d) {
         rotulo = curtoTexto = 'Levantar';
         nome = 'levantar';
       } else if (c) {
@@ -198,6 +196,10 @@ export function criarBotoesAndar(palco: HTMLElement, andar: PrimeiraPessoa): Bot
         rotulo = e.rotulo;
         curtoTexto = e.sentido === 'descer' ? 'Descer' : 'Subir';
         nome = e.sentido;
+      } else if (s) {
+        rotulo = `Soltar ${s.nome}`;
+        curtoTexto = 'Soltar';
+        nome = 'soltar';
       } else if (p) {
         rotulo = p.rotulo;
         curtoTexto = p.descanso.jeito === 'deitar' ? 'Deitar' : 'Sentar';

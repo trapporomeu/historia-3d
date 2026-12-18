@@ -39,6 +39,7 @@ import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
 import { avisarFalha, carregarModelos } from './modelos';
 import { criarPalco } from './palco';
+import { criarInventario } from './inventario';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
 import { criarBotoesAndar } from './botoes-andar';
 import { ONDE_TEXTO, PARTES, TIPO_TEXTO, parte } from './partes';
@@ -83,8 +84,11 @@ for (const c of [casaXingu, casaYano]) {
   palco.scene.add(c.grupo);
   for (const p of c.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
 }
+// O que se pega fica guardado numa fileira embaixo da tela (e, nos três pontinhos, na grade toda).
+const inventario = criarInventario(document.getElementById('palco')!, palco.renderer, () => andar.soltarMouse());
 const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   corpo,
+  inventario,
   aoSairPelaPorta: () => sairDeDentro(dentro?.portaDaSaida() ?? 'frente'),
   aoEntrarPor: (valor) => entrarEm(valor),
   cena: palco.scene,
@@ -101,6 +105,8 @@ for (const p of [...aldeias.pecas, ...casaXingu.pecas, ...casaYano.pecas]) {
 // No toque: a bolinha de direção e o pular. Perto de uma rede, cama ou banco: deitar, sentar e levantar.
 const botoesAndar = criarBotoesAndar(document.getElementById('palco')!, andar);
 const andares = criarAndares(aldeias);
+andares.xingu.grupo = aldeias.xingu;
+andares.yanomami.grupo = aldeias.yanomami;
 let pessoa = false;
 /** A casa em tamanho real onde se está (null: andando pela aldeia ou vendo a maquete). */
 let dentro: Interior | null = null;
@@ -316,6 +322,8 @@ const DICA_PESSOA_MOUSE = itensDica([
   ['Pular e subir', 'espaço'],
   ['Pegar', 'segure o clique numa panela, banco ou cesto (ou F)'],
   ['Pôr ou jogar', 'com algo na mão, segure o clique em outro lugar'],
+  ['Trocar o que está na mão', '1 a 8; os três pontinhos (ou I) abrem o inventário'],
+  ['Soltar', 'G'],
   ['Deitar ou sentar', 'F perto de rede, esteira ou banco'],
   ['Entrar', 'pela porta no Xingu; no yano, pela passagem do lado do rio'],
   ['Soltar o mouse', 'Esc'],
@@ -327,6 +335,7 @@ const DICA_PESSOA_TOQUE = itensDica([
   ['Pular e subir', 'a seta'],
   ['Pegar', 'segure o dedo numa coisa'],
   ['Pôr ou jogar', 'com algo na mão, segure em outro lugar'],
+  ['Trocar o que está na mão', 'toque num espaço da fileira; os três pontinhos abrem o inventário'],
   ['Deitar ou sentar', 'o botão do meio'],
   ['Entrar', 'pela porta no Xingu; no yano, pela passagem do lado do rio'],
   ['Cuidado', 'o fogo queima'],
@@ -371,6 +380,7 @@ function arrumarTela(): void {
   palco.bloquearToque(dentro ? dentro.paredes : []);
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
   botoesAndar.mostrar(pessoa);
+  inventario.mostrar(pessoa);
   isolar.hidden = pessoa;
   dicaMouse.innerHTML = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;
   dicaToque.innerHTML = pessoa ? DICA_PESSOA_TOQUE : fora.toque;

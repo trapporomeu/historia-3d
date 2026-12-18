@@ -10,18 +10,20 @@
  * Como num joguinho: os pés pousam no que estiver embaixo deles (o chão, um
  * banco, uma cama, uma mesa), então pulando dá para subir nas coisas e de lá
  * cair de novo. E dá para pegar coisas soltas (panela, cesto, banco, balaio,
- * prato…) e pôr em outro lugar: onde se olha, ou no chão, na frente.
+ * prato…), guardar no inventário (inventario.ts) e pôr em outro lugar: onde se
+ * olha, ou no chão, na frente. O que está no espaço escolhido vai na mão.
  */
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
 import { misturarPoses, poseDeitado, poseDePe, poseSentado, type Corpo, type Pose, MAO_X, MAO_Y, MAO_Z, UMA_MAO } from './corpo';
-import { coisaBloqueia, coisaDe, coisaNaMira, coisaNoRaio, descansoPerto, ehFogo, fogoEm, moveuCoisa, type Achado, type Coisa } from './descanso';
+import { coisaBloqueia, coisaDe, coisaNaMira, coisaNoRaio, descansoPerto, ehFogo, ehMovel, fogoEm, moveuCoisa, type Achado, type Coisa } from './descanso';
 import { criarEfeitos } from './efeitos';
 
 /** Altura dos olhos de uma pessoa do tamanho dos bonecos da aldeia (1,64 m). */
 export const OLHOS = 1.45;
 /** Um lugar onde dá para entrar por uma porta (nesta aldeia não há: anda-se numa cena só). */
 type Casa = string;
+import type { Inventario } from './inventario';
 import { movimentoReduzido } from './preferencias';
 
 /** Um ponto no chão e para onde se olha dali. */
@@ -53,6 +55,8 @@ export interface Lugar {
   /** Altura dos olhos; sem isso, OLHOS. */
   olhos?: number;
   inicio: Ponto;
+  /** A cena deste lugar: o que se solta aqui fica nela (e some junto com ela). */
+  grupo?: THREE.Object3D;
 }
 
 /**
@@ -81,6 +85,7 @@ export interface OpcoesPrimeiraPessoa {
   aoSairPelaPorta(): void;
   aoEntrarPor(casa: Casa): void;
   corpo: Corpo;
+  inventario: Inventario;
   /** A cena inteira: onde os pés pousam e onde se põe o que está na mão. */
   cena: THREE.Object3D;
   /** Desenhar por cima da cena (palco.porCima): o que está na mão não entra na parede. */
@@ -139,9 +144,9 @@ export interface PrimeiraPessoa {
   animando(): boolean;
   /** Uma escada para outro andar bem perto (null: nenhuma). */
   pertoDePassagem(): Passagem | null;
-  /** Desce ou sobe a escada (com o que está na mão, não dá). */
+  /** Desce ou sobe a escada. */
   passar(p: Passagem): void;
-  /** Uma coisa para pegar, bem na frente (null: nenhuma, ou a mão já está ocupada). */
+  /** Uma coisa para pegar, bem na frente (null: nenhuma). */
   coisaNaMira(): Coisa | null;
   pegar(c: Coisa): void;
   /** Põe o que está na mão onde se olha (ou no chão, na frente). */
@@ -152,7 +157,7 @@ export interface PrimeiraPessoa {
 
 export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement, opcoes: OpcoesPrimeiraPessoa): PrimeiraPessoa {
   const A = CameraControls.ACTION;
-  const { corpo } = opcoes;
+  const { corpo, inventario } = opcoes;
   let atual: Lugar | null = null;
   /** Já pediu para trocar de lugar (entrar/sair): não anda mais até trocar. */
   let trocando = false;
@@ -455,7 +460,6 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     pararAnimacao();
     cancelarAperto();
     acabarCoisas();
-    devolver();
     atual = lugar;
     pisosVelhos = true;
     trocando = false;
@@ -499,11 +503,15 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     pararAnimacao();
     cancelarAperto();
     acabarCoisas();
-    devolver();
+    // O inventário continua com o que foi guardado; a coisa na mão some até voltar a andar.
+    esconderMao();
     // O que quebrou ou queimou volta inteiro para onde estava no começo.
     for (const o of efeitos.restaurar()) {
-      const origem = o.userData.origem as { posicao: THREE.Vector3; giro: THREE.Quaternion } | undefined;
-      if (!origem) continue;
+      const origem = origens.get(o);
+      // Molhou, foi pego de novo e está guardado: fica no inventário.
+      if (!origem || o.userData.naMao) continue;
+      origem.pai.add(o);
+      o.scale.copy(origem.escala);
       o.position.copy(origem.posicao);
       o.quaternion.copy(origem.giro);
       o.updateMatrixWorld(true);
@@ -714,7 +722,6 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
 
   const descansar = (a: Achado): void => {
     if (!atual || descanso || trocando || anima) return;
-    if (mao) soltar();
     controles.getTarget(olho);
     const f = olhando();
     emPe = { x: olho.x, z: olho.z, olharX: f.x, olharZ: f.z };
@@ -902,8 +909,6 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   // ----- A mão: pegar uma coisa, levar e pôr em outro lugar -----
   interface NaMao {
     coisa: Coisa;
-    /** Onde ela estava (para devolver, se a pessoa trocar de lugar com ela na mão). */
-    volta: { posicao: THREE.Vector3; giro: THREE.Quaternion };
     /** Da origem da coisa até o fundo dela; altura e meia largura. */
     baixo: number;
     /** Da origem até o meio da caixa dela, quando foi pega. */
@@ -917,6 +922,16 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     olhar0: number;
   }
   let mao: NaMao | null = null;
+  /** Onde a coisa estava no começo. */
+  interface Origem {
+    pai: THREE.Object3D;
+    posicao: THREE.Vector3;
+    giro: THREE.Quaternion;
+    escala: THREE.Vector3;
+  }
+  const origens = new Map<THREE.Object3D, Origem>();
+  /** As medidas de cada coisa guardada, tiradas quando ela foi pega. */
+  const medidas = new Map<Coisa, NaMao>();
   let naMira: Coisa | null = null;
   const caixa = new THREE.Box3();
   const tamanho = new THREE.Vector3();
@@ -953,21 +968,21 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     moveuCoisa(o);
   };
   const pegar = (c: Coisa): void => {
-    if (!atual || mao || descanso || trocando || anima || pondo || voo) return;
+    if (!atual || descanso || trocando || anima || escada || c.objeto.userData.naMao) return;
     if (c.objeto.userData.queimando) {
       efeitos.aviso('Está pegando fogo: não dá para pegar!');
       return;
     }
     const o = c.objeto;
+    if (!o.parent) return;
     // Guarda onde a coisa estava no começo (para voltar inteira, se quebrar ou queimar).
-    if (!o.userData.origem) o.userData.origem = { posicao: o.position.clone(), giro: o.quaternion.clone() };
+    if (!origens.has(o)) origens.set(o, { pai: o.parent, posicao: o.position.clone(), giro: o.quaternion.clone(), escala: o.scale.clone() });
     o.updateWorldMatrix(true, true);
     caixa.setFromObject(o);
     caixa.getSize(tamanho);
     const w = o.getWorldPosition(new THREE.Vector3());
-    mao = {
+    const medida: NaMao = {
       coisa: c,
-      volta: { posicao: o.position.clone(), giro: o.quaternion.clone() },
       baixo: w.y - caixa.min.y,
       meio: caixa.getCenter(new THREE.Vector3()).sub(w),
       // Comprida e fina (remo, vara): segura-se pelo meio, com uma mão.
@@ -979,10 +994,34 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       giro0: o.getWorldQuaternion(new THREE.Quaternion()),
       olhar0: giroDaVista(),
     };
+    if (!inventario.guardar(c)) {
+      efeitos.aviso('Não cabe mais nada: solte alguma coisa antes.');
+      return;
+    }
+    medidas.set(c, medida);
+    // Sai do lugar onde estava: o que está guardado vai junto com a pessoa, de uma casa para outra.
+    opcoes.cena.attach(o);
     o.userData.naMao = true;
+    o.visible = false;
+    moveuCoisa(o);
+    pisosVelhos = true;
     naMira = null;
     perto = null;
     noMao();
+  };
+  /** A mão mostra o que está no espaço escolhido do inventário. */
+  const conferirMao = (): void => {
+    const c = inventario.naMao();
+    if (c === (mao?.coisa ?? null)) return;
+    if (mao) mao.coisa.objeto.visible = false;
+    mao = (c && medidas.get(c)) ?? null;
+    procura = 0;
+  };
+  /** Deitado, sentado, na escada ou fora da primeira pessoa: a coisa fica guardada, fora da vista. */
+  const esconderMao = (): void => {
+    if (mao) mao.coisa.objeto.visible = false;
+    mao = null;
+    camadaDaMao();
   };
   /**
    * Leva a coisa nas mãos (corpo.ts): larga, entre as duas, presa pelos lados;
@@ -999,8 +1038,10 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     desenhadaPorCima = agora;
   };
   const noMao = (): void => {
+    conferirMao();
     camadaDaMao();
     if (!mao) return;
+    mao.coisa.objeto.visible = true;
     const duas = mao.duas;
     // As mãos seguram a coisa larga pelos lados, perto da borda (ela fica mais baixa e
     // não tapa a vista); a pequena fica sobre a palma.
@@ -1046,20 +1087,6 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
     por(lugar);
   };
-  /** Trocou de lugar (ou saiu) com algo na mão: a coisa volta para onde estava. */
-  const devolver = (): void => {
-    if (!mao) return;
-    const o = mao.coisa.objeto;
-    o.position.copy(mao.volta.posicao);
-    o.quaternion.copy(mao.volta.giro);
-    o.updateMatrixWorld(true);
-    o.userData.naMao = false;
-    moveuCoisa(o);
-    mao = null;
-    camadaDaMao();
-  };
-
-
   // ----- Pôr, jogar, quebrar e queimar -----
   const efeitos = criarEfeitos(tela.parentElement ?? tela);
   /** "a panela" → "A panela". */
@@ -1073,6 +1100,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   /** A coisa chegou onde ia: quebra, queima, assa ou só fica. */
   const pousou = (c: Coisa, impacto: number): void => {
     const o = c.objeto;
+    (atual?.grupo ?? opcoes.cena).attach(o);
     o.userData.naMao = false;
     moveuCoisa(o);
     pisosVelhos = true;
@@ -1115,15 +1143,23 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
   };
 
+  /** A coisa sai do inventário e da mão (vai para o chão, para uma mesa, pelo ar). */
+  const largar = (m: NaMao): void => {
+    inventario.tirar(m.coisa);
+    medidas.delete(m.coisa);
+    mao = null;
+    camadaDaMao();
+    procura = 0;
+  };
+
   /** Larga o que está na mão: põe com a mão em `lugar` ou, se é bem mais baixo que os pés, deixa cair lá. */
   const por = (lugar: THREE.Vector3): void => {
-    if (!mao) return;
+    if (!mao || pondo || voo) return;
     const m = mao;
     const o = m.coisa.objeto;
     const de = o.getWorldPosition(new THREE.Vector3());
     const giro = m.giro0.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(GIRO_Y, giroDaVista() - m.olhar0));
-    mao = null;
-    procura = 0;
+    largar(m);
     if (lugar.y < pe - 0.6) {
       // Lá embaixo (do alto de uma mesa para o chão): cai.
       const queda = Math.max(0.05, de.y - m.baixo - lugar.y);
@@ -1136,7 +1172,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
 
   /** Joga o que está na mão para cair em `alvo` (um arco, como uma pedra jogada). */
   const jogar = (alvo: THREE.Vector3): void => {
-    if (!mao) return;
+    if (!mao || pondo || voo) return;
     const m = mao;
     const o = m.coisa.objeto;
     const de = o.getWorldPosition(new THREE.Vector3());
@@ -1144,8 +1180,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     const tf = THREE.MathUtils.clamp(de.distanceTo(para) / 7, 0.3, 1.1);
     const v = para.clone().sub(de).divideScalar(tf).add(new THREE.Vector3(0, 0.5 * GRAVIDADE * tf, 0));
     const giro = m.giro0.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(GIRO_Y, giroDaVista() - m.olhar0));
-    mao = null;
-    procura = 0;
+    largar(m);
     voo = { coisa: m.coisa, p: de, v, baixo: m.baixo, giro, gira: movimentoReduzido() ? 0 : 5 };
   };
 
@@ -1201,6 +1236,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   const acabarCoisas = (): void => {
     if (pondo) {
       colocar(pondo.coisa.objeto, pondo.para, pondo.giro);
+      (atual?.grupo ?? opcoes.cena).attach(pondo.coisa.objeto);
       pondo.coisa.objeto.userData.naMao = false;
       moveuCoisa(pondo.coisa.objeto);
       pondo = null;
@@ -1209,6 +1245,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       const p = voo.p.clone();
       p.y = chaoBase(p.x, p.z) + voo.baixo;
       colocar(voo.coisa.objeto, p, voo.giro);
+      (atual?.grupo ?? opcoes.cena).attach(voo.coisa.objeto);
       voo.coisa.objeto.userData.naMao = false;
       moveuCoisa(voo.coisa.objeto);
       voo = null;
@@ -1223,7 +1260,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   };
 
   // ----- Apertar e segurar na tela (ou no meio da visão, com o mouse preso) -----
-  // Numa coisa: pega. Com algo na mão: põe no lugar apertado (se é perto) ou joga lá (se é longe).
+  // Numa coisa: pega (vai para o inventário). Com algo na mão, em outro lugar (ou num banco, que
+  // serve de apoio): põe ali, se é perto, ou joga lá, se é longe.
   // No fogo: queima a mão.
   type Gesto = 'pegar' | 'longe' | 'fogo' | 'por' | 'jogar';
   const SEGURAR = 450; // ms
@@ -1271,9 +1309,9 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     if (!h || !atual || anima || escada || descanso || trocando || pondo || voo) return null;
     controles.getTarget(olho);
     const longe = h.point.distanceTo(olho);
-    if (mao) return longe <= 2.6 ? 'por' : 'jogar';
-    if (ehFogo(h.object)) return longe <= 2.8 ? 'fogo' : null;
     const c = h.coisa ?? coisaDe(h.object);
+    if (mao && !(c && longe <= ALCANCE_MAO + 0.4 && !ehMovel(c.objeto))) return longe <= 2.6 ? 'por' : 'jogar';
+    if (ehFogo(h.object)) return longe <= 2.8 ? 'fogo' : null;
     if (!c || c.objeto.userData.queimando) return null;
     return longe <= ALCANCE_MAO + 0.4 ? 'pegar' : 'longe';
   };
@@ -1367,10 +1405,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
   };
   const passar = (p: Passagem): void => {
     if (!atual || escada || anima || descanso || trocando) return;
-    if (mao) {
-      efeitos.aviso('Solte o que está na mão: na escada, as duas mãos seguram os degraus.');
-      return;
-    }
+    // Na escada, as duas mãos seguram os degraus: o que estava nelas fica guardado.
+    esconderMao();
     cancelarAperto();
     controles.getTarget(olho);
     const pontos = [olho.clone(), ...p.caminho.map((v) => v.clone())];
@@ -1454,6 +1490,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       return;
     }
     if (anima) {
+      esconderMao();
       // Andar ou pular no meio da animação pula para o fim dela.
       const quer = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].some((k) => teclas.has(k));
       if (quer || Math.hypot(eixoX, eixoY) > 0.5) acabarAnimacao();
@@ -1485,7 +1522,8 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       noAr = pe > embaixo + 0.01;
       agua(dt);
     }
-    noMao();
+    if (descanso) esconderMao();
+    else noMao();
     corpo.segurar(mao ? (mao.duas ? mao.meia : 0) : null);
     controles.getTarget(olho);
     if (descanso) {
@@ -1499,7 +1537,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     if (--procura <= 0) {
       procura = 8;
       perto = noAr || trocando || mao ? null : descansoPerto(olho.x, olho.z, 1.5, semParede);
-      naMira = noAr || trocando || mao ? null : coisaNaMira(olho, vista(), ALCANCE_MAO, semParedeAte);
+      naMira = noAr || trocando ? null : coisaNaMira(olho, vista(), ALCANCE_MAO, semParedeAte);
     }
   };
 
@@ -1520,7 +1558,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     animando: () => anima !== null || escada !== null,
     pertoDePassagem,
     passar,
-    coisaNaMira: () => (descanso || mao ? null : naMira),
+    coisaNaMira: () => (descanso ? null : naMira),
     pegar,
     soltar,
     segurando: () => mao?.coisa ?? null,

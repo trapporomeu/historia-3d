@@ -48,6 +48,7 @@ import { criarInteriores, type Interior } from './interiores';
 import { criarInterioresDoTrabalho } from './interiores-trabalho';
 import { avisarFalha, carregarModelos } from './modelos';
 import { criarPalco } from './palco';
+import { criarInventario } from './inventario';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
 import { criarBotoesAndar } from './botoes-andar';
 import { criarRuas } from './ruas';
@@ -102,8 +103,11 @@ for (const i of interiores) {
 const corpo = criarCorpo();
 palco.scene.add(corpo.grupo, palco.camera);
 palco.camera.add(corpo.bracos);
+// O que se pega fica guardado numa fileira embaixo da tela (e, nos três pontinhos, na grade toda).
+const inventario = criarInventario(document.getElementById('palco')!, palco.renderer, () => andar.soltarMouse());
 const andar = criarPrimeiraPessoa(palco.controles, palco.renderer.domElement, {
   corpo,
+  inventario,
   aoSairPelaPorta: () => sairDeDentro(),
   aoEntrarPor: (casa) => entrarEm(casa),
   cena: palco.scene,
@@ -127,6 +131,7 @@ const pode = (casa: Casa): boolean => {
   return !!e && (e.onde === 'ambas' || e.onde === modo);
 };
 const ruas = criarRuas(fazenda, pode);
+ruas.grupo = fazenda.comum;
 
 // Para andar pela fazenda: céu, neblina ao longe e o campo em volta da maquete.
 const campo = new THREE.Mesh(
@@ -321,6 +326,8 @@ const DICA_PESSOA_MOUSE = itensDica([
   ['Pular e subir', 'espaço'],
   ['Pegar', 'segure o clique num prato, balaio ou panela (ou F)'],
   ['Pôr ou jogar', 'com algo na mão, segure o clique em outro lugar'],
+  ['Trocar o que está na mão', '1 a 8; os três pontinhos (ou I) abrem o inventário'],
+  ['Soltar', 'G'],
   ['Deitar ou sentar', 'F perto de cama, esteira, cadeira ou banco'],
   ['Entrar e sair', 'passe por uma porta'],
   ['Soltar o mouse', 'Esc'],
@@ -332,6 +339,7 @@ const DICA_PESSOA_TOQUE = itensDica([
   ['Pular e subir', 'a seta'],
   ['Pegar', 'segure o dedo numa coisa'],
   ['Pôr ou jogar', 'com algo na mão, segure em outro lugar'],
+  ['Trocar o que está na mão', 'toque num espaço da fileira; os três pontinhos abrem o inventário'],
   ['Deitar ou sentar', 'o botão do meio'],
   ['Entrar e sair', 'passe por uma porta'],
   ['Cuidado', 'o fogo queima'],
@@ -379,6 +387,7 @@ function arrumarTela(): void {
   ferramenta('sair').hidden = !dentro;
   ferramenta('pessoa').setAttribute('aria-pressed', String(pessoa));
   botoesAndar.mostrar(pessoa);
+  inventario.mostrar(pessoa);
   partesTitulo.textContent = dentro ? CASA_TEXTO[dentro.casa] : 'Partes';
   partesNota.textContent = dentro ? NOTA_DENTRO[dentro.casa] : fora.nota;
   dicaMouse.innerHTML = pessoa ? DICA_PESSOA_MOUSE : fora.mouse;

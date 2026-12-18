@@ -863,6 +863,7 @@ export function porao(o: Obra, ox: number, oz: number, op: OpcoesPorao): { alcap
     chaoY: () => -HP,
     paredes: baixo.paredes,
     inicio: embaixo,
+    grupo: o.grupo,
     passagens: [
       {
         x: embaixo.x,

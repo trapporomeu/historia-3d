@@ -37,6 +37,9 @@ export function marcarDescanso<T extends THREE.Object3D>(objeto: T, jeito: Jeito
   return objeto;
 }
 
+/** É um móvel onde se senta ou deita (com algo na mão, serve de apoio para pôr a coisa em cima)? */
+export const ehMovel = (o: THREE.Object3D): boolean => marcados.some((m) => m.objeto === o);
+
 /** Está na cena e à vista (nada acima dele escondido nem pegando fogo)? */
 function aVista(o: THREE.Object3D): boolean {
   let p: THREE.Object3D | null = o;
