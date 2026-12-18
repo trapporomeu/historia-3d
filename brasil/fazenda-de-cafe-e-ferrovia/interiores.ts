@@ -1007,7 +1007,7 @@ function casaGrande(): Interior {
   peca('piano', piano, new THREE.Vector3(0, 1.75, 0));
   const banqueta = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.5, 14), veludo);
   o.add(banqueta, -5.2, 0.25, -3.2);
-  const moca = boneco({ pele: '#e8c4a0', camisa: '#e8c8d0', saia: '#c88aa0', mangas: true, cabelo: '#5a3a22', sentado: true, altura: 1.6 });
+  const moca = boneco({ sapato: '#e8dcd0', pele: '#e8c4a0', camisa: '#e8c8d0', saia: '#c88aa0', mangas: true, cabelo: '#5a3a22', sentado: true, altura: 1.6 });
   sentar(moca, 0.5);
   moca.bracoD.rotation.x = -1.2;
   moca.bracoE.rotation.x = -1.2;
@@ -1028,7 +1028,7 @@ function casaGrande(): Interior {
   }
   o.add(virar(sofa, 1, 0), -6.5, 0, -1.2);
   o.obstaculo(-6.5, -1.2, 0.7, 1.9);
-  const senhora = boneco({ pele: '#e4b894', camisa: '#4a2a4a', saia: '#5a2a50', mangas: true, cabelo: '#2a1a12', sentado: true, altura: 1.65 });
+  const senhora = boneco({ sapato: '#2a1a1a', pele: '#e4b894', camisa: '#4a2a4a', saia: '#5a2a50', mangas: true, cabelo: '#2a1a12', sentado: true, altura: 1.65 });
   sentar(senhora, 0.52);
   senhora.bracoD.rotation.x = -0.9;
   senhora.bracoE.rotation.x = -0.9;
@@ -1108,7 +1108,7 @@ function casaGrande(): Interior {
   escrivaninha.add(papeis, tinteiro, livroM, amostra);
   o.add(escrivaninha, 4.8, 0, -3.95);
   o.obstaculo(4.8, -3.95, 1.4, 0.7);
-  const fazendeiro = boneco({ pele: '#e0b48e', camisa: '#2a2a38', calca: '#3a3a40', mangas: true, cabelo: '#3a2a20', sentado: true });
+  const fazendeiro = boneco({ sapato: '#1d1714', pele: '#e0b48e', camisa: '#2a2a38', calca: '#3a3a40', mangas: true, cabelo: '#3a2a20', sentado: true });
   sentar(fazendeiro, 0.48);
   fazendeiro.bracoD.rotation.x = -1.0;
   fazendeiro.bracoE.rotation.x = -0.9;

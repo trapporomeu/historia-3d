@@ -41,8 +41,61 @@ export interface OpcoesBoneco {
   /** Boné de pala (maquinista). */
   bone?: string;
   cabelo?: string;
+  /** Cor do sapato ou da bota; sem ela, descalço. Os escravizados eram proibidos de usar sapato. */
+  sapato?: string;
+  /** Sorrindo. O normal é sério: a fazenda mostra trabalho forçado. */
+  sorri?: boolean;
   /** Sentado: coxas para a frente e canelas para baixo (o banco fica a 0,46 da altura). */
   sentado?: boolean;
+}
+
+// ---------- O boneco: poucos polígonos e faces retas (low poly) ----------
+// Cabeça grande, tronco de ovo, ombros redondos e membros finos. Frente = +z.
+
+/** Tronco em forma de ovo (mais largo na barriga), um pouco achatado de frente para trás. */
+function tronco(m: THREE.Material): THREE.Mesh {
+  const p = [[0.001, 0.43], [0.12, 0.45], [0.172, 0.53], [0.188, 0.62], [0.172, 0.74], [0.12, 0.85], [0.001, 0.9]];
+  const t = new THREE.Mesh(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 12), m);
+  t.scale.z = 0.92;
+  return t;
+}
+
+/** Cabeça com pescoço, olhos, nariz e boca (séria ou sorrindo). Centro em y = 1.03, raio 0.155. */
+function cabeca(corpo: THREE.Group, pele: THREE.Material, sorri: boolean): void {
+  const olho = mat('#1c1714', { roughness: 0.4 });
+  corpo.add(malha(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6), pele, 0, 0.89, 0));
+  corpo.add(malha(new THREE.IcosahedronGeometry(0.155, 2), pele, 0, 1.03, 0));
+  for (const x of [-0.055, 0.055]) corpo.add(malha(new THREE.IcosahedronGeometry(0.02, 0), olho, x, 1.045, 0.138));
+  corpo.add(malha(new THREE.IcosahedronGeometry(0.024, 0), pele, 0, 1.01, 0.152));
+  const boca = sorri
+    ? malha(new THREE.TorusGeometry(0.036, 0.006, 4, 8, Math.PI), olho, 0, 0.985, 0.146)
+    : malha(new THREE.BoxGeometry(0.052, 0.01, 0.014), olho, 0, 0.965, 0.139);
+  if (sorri) boca.rotation.set(0.3, 0, Math.PI);
+  corpo.add(boca);
+}
+
+/** Calota facetada sobre a cabeça (cabelo ou lenço), inclinada para trás para deixar os olhos livres. */
+function calota(m: THREE.Material, ate = 0.5): THREE.Mesh {
+  const c = malha(new THREE.SphereGeometry(0.168, 10, 5, 0, Math.PI * 2, 0, Math.PI * ate), m, 0, 1.045, -0.012);
+  c.rotation.x = -0.38;
+  return c;
+}
+
+/** Pé (descalço, na cor da pele) ou sapato, na ponta da canela. */
+const pe = (m: THREE.Material): THREE.Mesh => malha(new THREE.BoxGeometry(0.095, 0.055, 0.16), m, 0, -0.205, 0.025);
+
+/** Braço que gira no ombro: ombro redondo, braço fino e mão. */
+function braco(corpo: THREE.Group, lado: number, manga: THREE.Material, antebraco: THREE.Material, pele: THREE.Material, ombroR = 0.075): [THREE.Group, THREE.Group] {
+  const ombro = new THREE.Group();
+  ombro.position.set(lado * 0.21, 0.82, 0);
+  ombro.add(malha(new THREE.SphereGeometry(ombroR, 8, 6), manga, -lado * 0.02, -0.005, 0));
+  ombro.add(malha(new THREE.CylinderGeometry(0.042, 0.036, 0.36, 8), antebraco, 0, -0.22, 0));
+  ombro.add(malha(new THREE.IcosahedronGeometry(0.048, 1), pele, 0, -0.425, 0));
+  const mao = new THREE.Group();
+  mao.position.y = -0.42;
+  ombro.add(mao);
+  corpo.add(ombro);
+  return [ombro, mao];
 }
 
 /** Pessoa: pernas, tronco, cabeça e braços que giram no ombro. Base no chão (y = 0). */
@@ -51,6 +104,7 @@ export function boneco(o: OpcoesBoneco = {}): Boneco {
   const pele = mat(o.pele ?? '#8a5a3c');
   const camisa = mat(o.camisa ?? '#e8e0cf');
   const calca = mat(o.calca ?? (o.saia ? (o.pele ?? '#8a5a3c') : '#6d6250'));
+  const sapato = o.sapato ? mat(o.sapato, { roughness: 0.6 }) : pele;
   const g = new THREE.Group();
   const corpo = new THREE.Group();
   corpo.scale.setScalar(altura);
@@ -61,10 +115,11 @@ export function boneco(o: OpcoesBoneco = {}): Boneco {
   for (const x of [-0.075, 0.075]) {
     const quadril = new THREE.Group();
     quadril.position.set(x, 0.46, 0);
-    quadril.add(malha(new THREE.CylinderGeometry(o.saia ? 0.09 : 0.06, 0.057, 0.23, 6), pernas, 0, -0.115, 0));
+    quadril.add(malha(new THREE.CylinderGeometry(o.saia ? 0.085 : 0.068, 0.058, 0.23, 6), pernas, 0, -0.115, 0));
     const joelho = new THREE.Group();
     joelho.position.y = -0.23;
-    joelho.add(malha(new THREE.CylinderGeometry(0.057, 0.055, 0.23, 6), o.saia && !o.sentado ? pernas : calca, 0, -0.115, 0));
+    joelho.add(malha(new THREE.CylinderGeometry(0.058, 0.05, 0.21, 6), o.saia && !o.sentado ? pernas : calca, 0, -0.1, 0));
+    joelho.add(pe(sapato));
     quadril.add(joelho);
     if (o.sentado) {
       quadril.rotation.x = -Math.PI / 2;
@@ -72,42 +127,38 @@ export function boneco(o: OpcoesBoneco = {}): Boneco {
     }
     corpo.add(quadril);
   }
-  if (o.saia && !o.sentado) corpo.add(malha(new THREE.CylinderGeometry(0.13, 0.22, 0.52, 10), mat(o.saia), 0, 0.26, 0));
+  if (o.saia && !o.sentado) corpo.add(malha(new THREE.CylinderGeometry(0.15, 0.24, 0.5, 8), mat(o.saia), 0, 0.27, 0));
   if (o.saia && o.sentado) {
     const colo = malha(new THREE.BoxGeometry(0.3, 0.1, 0.3), mat(o.saia), 0, 0.46, 0.12);
-    corpo.add(colo, malha(new THREE.CylinderGeometry(0.15, 0.2, 0.46, 10, 1, true), mat(o.saia), 0, 0.23, 0.24));
+    corpo.add(colo, malha(new THREE.CylinderGeometry(0.15, 0.2, 0.46, 8, 1, true), mat(o.saia), 0, 0.23, 0.24));
   }
-  corpo.add(malha(new THREE.CylinderGeometry(0.15, 0.13, 0.42, 8), camisa, 0, 0.66, 0));
-  corpo.add(malha(new THREE.SphereGeometry(0.13, 10, 8), pele, 0, 1.0, 0));
+  corpo.add(tronco(camisa));
+  if (!o.saia) {
+    // Cós da calça, por cima da barra da camisa.
+    const cos = malha(new THREE.CylinderGeometry(0.182, 0.13, 0.11, 12), calca, 0, 0.485, 0);
+    cos.scale.z = 0.93;
+    corpo.add(cos);
+  }
+  cabeca(corpo, pele, o.sorri ?? false);
   if (o.lenco) {
-    corpo.add(malha(new THREE.SphereGeometry(0.142, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(o.lenco), 0, 1.01, -0.005));
+    corpo.add(calota(mat(o.lenco), 0.55));
   } else if (!o.chapeu) {
-    corpo.add(malha(new THREE.SphereGeometry(0.138, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), mat(o.cabelo ?? '#1d1712'), 0, 1.01, -0.005));
+    corpo.add(calota(mat(o.cabelo ?? '#1d1712')));
   }
   if (o.chapeu) {
     const m = mat(o.chapeu);
-    corpo.add(malha(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 14), m, 0, 1.08, 0));
-    corpo.add(malha(new THREE.CylinderGeometry(0.12, 0.14, 0.14, 12), m, 0, 1.15, 0));
+    corpo.add(malha(new THREE.CylinderGeometry(0.29, 0.29, 0.022, 10), m, 0, 1.12, 0));
+    corpo.add(malha(new THREE.CylinderGeometry(0.125, 0.155, 0.15, 8), m, 0, 1.2, 0));
   }
   if (o.bone) {
     const m = mat(o.bone);
-    corpo.add(malha(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 12), m, 0, 1.1, 0));
-    corpo.add(malha(new THREE.BoxGeometry(0.16, 0.015, 0.1), m, 0, 1.065, 0.15));
+    corpo.add(malha(new THREE.CylinderGeometry(0.155, 0.165, 0.1, 8), m, 0, 1.13, 0));
+    corpo.add(malha(new THREE.BoxGeometry(0.18, 0.018, 0.11), m, 0, 1.09, 0.18));
   }
 
-  const braco = (lado: number): [THREE.Group, THREE.Group] => {
-    const ombro = new THREE.Group();
-    ombro.position.set(lado * 0.2, 0.84, 0);
-    ombro.add(malha(new THREE.CylinderGeometry(0.045, 0.04, 0.42, 6), o.mangas ? camisa : pele, 0, -0.21, 0));
-    if (o.mangas) ombro.add(malha(new THREE.SphereGeometry(0.04, 6, 4), pele, 0, -0.43, 0));
-    const mao = new THREE.Group();
-    mao.position.y = -0.42;
-    ombro.add(mao);
-    corpo.add(ombro);
-    return [ombro, mao];
-  };
-  const [bracoE, maoE] = braco(-1);
-  const [bracoD, maoD] = braco(1);
+  // Manga curta cobre só o ombro; comprida vai até a mão.
+  const [bracoE, maoE] = braco(corpo, -1, camisa, o.mangas ? camisa : pele, pele);
+  const [bracoD, maoD] = braco(corpo, 1, camisa, o.mangas ? camisa : pele, pele);
   return { grupo: g, corpo, bracoE, bracoD, maoE, maoD, altura };
 }
 

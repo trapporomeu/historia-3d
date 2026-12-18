@@ -508,7 +508,7 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   const sobre = (b: Boneco): THREE.Vector3 => acima(b).add(b.grupo.position);
 
   // ----- Nas duas épocas -----
-  const fazendeiro = boneco({ pele: '#e0b48e', camisa: '#2a2a38', calca: '#3a3a40', mangas: true, chapeu: '#2a2420' });
+  const fazendeiro = boneco({ sapato: '#1d1714', pele: '#e0b48e', camisa: '#2a2a38', calca: '#3a3a40', mangas: true, chapeu: '#2a2420' });
   fazendeiro.bracoD.rotation.x = -0.3;
   const bengala = vara(0.95, '#3a2a1a');
   fazendeiro.maoD.add(bengala);
@@ -523,7 +523,7 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   comum.add(por(carreiro.grupo, 0.4, 8.9, PARA_FRENTE + 0.3));
   pecas.push({ id: 'carreiro', objeto: carreiro.grupo, ancora: acima(carreiro) });
 
-  const maquinista = boneco({ pele: '#d8a882', camisa: '#3d5a7a', calca: '#2a3442', mangas: true, bone: '#2d3a4a' });
+  const maquinista = boneco({ sapato: '#2a2420', pele: '#d8a882', camisa: '#3d5a7a', calca: '#2a3442', mangas: true, bone: '#2d3a4a' });
   maquinista.bracoE.rotation.z = -0.5;
   comum.add(por(maquinista.grupo, 6.6, 13.2, PARA_FRENTE, 0.4));
   pecas.push({ id: 'maquinista', objeto: maquinista.grupo, ancora: acima(maquinista) });
@@ -538,7 +538,7 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   colhedores[0].bracoD.rotation.set(-2.2, 0, 0);
   colhedores[0].bracoE.rotation.set(-1.6, 0, 0);
   const b1 = balaio();
-  b1.position.set(0, 1.62, 0);
+  b1.position.set(0, 1.29, 0);
   colhedores[1].corpo.add(b1);
   colhedores[1].bracoE.rotation.z = -2.7;
   colhedores[2].bracoE.rotation.set(-1.9, 0, 0);
@@ -569,19 +569,19 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   const boca = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.1, 8), barro);
   boca.position.y = 0.15;
   pote.add(boca);
-  pote.position.y = 1.28;
+  pote.position.y = 1.33;
   cozinheira.corpo.add(pote);
   cozinheira.bracoD.rotation.z = 2.6;
   escravidao.add(por(cozinheira.grupo, -5.2, -4.4, PARA_FRENTE));
   pecas.push({ id: 'cozinheira', objeto: cozinheira.grupo, ancora: acima(cozinheira).add(new THREE.Vector3(0, 0.25, 0)) });
 
-  const feitor = boneco({ pele: '#c08a62', camisa: '#e6e0d0', calca: '#3a3028', mangas: true, chapeu: '#3a2c20' });
+  const feitor = boneco({ sapato: '#3a2418', pele: '#c08a62', camisa: '#e6e0d0', calca: '#3a3028', mangas: true, chapeu: '#3a2c20' });
   feitor.bracoD.rotation.x = -0.5;
   feitor.maoD.add(vara(1.0, '#4a3020'));
   escravidao.add(por(feitor.grupo, -4.6, 2.9, -0.4, 0.14));
   pecas.push({ id: 'feitor', objeto: feitor.grupo, ancora: acima(feitor) });
 
-  const tropeiro = boneco({ pele: '#9a6a48', camisa: '#d8cfb8', calca: '#5a4a38', mangas: true, chapeu: '#5a4630' });
+  const tropeiro = boneco({ sapato: '#4a2f1e', pele: '#9a6a48', camisa: '#d8cfb8', calca: '#5a4a38', mangas: true, chapeu: '#5a4630' });
   tropeiro.bracoD.rotation.x = -0.4;
   tropeiro.maoD.add(vara(1.2));
   escravidao.add(por(tropeiro.grupo, -4.4, 12.5, 0));
@@ -605,7 +605,7 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
 
   // ----- Depois de 1888 -----
   const familia = new THREE.Group();
-  const pai = boneco({ pele: '#e8c4a0', camisa: '#7a8fa8', calca: '#4a4a52', mangas: true, chapeu: PALHA });
+  const pai = boneco({ sapato: '#3a2a20', pele: '#e8c4a0', camisa: '#7a8fa8', calca: '#4a4a52', mangas: true, chapeu: PALHA });
   const mae = boneco({ pele: '#e8c4a0', camisa: '#e0d6c0', saia: '#8a4a3a', lenco: '#e0d0b0', mangas: true });
   const filho = boneco({ altura: 1.15, pele: '#f0cca8', camisa: '#c9a04a', calca: '#6a5a48', cabelo: '#6a4a2a' });
   pai.bracoD.rotation.set(-2.2, 0, 0);
@@ -619,7 +619,7 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   colonos.add(familia);
   pecas.push({ id: 'colonos', objeto: familia, ancora: sobre(filho).add(new THREE.Vector3(0, 0.6, 0)) });
 
-  const administrador = boneco({ pele: '#d8a882', camisa: '#cfd8dc', calca: '#5a5048', mangas: true, chapeu: '#6b5a40' });
+  const administrador = boneco({ sapato: '#3a2418', pele: '#d8a882', camisa: '#cfd8dc', calca: '#5a5048', mangas: true, chapeu: '#6b5a40' });
   const caderno = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.04), new THREE.MeshStandardMaterial({ color: '#3a4a6a' }));
   caderno.position.set(0, -0.05, 0.08);
   administrador.maoE.add(caderno);

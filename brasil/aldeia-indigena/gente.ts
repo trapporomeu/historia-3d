@@ -38,6 +38,55 @@ export interface OpcoesBoneco {
   franja?: boolean;
 }
 
+// ---------- O boneco: poucos polígonos e faces retas (low poly) ----------
+// Cabeça grande, tronco de ovo, ombros redondos e membros finos. Frente = +z.
+
+/** Tronco em forma de ovo (mais largo na barriga), um pouco achatado de frente para trás. */
+function tronco(m: THREE.Material): THREE.Mesh {
+  const p = [[0.001, 0.43], [0.12, 0.45], [0.172, 0.53], [0.188, 0.62], [0.172, 0.74], [0.12, 0.85], [0.001, 0.9]];
+  const t = new THREE.Mesh(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 12), m);
+  t.scale.z = 0.92;
+  return t;
+}
+
+/** Cabeça com pescoço, olhos, nariz e boca (séria ou sorrindo). Centro em y = 1.03, raio 0.155. */
+function cabeca(corpo: THREE.Group, pele: THREE.Material, sorri: boolean): void {
+  const olho = mat('#1c1714', { roughness: 0.4 });
+  corpo.add(malha(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6), pele, 0, 0.89, 0));
+  corpo.add(malha(new THREE.IcosahedronGeometry(0.155, 2), pele, 0, 1.03, 0));
+  for (const x of [-0.055, 0.055]) corpo.add(malha(new THREE.IcosahedronGeometry(0.02, 0), olho, x, 1.045, 0.138));
+  corpo.add(malha(new THREE.IcosahedronGeometry(0.024, 0), pele, 0, 1.01, 0.152));
+  const boca = sorri
+    ? malha(new THREE.TorusGeometry(0.036, 0.006, 4, 8, Math.PI), olho, 0, 0.985, 0.146)
+    : malha(new THREE.BoxGeometry(0.052, 0.01, 0.014), olho, 0, 0.965, 0.139);
+  if (sorri) boca.rotation.set(0.3, 0, Math.PI);
+  corpo.add(boca);
+}
+
+/** Calota facetada sobre a cabeça (cabelo ou lenço), inclinada para trás para deixar os olhos livres. */
+function calota(m: THREE.Material, ate = 0.5): THREE.Mesh {
+  const c = malha(new THREE.SphereGeometry(0.168, 10, 5, 0, Math.PI * 2, 0, Math.PI * ate), m, 0, 1.045, -0.012);
+  c.rotation.x = -0.38;
+  return c;
+}
+
+/** Pé (descalço, na cor da pele) ou sapato, na ponta da canela. */
+const pe = (m: THREE.Material): THREE.Mesh => malha(new THREE.BoxGeometry(0.095, 0.055, 0.16), m, 0, -0.205, 0.025);
+
+/** Braço que gira no ombro: ombro redondo, braço fino e mão. */
+function braco(corpo: THREE.Group, lado: number, manga: THREE.Material, antebraco: THREE.Material, pele: THREE.Material, ombroR = 0.075): [THREE.Group, THREE.Group] {
+  const ombro = new THREE.Group();
+  ombro.position.set(lado * 0.21, 0.82, 0);
+  ombro.add(malha(new THREE.SphereGeometry(ombroR, 8, 6), manga, -lado * 0.02, -0.005, 0));
+  ombro.add(malha(new THREE.CylinderGeometry(0.042, 0.036, 0.36, 8), antebraco, 0, -0.22, 0));
+  ombro.add(malha(new THREE.IcosahedronGeometry(0.048, 1), pele, 0, -0.425, 0));
+  const mao = new THREE.Group();
+  mao.position.y = -0.42;
+  ombro.add(mao);
+  corpo.add(ombro);
+  return [ombro, mao];
+}
+
 /** Pessoa: pernas, tronco, cabeça com cabelo e braços que giram no ombro. Base no chão (y = 0). */
 export function boneco(o: OpcoesBoneco = {}): Boneco {
   const altura = o.altura ?? 1.45;
@@ -48,31 +97,27 @@ export function boneco(o: OpcoesBoneco = {}): Boneco {
   corpo.scale.setScalar(altura);
   g.add(corpo);
 
-  for (const x of [-0.075, 0.075]) corpo.add(malha(new THREE.CylinderGeometry(0.06, 0.055, 0.46, 6), pele, x, 0.23, 0));
-  corpo.add(malha(new THREE.CylinderGeometry(0.155, 0.13, 0.42, 8), pele, 0, 0.66, 0));
-  if (o.pintura) corpo.add(malha(new THREE.CylinderGeometry(0.16, 0.15, 0.09, 8), mat(o.pintura), 0, 0.72, 0));
-  if (o.roupa) corpo.add(malha(new THREE.CylinderGeometry(0.15, 0.16, 0.1, 8), mat(o.roupa), 0, 0.46, 0));
-  corpo.add(malha(new THREE.SphereGeometry(0.13, 10, 8), pele, 0, 1.0, 0));
-  // Cabelo: calota preta em cima da cabeça (e franja na testa, se pedir).
-  const topo = malha(new THREE.SphereGeometry(0.138, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), cabelo, 0, 1.01, -0.005);
-  corpo.add(topo);
-  if (o.franja) {
-    const f = malha(new THREE.BoxGeometry(0.22, 0.05, 0.04), cabelo, 0, 1.07, 0.115);
-    corpo.add(f);
+  for (const x of [-0.075, 0.075]) {
+    const perna = new THREE.Group();
+    perna.position.set(x, 0.23, 0);
+    perna.add(malha(new THREE.CylinderGeometry(0.068, 0.05, 0.44, 6), pele, 0, 0.01, 0), pe(pele));
+    corpo.add(perna);
   }
-
-  const braco = (lado: number): [THREE.Group, THREE.Group] => {
-    const ombro = new THREE.Group();
-    ombro.position.set(lado * 0.2, 0.84, 0);
-    ombro.add(malha(new THREE.CylinderGeometry(0.045, 0.04, 0.42, 6), pele, 0, -0.21, 0));
-    const mao = new THREE.Group();
-    mao.position.y = -0.42;
-    ombro.add(mao);
-    corpo.add(ombro);
-    return [ombro, mao];
+  corpo.add(tronco(pele));
+  const faixa = (cor: string, de: number, ate: number, y: number, h: number): void => {
+    const f = malha(new THREE.CylinderGeometry(de, ate, h, 12), mat(cor), 0, y, 0);
+    f.scale.z = 0.93;
+    corpo.add(f);
   };
-  const [bracoE, maoE] = braco(-1);
-  const [bracoD, maoD] = braco(1);
+  if (o.pintura) faixa(o.pintura, 0.17, 0.19, 0.71, 0.09);
+  if (o.roupa) faixa(o.roupa, 0.185, 0.14, 0.5, 0.11);
+  cabeca(corpo, pele, true);
+  // Cabelo: calota preta em cima da cabeça (e franja na testa, se pedir).
+  corpo.add(calota(cabelo, 0.55));
+  if (o.franja) corpo.add(malha(new THREE.BoxGeometry(0.22, 0.045, 0.05), cabelo, 0, 1.115, 0.12));
+
+  const [bracoE, maoE] = braco(corpo, -1, pele, pele, pele, 0.058);
+  const [bracoD, maoD] = braco(corpo, 1, pele, pele, pele, 0.058);
   return { grupo: g, corpo, bracoE, bracoD, maoE, maoD, altura };
 }
 

@@ -152,6 +152,43 @@ function escurecer(cor: string, f: number): string {
   return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/**
+ * Facetas de luz e sombra sobre uma forma, para o desenho parecer feito de
+ * polígonos como os bonecos 3D: faixas (linhas) e gomos (colunas) de um ovo.
+ */
+function facetas(cx: number, linhas: [y: number, raio: number][], gomos = 6): string {
+  let s = '';
+  const x = (raio: number, i: number): number => cx - raio * Math.cos((i / gomos) * Math.PI);
+  for (let l = 0; l < linhas.length - 1; l++) {
+    const [y0, r0] = linhas[l];
+    const [y1, r1] = linhas[l + 1];
+    for (let i = 0; i < gomos; i++) {
+      // Luz de cima e da esquerda; embaixo e à direita, sombra.
+      const luz = 0.16 - (i / (gomos - 1)) * 0.2 - (l / Math.max(1, linhas.length - 2)) * 0.14 + ((i + l) % 2) * 0.03;
+      const pts = [[x(r0, i), y0], [x(r0, i + 1), y0], [x(r1, i + 1), y1], [x(r1, i), y1]];
+      s += `<polygon points="${pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="${luz > 0 ? '#fff' : '#000'}" opacity="${Math.abs(luz).toFixed(2)}"/>`;
+    }
+  }
+  return s;
+}
+/** Contorno cheio das mesmas linhas, na cor da peça, com as facetas por cima. */
+function solido(cx: number, linhas: [y: number, raio: number][], cor: string, gomos = 6): string {
+  const esq = linhas.map(([y, r]) => `${(cx - r).toFixed(1)},${y}`);
+  const dir = [...linhas].reverse().map(([y, r]) => `${(cx + r).toFixed(1)},${y}`);
+  return `<polygon points="${[...esq, ...dir].join(' ')}" fill="${cor}" stroke="${cor}" stroke-width=".6"/>${facetas(cx, linhas, gomos)}`;
+}
+/** Bola facetada (cabeça, ombro, mão). */
+const bola = (cx: number, cy: number, r: number, cor: string, faixas = 4, gomos = 4): string =>
+  solido(
+    cx,
+    Array.from({ length: faixas + 1 }, (_, i): [number, number] => {
+      const a = (i / faixas) * Math.PI;
+      return [+(cy - r * Math.cos(a)).toFixed(1), Math.max(r * 0.3, r * Math.sin(a))];
+    }),
+    cor,
+    gomos,
+  );
+
 /** A pessoa de frente, desenhada em SVG (cabe em qualquer tamanho). */
 export function desenharAvatar(a: Avatar): string {
   const p = a.pele;
@@ -170,19 +207,21 @@ export function desenharAvatar(a: Avatar): string {
     }
 
   // Pernas e parte de baixo.
-  const pernaPele = (x: number, y0: number): number => add(`<rect x="${x}" y="${y0}" width="12" height="${182 - y0}" rx="5" fill="${p}"/>`);
+  const perna = (cx: number, y0: number, y1: number, r0: number, r1: number, cor: string): number =>
+    add(solido(cx, [[y0, r0], [(y0 + y1) / 2, (r0 + r1) / 2], [y1, r1]], cor, 3));
+  const pernaPele = (x: number, y0: number): number => perna(x + 6, y0, 182, 6, 5, p);
   if (a.baixo === 'calca') {
-    add(`<rect x="46" y="110" width="13" height="73" rx="5" fill="${a.corBaixo}"/>`);
-    add(`<rect x="61" y="110" width="13" height="73" rx="5" fill="${a.corBaixo}"/>`);
+    perna(52, 106, 182, 7.5, 6, a.corBaixo);
+    perna(68, 106, 182, 7.5, 6, a.corBaixo);
   } else if (a.baixo === 'bermuda') {
     pernaPele(47, 130);
     pernaPele(61, 130);
-    add(`<rect x="45" y="108" width="15" height="36" rx="5" fill="${a.corBaixo}"/>`);
-    add(`<rect x="60" y="108" width="15" height="36" rx="5" fill="${a.corBaixo}"/>`);
+    perna(52.5, 106, 144, 7.5, 7.5, a.corBaixo);
+    perna(67.5, 106, 144, 7.5, 7.5, a.corBaixo);
   } else {
     pernaPele(48, 150);
     pernaPele(60, 150);
-    add(`<path d="M44 108 L76 108 L86 166 Q60 172 34 166 Z" fill="${a.corBaixo}"/>`);
+    add(solido(60, [[106, 17], [136, 21], [166, 26]], a.corBaixo));
   }
   // Pés.
   for (const [x, lado] of [
@@ -190,30 +229,26 @@ export function desenharAvatar(a: Avatar): string {
     [67.5, 1],
   ] as const) {
     const cor = a.sapato ?? p;
-    add(`<rect x="${x - 9 + lado * 2}" y="${a.sapato ? 179 : 180}" width="18" height="${a.sapato ? 10 : 8}" rx="5" fill="${cor}"/>`);
+    add(`<rect x="${x - 9 + lado * 2}" y="${a.sapato ? 179 : 180}" width="18" height="${a.sapato ? 10 : 8}" rx="2" fill="${cor}"/>`);
   }
 
   // Braços (atrás do tronco nos ombros).
   for (const lado of [-1, 1]) {
-    const x = lado < 0 ? 29 : 79;
-    if (a.mangasCompridas) {
-      add(`<rect x="${x}" y="66" width="12" height="46" rx="6" fill="${a.camisa}"/>`);
-    } else {
-      add(`<rect x="${x + 1}" y="70" width="10" height="42" rx="5" fill="${p}"/>`);
-      add(`<rect x="${x}" y="66" width="12" height="18" rx="6" fill="${a.camisa}"/>`);
-    }
-    add(`<circle cx="${x + 6}" cy="116" r="6.5" fill="${p}"/>`);
+    const cx = lado < 0 ? 35 : 85;
+    add(solido(cx, [[72, 5.5], [92, 5], [112, 4.5]], a.mangasCompridas ? a.camisa : p, 3));
+    add(bola(cx, 117, 6.5, p, 3, 3));
+    add(bola(cx, 73, 9, a.camisa));
   }
   if (a.pulseira) add(`<rect x="78.5" y="106" width="13" height="4" rx="2" fill="#d4a23a"/>`);
 
   // Tronco, pescoço, cabeça.
-  add(`<rect x="40" y="62" width="40" height="52" rx="12" fill="${a.camisa}"/>`);
-  add(`<rect x="54" y="50" width="12" height="14" rx="4" fill="${sombraPele}"/>`);
+  add(`<rect x="54" y="50" width="12" height="16" fill="${sombraPele}"/>`);
+  add(solido(60, [[62, 11], [72, 18.5], [86, 22.5], [98, 23], [108, 19], [113, 14]], a.camisa));
   if (a.colar) {
     add(`<path d="M50 63 Q60 76 70 63" fill="none" stroke="#c9a04a" stroke-width="2"/>`);
     add(`<circle cx="60" cy="71" r="2.6" fill="#b0563f"/>`);
   }
-  add(`<circle cx="60" cy="36" r="18" fill="${p}"/>`);
+  add(bola(60, 36, 19, p, 6, 6));
   add(`<circle cx="53" cy="37" r="2.1" fill="#1d1712"/><circle cx="67" cy="37" r="2.1" fill="#1d1712"/>`);
   add(`<path d="M54 45 Q60 49 66 45" fill="none" stroke="#1d1712" stroke-width="1.6" stroke-linecap="round"/>`);
   if (a.oculos)

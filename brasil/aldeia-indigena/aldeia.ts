@@ -396,7 +396,8 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   // ----- Alto Xingu -----
   const cacique = boneco({ pintura: URUCUM, franja: true });
   const c = cocar(['#f2c230', '#d42a2a', '#f2c230', '#2560c8']);
-  c.position.y = 1.04;
+  c.position.y = 1.1;
+  c.scale.setScalar(1.15);
   cacique.corpo.add(c);
   cacique.bracoD.rotation.z = 2.5; // braço erguido: está falando para a aldeia
   cacique.bracoE.rotation.z = -0.25;

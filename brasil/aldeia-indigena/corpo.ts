@@ -162,7 +162,8 @@ export function criarCorpo(): Corpo {
       const pulso = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.042, 0.12, 8), mat(a.pele, true));
       pulso.rotation.x = -Math.PI / 2 + 0.35;
       pulso.position.set(0, -0.09, -0.15);
-      const mao = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.04, 0.11), mat(a.pele, true));
+      const mao = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), mat(a.pele, true));
+      mao.scale.set(0.9, 0.6, 1.15);
       mao.position.set(0, -0.11, -0.24);
       mao.rotation.set(0.35, 0, lado * 0.25);
       const dedao = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.03, 0.06), mat(a.pele, true));
@@ -201,8 +202,16 @@ export function criarCorpo(): Corpo {
     aba.traverse((o) => (o.renderOrder = 10));
 
     // ----- Tronco, pernas e pés (feitos para olhos a 1,6 m; a escala acompanha) -----
-    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.55, 10), mat(a.camisa));
+    const tronco = new THREE.Mesh(
+      // Tronco de ovo, como o dos bonecos (gente.ts).
+      new THREE.LatheGeometry(
+        [[0.001, -0.29], [0.13, -0.27], [0.18, -0.16], [0.192, -0.06], [0.178, 0.08], [0.125, 0.22], [0.001, 0.28]].map(([x, y]) => new THREE.Vector2(x, y)),
+        12,
+      ),
+      mat(a.camisa),
+    );
     tronco.position.set(0, 1.08, 0.2);
+    tronco.scale.z = 0.92;
     corpo.add(tronco);
     if (a.colar) {
       const colar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 6, 20), mat(OURO));
@@ -211,7 +220,7 @@ export function criarCorpo(): Corpo {
       corpo.add(colar);
     }
     const cintura = a.baixo === 'saia' ? a.corBaixo : '#4a3626';
-    const cinto = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.06, 10), mat(cintura));
+    const cinto = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.15, 0.07, 12), mat(cintura));
     cinto.position.set(0, 0.83, 0.2);
     corpo.add(cinto);
     if (a.baixo === 'saia') {
@@ -247,9 +256,9 @@ export function criarCorpo(): Corpo {
     const pele = mat(a.pele);
     const pescoco = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 8), pele);
     pescoco.position.set(0, 1.39, 0.16);
-    const rosto = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 10), pele);
+    const rosto = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 2), pele);
     rosto.position.set(0, 1.5, 0.13);
-    rosto.scale.set(0.92, 1.05, 1);
+    
     cabeca.add(pescoco, rosto);
     const escuro = mat('#2a1d16');
     for (const x of [-0.04, 0.04]) {
@@ -259,14 +268,17 @@ export function criarCorpo(): Corpo {
     }
     const nariz = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.04, 6), pele);
     nariz.rotation.x = -Math.PI / 2;
-    nariz.position.set(0, 1.49, 0.01);
-    cabeca.add(nariz);
+    nariz.position.set(0, 1.49, 0.005);
+    const boca = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.005, 4, 8, Math.PI), escuro);
+    boca.position.set(0, 1.465, 0.016);
+    boca.rotation.set(0.3, 0, Math.PI);
+    cabeca.add(nariz, boca);
     // Cabelo: uma calota por cima, mais o que cada estilo tem.
     const corCabelo = mat(a.corCabelo);
     const calota = (r: number, ate: number): THREE.Mesh => {
       const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, ate), corCabelo);
       m.position.set(0, 1.52, 0.15);
-      m.rotation.x = -0.35;
+      m.rotation.x = 0.35; // a frente é -z: assim a testa fica livre
       return m;
     };
     if (a.cabelo === 'curto') cabeca.add(calota(0.124, Math.PI * 0.5));
@@ -327,9 +339,11 @@ export function criarCorpo(): Corpo {
       cima.position.y = -0.15;
       const baixoBraco = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.038, 0.27, 8), mat(a.mangasCompridas ? a.camisa : a.pele));
       baixoBraco.position.y = -0.43;
-      const maoFora = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.04), pele);
+      const maoFora = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), pele);
       maoFora.position.y = -0.61;
-      g.add(cima, baixoBraco, maoFora);
+      const ombro = new THREE.Mesh(new THREE.SphereGeometry(0.078, 8, 6), mat(a.camisa));
+      ombro.position.x = -lado * 0.015;
+      g.add(ombro, cima, baixoBraco, maoFora);
       g.rotation.z = lado * 0.08;
     });
     cabeca.visible = deFora;
