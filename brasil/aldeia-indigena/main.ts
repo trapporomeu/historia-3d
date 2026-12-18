@@ -1,6 +1,7 @@
 /*
  * CRÉDITOS deste projeto
- * - 3D: Three.js (MIT), camera-controls (MIT). Aldeias modeladas em código.
+ * - 3D: Three.js (MIT), camera-controls (MIT). Casas modeladas no
+ *   Blender (scripts/blender/aldeia.py); o resto, em código.
  * - Fonte: Figtree (SIL Open Font License).
  * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
  * - Textos: conferidos em Povos Indígenas no Brasil (Instituto Socioambiental)
@@ -36,6 +37,7 @@ import { criarCasaXinguana, type Interior, type Porta } from './casa-xinguana';
 import { criarCasaYanomami } from './casa-yanomami';
 import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
+import { avisarFalha, carregarModelos } from './modelos';
 import { criarPalco } from './palco';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
 import { criarBotoesAndar } from './botoes-andar';
@@ -53,7 +55,12 @@ const capa = new URLSearchParams(location.search).has('capa');
 if (capa) document.documentElement.classList.add('capa');
 
 const palco = criarPalco(document.getElementById('palco')!);
-const aldeias = criarAldeias();
+// As construções vêm do Blender: a cena começa quando o arquivo chega.
+const modelos = await carregarModelos(new URL('./modelos/casas.glb', import.meta.url).href).catch((e: unknown) => {
+  avisarFalha(document.getElementById('palco')!);
+  throw e;
+});
+const aldeias = criarAldeias(modelos);
 palco.scene.add(aldeias.comum, aldeias.xingu, aldeias.yanomami);
 for (const p of aldeias.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
 // Não deixa a câmera ir para baixo da maquete.

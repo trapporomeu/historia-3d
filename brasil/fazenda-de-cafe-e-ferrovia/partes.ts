@@ -75,7 +75,7 @@ export const PARTES: Parte[] = [
     tipo: 'lugar',
     cor: '#efe6d2',
     texto:
-      'A sede da fazenda, onde morava a família do fazendeiro. Ficava num lugar de destaque, de frente para o terreiro e perto da senzala, de onde se vigiava o trabalho. Nas fazendas mais ricas do Vale do Paraíba era um casarão de dois andares, com muitas salas e quartos e objetos de luxo, muitos deles importados.',
+      'A sede da fazenda, onde morava a família do fazendeiro. Ficava num lugar de destaque, de frente para o terreiro e perto da senzala, de onde se vigiava o trabalho. Nas fazendas mais ricas do Vale do Paraíba era um casarão de dois andares: em cima, aonde se chegava por uma escada de pedra, a moradia; embaixo, o porão. Tinha muitas salas e quartos e objetos de luxo, muitos deles importados.',
   },
   {
     id: 'terreiro',
@@ -93,7 +93,7 @@ export const PARTES: Parte[] = [
     tipo: 'lugar',
     cor: '#a8845e',
     texto:
-      'A moradia das pessoas escravizadas: uma construção comprida, dividida em cômodos pequenos, cada um com sua porta. Ficava sempre perto da casa-grande e do terreiro, para que o fazendeiro e o feitor pudessem vigiar quem morava ali. Depois da abolição, em 1888, muitas senzalas viraram depósito ou foram derrubadas.',
+      'A moradia das pessoas escravizadas: uma construção comprida, dividida em cômodos pequenos, cada um com sua porta. Algumas tinham uma varanda estreita em toda a frente. Ficava sempre perto da casa-grande e do terreiro, para que o fazendeiro e o feitor pudessem vigiar quem morava ali. Depois da abolição, em 1888, muitas senzalas viraram depósito ou foram derrubadas.',
   },
   {
     id: 'tulha',
@@ -102,7 +102,7 @@ export const PARTES: Parte[] = [
     tipo: 'lugar',
     cor: '#c7a77c',
     texto:
-      'O depósito do café já seco, alto e bem fechado para proteger os grãos da chuva e da umidade. Dali o café ia para o engenho, para ser descascado, e depois era ensacado para seguir até a estação.',
+      'O depósito do café já seco. O assoalho de madeira ficava sobre um porão de pedra, longe da umidade do chão, e as aberturas dos dois lados deixavam o vento passar. Dali o café ia para o engenho, para ser descascado, e depois era ensacado para seguir até a estação.',
   },
   {
     id: 'engenho',

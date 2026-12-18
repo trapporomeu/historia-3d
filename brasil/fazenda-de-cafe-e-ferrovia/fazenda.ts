@@ -1,6 +1,6 @@
 /**
- * Uma fazenda de café do século 19, modelada em código sobre uma "maquete"
- * redonda. Não é uma fazenda real: junta o que era comum nas fazendas do Vale
+ * Uma fazenda de café do século 19 sobre uma "maquete" redonda: as construções
+ * vêm do Blender (modelos/construcoes.glb) e o resto é modelado em código. Não é uma fazenda real: junta o que era comum nas fazendas do Vale
  * do Paraíba e do Oeste Paulista. Casa-grande de frente para o terreiro, senzala
  * ao lado, tulha e engenho de pilões movido por roda d’água, cafezal em
  * fileiras, mata ao fundo e, na frente, a estrada de ferro com a estação.
@@ -8,6 +8,7 @@
  * Tudo fora de escala.
  */
 import * as THREE from 'three';
+import type { Modelos } from './modelos';
 import { parte } from './partes';
 import { acima, balaio, boi, boneco, cachorro, cavalo, galinha, mula, rodo, vara, type Bicho, type Boneco } from './gente';
 
@@ -40,7 +41,6 @@ export const RAIO = 20;
 const material = (cor: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color: cor, roughness: 0.9, flatShading: true, ...extra });
 const corDe = (id: string): string => parte(id).cor;
-const TELHA = '#a9583a';
 const MADEIRA = '#6b4a30';
 const PEDRA = '#9a9184';
 
@@ -53,17 +53,6 @@ function bloco(l: number, a: number, p: number, m: THREE.Material, x = 0, y = 0,
   const me = new THREE.Mesh(new THREE.BoxGeometry(l, a, p), m);
   me.position.set(x, y + a / 2, z);
   return me;
-}
-
-/** Telhado de quatro águas: base 2a × 2b (x por z), cumeeira ao longo de x. */
-function telhado(a: number, b: number, h: number, m: THREE.Material): THREE.Mesh {
-  const r = Math.max(a - b, 0.01);
-  const fe = [-a, 0, b], fd = [a, 0, b], te = [-a, 0, -b], td = [a, 0, -b], re = [-r, h, 0], rd = [r, h, 0];
-  const tris = [fe, fd, rd, fe, rd, re, td, te, re, td, re, rd, fd, td, rd, te, fe, re];
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
-  g.computeVertexNormals();
-  return new THREE.Mesh(g, m);
 }
 
 /** Faixa no chão a partir de uma linha do meio (x, z), cortada na borda da maquete. */
@@ -135,146 +124,25 @@ function estrada(): THREE.Mesh {
 }
 
 // ---------- Construções ----------
+// Modeladas no Blender (scripts/blender/fazenda.py, na pasta do site).
 
-function casaGrande(): THREE.Group {
-  const g = new THREE.Group();
-  const parede = material(corDe('casa-grande'));
-  const janela = material('#2f5a4a');
-  const pedra = material(PEDRA);
-  g.add(bloco(9.3, 0.6, 4.8, pedra));
-  g.add(bloco(9, 4.4, 4.5, parede, 0, 0.6));
-  // Cunhais (as colunas dos cantos) e a faixa entre os dois andares.
-  const cunhal = material('#c9b48a');
-  for (const x of [-4.4, 4.4]) for (const z of [-2.15, 2.15]) g.add(bloco(0.3, 4.4, 0.3, cunhal, x, 0.6, z));
-  g.add(bloco(9.1, 0.15, 4.6, cunhal, 0, 2.75));
-  // Janelas: duas fileiras na frente, a porta no meio e a escada.
-  for (const x of [-3.5, -2.3, -1.1, 1.1, 2.3, 3.5]) {
-    g.add(bloco(0.62, 1.1, 0.08, janela, x, 1.15, 2.25));
-    g.add(bloco(0.62, 1.15, 0.08, janela, x, 3.25, 2.25));
-  }
-  g.add(bloco(0.62, 1.15, 0.08, janela, 0, 3.25, 2.25));
-  g.add(bloco(1.0, 1.7, 0.08, material('#4a3222'), 0, 0.6, 2.25));
-  g.add(bloco(2.2, 0.3, 0.6, pedra, 0, 0, 2.7), bloco(1.6, 0.3, 0.4, pedra, 0, 0.3, 2.6));
-  for (const x of [-4.5, 4.5]) for (const z of [-0.8, 0.8]) g.add(bloco(0.08, 1.1, 0.62, janela, x, 3.25, z));
-  const t = telhado(5.0, 2.75, 2.1, material(TELHA));
-  t.position.y = 5.0;
-  g.add(t);
-  return g;
+/** Engenho de pilões: rancho aberto; a roda d’água, no riacho, e os pilões são peças soltas, que se mexem. */
+function engenho(modelos: Modelos): { grupo: THREE.Group; roda: THREE.Object3D; piloes: THREE.Object3D[] } {
+  const grupo = new THREE.Group();
+  const roda = modelos('roda');
+  const piloes = [0, 1, 2, 3].map((i) => modelos(`pilao-${i}`));
+  grupo.add(modelos('engenho'), roda, ...piloes);
+  return { grupo, roda, piloes };
 }
 
-function senzala(): THREE.Group {
-  // Construída com o comprimento em x e a frente em +z; depois gira para o terreiro.
+/** As três casas de colono: cada uma já vem no seu lugar em x; aqui, vão para a fileira. */
+function colonia(modelos: Modelos): THREE.Group {
   const g = new THREE.Group();
-  g.add(bloco(9, 2.2, 2.6, material(corDe('senzala'))));
-  const porta = material('#3a2a1c');
-  for (let i = 0; i < 6; i++) {
-    const x = -3.75 + i * 1.5;
-    g.add(bloco(0.55, 1.35, 0.08, porta, x, 0, 1.3));
-    g.add(bloco(0.3, 0.25, 0.08, porta, x + 0.55, 1.6, 1.3)); // janelinha alta
+  for (let i = 0; i < 3; i++) {
+    const casa = modelos(`colono-${i}`);
+    casa.position.z = 8.3;
+    g.add(casa);
   }
-  const t = telhado(4.85, 1.7, 1.1, material(TELHA));
-  t.position.y = 2.2;
-  g.add(t);
-  return g;
-}
-
-function tulha(): THREE.Group {
-  const g = new THREE.Group();
-  g.add(bloco(3.5, 0.9, 3.5, material(PEDRA)));
-  g.add(bloco(3.2, 3.4, 3.2, material(corDe('tulha')), 0, 0.9));
-  const escuro = material('#3a2a1c');
-  g.add(bloco(0.9, 1.4, 0.08, escuro, 0, 0.9, 1.6));
-  for (const x of [-0.9, 0.9]) g.add(bloco(0.35, 0.3, 0.08, escuro, x, 3.6, 1.6));
-  // Rampa até a porta, por onde entram os sacos.
-  const rampa = bloco(1.0, 0.12, 1.6, material(MADEIRA), 0, 0.4, 2.3);
-  rampa.rotation.x = -0.5;
-  g.add(rampa);
-  const t = telhado(1.95, 1.95, 1.4, material(TELHA));
-  t.position.y = 4.3;
-  g.add(t);
-  return g;
-}
-
-/** Engenho de pilões: rancho aberto com o eixo, os pilões e o cocho; a roda d’água fica no riacho. */
-function engenho(): { grupo: THREE.Group; roda: THREE.Group; piloes: THREE.Mesh[] } {
-  const g = new THREE.Group();
-  const madeira = material(corDe('engenho'));
-  for (const x of [-1.7, 1.7]) for (const z of [-1.4, 1.4]) g.add(bloco(0.2, 2.6, 0.2, madeira, x, 0, z));
-  const t = telhado(2.1, 1.8, 1.0, material(TELHA));
-  t.position.y = 2.6;
-  g.add(t);
-  g.add(bloco(2.8, 0.55, 0.7, material('#5a3e28'))); // cocho, onde fica o café
-  // Eixo que vai do rancho até a roda.
-  const eixo = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5, 8), material(MADEIRA));
-  eixo.rotation.z = Math.PI / 2;
-  eixo.position.set(0.9, 1.3, 0);
-  g.add(eixo);
-  const piloes: THREE.Mesh[] = [];
-  for (const x of [-0.9, -0.3, 0.3, 0.9]) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.5, 0.2), madeira);
-    p.position.set(x, 1.3, 0.25);
-    piloes.push(p);
-    g.add(p);
-  }
-  // Roda d’água no plano y-z, girando em torno do eixo x.
-  const roda = new THREE.Group();
-  roda.position.set(3.25, 1.25, 0);
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.07, 6, 24), madeira);
-  aro.rotation.y = Math.PI / 2;
-  roda.add(aro);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const raio = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 0.06), madeira);
-    raio.position.set(0, Math.sin(a) * 0.65, Math.cos(a) * 0.65);
-    raio.rotation.x = -a + Math.PI / 2;
-    const pa = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.06), madeira);
-    pa.position.set(0, Math.sin(a) * 1.35, Math.cos(a) * 1.35);
-    pa.rotation.x = -a + Math.PI / 2;
-    roda.add(raio, pa);
-  }
-  g.add(roda);
-  return { grupo: g, roda, piloes };
-}
-
-function colonia(): THREE.Group {
-  const g = new THREE.Group();
-  const parede = material(corDe('colonia'));
-  const telha = material(TELHA);
-  const escuro = material('#3a2a1c');
-  const horta = material('#5f8a3a');
-  const terra = material('#8a6440');
-  for (const x of [-14, -10.6, -7.2]) {
-    const casa = new THREE.Group();
-    casa.add(bloco(2.8, 1.9, 2.2, parede));
-    casa.add(bloco(0.55, 1.2, 0.06, escuro, -0.5, 0, 1.1));
-    casa.add(bloco(0.45, 0.45, 0.06, escuro, 0.6, 0.8, 1.1));
-    const t = telhado(1.65, 1.35, 0.8, telha);
-    t.position.y = 1.9;
-    casa.add(t);
-    // Horta no quintal, na frente da casa.
-    casa.add(bloco(2.2, 0.08, 1.0, terra, 0, 0, 2.2));
-    for (const dx of [-0.7, 0, 0.7]) casa.add(bloco(0.35, 0.3, 0.8, horta, dx, 0.05, 2.2));
-    g.add(por(casa, x, 8.3));
-  }
-  return g;
-}
-
-function estacao(): THREE.Group {
-  const g = new THREE.Group();
-  const parede = material(corDe('estacao'));
-  const escuro = material('#3a2a1c');
-  g.add(bloco(4.6, 2.4, 2.0, parede, 0, 0.4, 0));
-  g.add(bloco(7, 0.4, 1.5, material(PEDRA), 0, 0, 1.55)); // plataforma
-  g.add(bloco(4.8, 0.4, 2.2, material(PEDRA)));
-  for (const x of [-1.5, 0, 1.5]) {
-    g.add(bloco(0.6, 1.4, 0.06, escuro, x, 0.4, 1.0));
-    g.add(bloco(0.6, 1.4, 0.06, escuro, x, 0.4, -1.0));
-  }
-  const t = telhado(3.2, 1.9, 1.0, material('#7a3a2a'));
-  t.position.set(0, 2.8, 0.45);
-  g.add(t);
-  // Placa com o nome (uma tábua clara) e o sino.
-  g.add(bloco(1.6, 0.35, 0.06, material('#efe6d2'), 0, 2.2, 1.04));
   return g;
 }
 
@@ -715,7 +583,7 @@ function carroDeBoi(): THREE.Group {
   return g;
 }
 
-export function criarFazenda(): Fazenda {
+export function criarFazenda(modelos: Modelos): Fazenda {
   const r = sorteio(91);
   const comum = new THREE.Group();
   const escravidao = new THREE.Group();
@@ -728,16 +596,16 @@ export function criarFazenda(): Fazenda {
   };
 
   comum.add(riacho(), estrada());
-  add('casa-grande', por(casaGrande(), 0, -7.6), new THREE.Vector3(0, 7.6, 0));
+  add('casa-grande', por(modelos('casa-grande'), 0, -8.5), new THREE.Vector3(0, 7.6, 0));
   add('terreiro', terreiro(r), new THREE.Vector3(-1.2, 0.6, 1.0));
-  add('senzala', por(senzala(), -9.6, 0.6, Math.PI / 2), new THREE.Vector3(0, 3.6, 0));
-  add('tulha', por(tulha(), 8.0, -4.6, -0.15), new THREE.Vector3(0, 6.0, 0));
-  const eng = engenho();
+  add('senzala', por(modelos('senzala'), -9.6, 0.6, Math.PI / 2), new THREE.Vector3(0, 3.6, 0));
+  add('tulha', por(modelos('tulha'), 8.0, -4.6, -0.15), new THREE.Vector3(0, 6.0, 0));
+  const eng = engenho(modelos);
   add('engenho', por(eng.grupo, 8.4, 2.2), new THREE.Vector3(0, 3.9, 0));
   add('cafezal', cafezal(r), new THREE.Vector3(-12.3, 2.2, -12));
   add('mata', mata(r), new THREE.Vector3(6, 5, -15.5));
-  add('colonia', colonia(), new THREE.Vector3(-10.6, 3.3, 8.3), colonos);
-  add('estacao', por(estacao(), 3.8, 11.5), new THREE.Vector3(2.0, 4.3, 0));
+  add('colonia', colonia(modelos), new THREE.Vector3(-10.6, 3.3, 8.3), colonos);
+  add('estacao', por(modelos('estacao'), 3.8, 11.5), new THREE.Vector3(2.0, 4.3, 0));
   add('ferrovia', ferrovia(), new THREE.Vector3(-9.5, 0.7, TRILHO_Z));
   const t = trem();
   add('trem', t.grupo, new THREE.Vector3(7.2, 3.2, 0));
@@ -761,7 +629,7 @@ export function criarFazenda(): Fazenda {
     pecas,
     animar: (_dt, tempo, mover) => {
       g.animar(tempo, mover);
-      eng.roda.rotation.x = mover ? -tempo * 0.8 : 0;
+      eng.roda.rotation.x = mover ? -tempo * 0.8 : 0; // a água cai por cima, vinda da frente
       eng.piloes.forEach((p, i) => {
         const fase = (tempo * 0.8 * 2 + i * 0.5) % 2;
         p.position.y = 1.3 + (mover && fase < 1 ? Math.sin(fase * Math.PI) * 0.35 : 0);

@@ -38,35 +38,39 @@ interface Construcao {
   degrau?: { ret: Ret; y: number };
 }
 
-// Medidas tiradas de fazenda.ts (cada construção na própria posição, antes de ir para a maquete).
+// Medidas tiradas de scripts/blender/fazenda.py (cada construção na própria posição, antes de ir para a maquete).
 const CONSTRUCOES: Construcao[] = [
   {
     id: 'casa-grande',
     casa: 'casa-grande',
-    corpo: [ret(-4.65, 4.65, -2.4, 2.3)],
-    portas: [ret(-0.5, 0.5, 2.0, 2.75)],
-    saida: { x: 0, z: 3.5, olharX: 0, olharZ: 1 },
+    // A moradia fica no andar de cima: começar a subir a escada de pedra já é entrar.
+    corpo: [ret(-4.65, 4.65, -2.4, 2.4), ret(-1.07, 1.07, 2.3, 4.83)],
+    portas: [ret(-0.75, 0.75, 4.2, 5.3)],
+    saida: { x: 0, z: 5.75, olharX: 0, olharZ: 1 },
   },
   {
     id: 'senzala',
     casa: 'senzala',
-    corpo: [ret(-4.5, 4.5, -1.3, 1.3)],
+    // As paredes e os esteios da varanda.
+    corpo: [ret(-4.5, 4.5, -1.3, 1.3), ...Array.from({ length: 7 }, (_, i) => ret(-4.55 + i * 1.5, -4.45 + i * 1.5, 2.15, 2.25))],
     portas: Array.from({ length: 6 }, (_, i) => ret(-3.75 + i * 1.5 - 0.25, -3.75 + i * 1.5 + 0.25, 1.0, 1.75)),
-    saida: { x: -0.75, z: 2.3, olharX: 0, olharZ: 1 },
+    saida: { x: -0.75, z: 2.9, olharX: 0, olharZ: 1 },
   },
   {
     id: 'tulha',
     casa: 'tulha',
-    corpo: [ret(-1.75, 1.75, -1.75, 1.75)],
+    // O depósito, as sacas encostadas e, nos lados, a rampa da porta.
+    corpo: [ret(-1.75, 1.75, -1.75, 1.75), ret(0.84, 1.6, 1.75, 2.65)],
     portas: [ret(-0.42, 0.42, 1.4, 2.2)],
     saida: { x: 0, z: 3.4, olharX: 0, olharZ: 1 },
   },
   {
-    // Rancho aberto: entrar debaixo do telhado já é entrar no engenho.
+    // Rancho aberto: entrar debaixo do telhado, entre dois esteios, já é entrar no
+    // engenho. Os cantos (os esteios), a roda e a bica seguram.
     id: 'engenho',
     casa: 'engenho',
-    corpo: [ret(2.85, 3.65, -1.4, 1.4)],
-    portas: [ret(-1.75, 1.75, -1.45, 1.45)],
+    corpo: [ret(-1.82, 1.82, -1.52, 1.52), ret(2.7, 3.8, -1.45, 3.3)],
+    portas: [ret(-1.3, 1.3, -2.0, 2.0), ret(-2.3, 2.3, -1.0, 1.0)],
     saida: { x: 0, z: 2.5, olharX: 0, olharZ: 1 },
   },
   {
@@ -89,7 +93,7 @@ const CONSTRUCOES: Construcao[] = [
     // As três casas de colono (o grupo da colônia fica na origem).
     id: 'colonia',
     casa: 'colonia',
-    corpo: [-14, -10.6, -7.2].map((x) => ret(x - 1.4, x + 1.4, 7.2, 9.4)),
+    corpo: [-14, -10.6, -7.2].flatMap((x) => [ret(x - 1.4, x + 1.4, 7.2, 9.4), ret(x + 0.3, x + 1.4, 9.4, 11.0)]),
     portas: [-14, -10.6, -7.2].map((x) => ret(x - 0.75, x - 0.25, 9.1, 9.8)),
     saida: { x: -10.6 - 0.5, z: 10.2, olharX: 0, olharZ: 1 },
   },

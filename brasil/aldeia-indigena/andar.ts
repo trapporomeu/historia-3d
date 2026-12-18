@@ -6,7 +6,7 @@
  *   leva para dentro da casa em tamanho real (casa-xinguana.ts).
  * - Yanomami: anda-se em volta da casa coletiva; pisar na passagem do lado
  *   do rio leva para dentro do yano em tamanho real (casa-yanomami.ts).
- * As medidas copiam as de aldeia.ts (se mudar lá, mude aqui).
+ * As medidas copiam as de aldeia.ts e de scripts/blender/aldeia.py (se mudar lá, mude aqui).
  */
 import * as THREE from 'three';
 import { RAIO, rioZ, type Aldeias } from './aldeia';
@@ -31,7 +31,7 @@ interface Roda {
   r: number;
 }
 
-/** Casa oval do Xingu: elipse no chão, girada. */
+/** Casa do Xingu: planta oval, girada. */
 interface Oval {
   x: number;
   z: number;
@@ -97,9 +97,9 @@ export function criarAndares(aldeias: Aldeias): Andares {
   const ovais: Oval[] = [];
   for (let i = 0; i < 8; i++) {
     const a = -Math.PI / 2 + Math.PI / 8 + (i / 8) * Math.PI * 2;
-    ovais.push({ x: Math.cos(a) * 9, z: Math.sin(a) * 9, giro: Math.atan2(-Math.cos(a), -Math.sin(a)), meioX: 1.4 * 1.85, meioZ: 1.4 });
+    ovais.push({ x: Math.cos(a) * 9, z: Math.sin(a) * 9, giro: Math.atan2(-Math.cos(a), -Math.sin(a)), meioX: 2.9, meioZ: 1.65 });
   }
-  ovais.push({ x: 0, z: 0, giro: Math.PI / 2, meioX: 0.85 * 1.5, meioZ: 0.85 });
+  ovais.push({ x: 0, z: 0, giro: Math.PI / 2, meioX: 1.45, meioZ: 0.95 });
   /** Ponto no espaço da casa (o inverso do giro em torno de y). */
   const local = (o: Oval, x: number, z: number): { lx: number; lz: number } => {
     const dx = x - o.x;
@@ -110,14 +110,16 @@ export function criarAndares(aldeias: Aldeias): Andares {
   };
   const naOval = (o: Oval, x: number, z: number): boolean => {
     const { lx, lz } = local(o, x, z);
-    return (lx / (o.meioX + FOLGA)) ** 2 + (lz / (o.meioZ + FOLGA)) ** 2 < 1;
+    // Oval de lados quase retos, a mesma curva da planta no Blender.
+    return Math.abs(lx / (o.meioX + FOLGA)) ** 2.5 + Math.abs(lz / (o.meioZ + FOLGA)) ** 2.5 < 1;
   };
   // O vão de cada porta das casas comunais (a porta tem uns 0,6 m de largura na maquete):
   // dá para chegar até ela; pisando bem na porta, entra-se na casa.
   const MEIA_PORTA = 0.3;
   const naPorta = (o: Oval, x: number, z: number, ate: number): Porta | null => {
     const { lx, lz } = local(o, x, z);
-    if (Math.abs(lx) > MEIA_PORTA || Math.abs(lz) < ate) return null;
+    // Só até logo depois da porta: senão o corredor atravessaria a casa das flautas, no meio da praça.
+    if (Math.abs(lx) > MEIA_PORTA || Math.abs(lz) < ate || Math.abs(lz) > o.meioZ + FOLGA + 0.1) return null;
     return lz > 0 ? 'frente' : 'fundos';
   };
   const comunais = ovais.slice(0, 8);

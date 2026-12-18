@@ -48,7 +48,7 @@ export const PARTES: Parte[] = [
     tipo: 'lugar',
     cor: '#c9ac72',
     texto:
-      'Casas grandes, de planta oval, com estrutura de troncos e varas coberta de sapé do chão até o alto. Ficam em roda, com uma porta para a praça e outra para os fundos. Em cada casa mora uma família extensa: vários casais parentes e seus filhos, que dormem em redes.',
+      'Casas compridas, de pontas arredondadas, com estrutura de troncos e varas coberta de sapé da cumeeira até perto do chão. Uma casa do povo waurá pode ter de 16 a 30 metros de comprimento. Ficam em roda, com uma porta para a praça e outra para os fundos. Em cada casa mora uma família extensa: vários casais parentes e seus filhos, que dormem em redes.',
   },
   {
     id: 'casa-flautas',
