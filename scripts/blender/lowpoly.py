@@ -90,7 +90,7 @@ class Peca:
         if quina:
             es = list({e for v in r['verts'] for e in v.link_edges})
             b = bmesh.ops.bevel(self.bm, geom=es, offset=quina, segments=1, affect='EDGES')
-            fs = {f for f in fs if f.is_valid} | set(b['faces'])
+            fs = {f for v in b['verts'] for f in v.link_faces}  # o chanfro refaz todas as faces da caixa
         for f in fs:
             f.material_index = i
 
