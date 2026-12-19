@@ -175,7 +175,6 @@ function ambiente(): void {
 
 // ---------- Estado ----------
 let modo: Modo = 'xingu';
-let nomes = true;
 let corte = true;
 const escondidas = new Set<string>();
 /** A parte está no lugar onde se está (maquete ou dentro da casa)? */
@@ -301,10 +300,6 @@ function enquadrar(suave = true): void {
 const ferramenta = (acao: string): HTMLButtonElement => document.querySelector(`.ferramenta[data-acao="${acao}"]`)!;
 ferramenta('corte').addEventListener('click', () => {
   corte = !corte;
-  atualizar();
-});
-ferramenta('nomes').addEventListener('click', () => {
-  nomes = !nomes;
   atualizar();
 });
 ferramenta('pessoa').addEventListener('click', () => (pessoa ? desligarPessoa() : ligarPessoa()));
@@ -464,8 +459,6 @@ function atualizar(): void {
   ferramenta('corte').hidden = modo !== 'yanomami' || pessoa;
   ferramenta('corte').setAttribute('aria-pressed', String(corte));
   aldeias.cortar(corte && !pessoa);
-  ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
-  palco.mostrarRotulos(nomes);
   for (const t of titulos) t.li.hidden = t.dentro !== (dentro?.qual ?? null);
   for (const p of PARTES) {
     const l = linhas.get(p.id)!;
@@ -537,8 +530,6 @@ palco.aoQuadro((dt, t) => {
   dentro?.animar(t, !movimentoReduzido());
 });
 
-// No celular começa só com os pontos, para não cobrir a cena.
-nomes = !telaPequena();
 mudarModo('xingu');
 enquadrar(false);
 // Na capa, enquadra de novo quando a janela ganha o tamanho final.

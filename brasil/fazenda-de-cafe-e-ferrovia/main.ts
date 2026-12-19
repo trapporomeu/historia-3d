@@ -157,7 +157,6 @@ function ambienteDeFora(sim: boolean): void {
 
 // ---------- Estado ----------
 let modo: Modo = 'escravidao';
-let nomes = true;
 const escondidas = new Set<string>();
 const noLugar = (id: string): boolean => parte(id).dentro === dentro?.casa;
 const existe = (id: string): boolean => noLugar(id) && (parte(id).onde === 'ambas' || parte(id).onde === modo);
@@ -304,10 +303,6 @@ function enquadrar(suave = true): void {
 
 // ---------- Ferramentas ----------
 const ferramenta = (acao: string): HTMLButtonElement => document.querySelector(`.ferramenta[data-acao="${acao}"]`)!;
-ferramenta('nomes').addEventListener('click', () => {
-  nomes = !nomes;
-  atualizar();
-});
 ferramenta('pessoa').addEventListener('click', () => (pessoa ? desligarPessoa() : ligarPessoa()));
 
 // ---------- Entrar e sair das casas ----------
@@ -463,8 +458,6 @@ ferramenta('partes').addEventListener('click', () => abrirLista(!painel.classLis
 document.querySelector('.partes-fechar')!.addEventListener('click', () => abrirLista(false));
 
 function atualizar(): void {
-  ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
-  palco.mostrarRotulos(nomes);
   for (const t of titulos) t.li.hidden = t.casa !== dentro?.casa;
   for (const p of PARTES) {
     const l = linhas.get(p.id)!;
@@ -536,8 +529,6 @@ palco.aoQuadro((dt, t) => {
   else fazenda.animar(dt, t, !movimentoReduzido() && !capa);
 });
 
-// No celular começa só com os pontos, para não cobrir a cena.
-nomes = !telaPequena();
 mudarModo('escravidao');
 enquadrar(false);
 // Na capa, enquadra de novo quando a janela ganha o tamanho final.

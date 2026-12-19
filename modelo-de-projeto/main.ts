@@ -51,7 +51,6 @@ formas.add(cubo, esfera, cone);
 for (const [obj, id] of [[cubo, 'cubo'], [esfera, 'esfera'], [cone, 'cone']] as const) palco.peca(obj, id, parte(id).nome);
 
 // ---------- Estado ----------
-let nomes = true;
 let girando = true;
 let velocidade = 0.1;
 const escondidas = new Set<string>();
@@ -128,10 +127,6 @@ grupo('Movimento', giro, vel);
 
 // ---------- Ferramentas ----------
 const ferramenta = (acao: string): HTMLButtonElement => document.querySelector(`.ferramenta[data-acao="${acao}"]`)!;
-ferramenta('nomes').addEventListener('click', () => {
-  nomes = !nomes;
-  atualizar();
-});
 
 const painel = document.querySelector<HTMLElement>('.partes')!;
 function abrirLista(sim: boolean): void {
@@ -142,8 +137,6 @@ ferramenta('partes').addEventListener('click', () => abrirLista(!painel.classLis
 document.querySelector('.partes-fechar')!.addEventListener('click', () => abrirLista(false));
 
 function atualizar(): void {
-  ferramenta('nomes').setAttribute('aria-pressed', String(nomes));
-  palco.mostrarRotulos(nomes);
   for (const p of PARTES) {
     const l = linhas.get(p.id)!;
     const escondida = escondidas.has(p.id);
@@ -192,8 +185,6 @@ palco.aoQuadro((dt) => {
   if (girando && !movimentoReduzido() && !capa) formas.rotation.y += dt * velocidade * Math.PI * 2;
 });
 
-// No celular começa só com os pontos, para não cobrir a cena.
-nomes = !telaPequena();
 atualizar();
 palco.enquadrar(formas, false, 1.25);
 

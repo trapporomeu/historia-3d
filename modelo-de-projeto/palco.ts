@@ -44,7 +44,6 @@ export interface Palco {
   isolar(id: string | null): void;
   mostrarParte(id: string, sim: boolean): void;
   /** Com false, os botões das peças mostram só o ponto, sem o nome. */
-  mostrarRotulos(sim: boolean): void;
   enquadrar(objeto?: THREE.Object3D, suave?: boolean, folga?: number): void;
   aoMudarTema(f: (tema: Tema) => void): void;
 }
@@ -320,7 +319,6 @@ export function criarPalco(host: HTMLElement): Palco {
     mostrarParte: (id, sim) => {
       for (const p of pecas) if (p.id === id) p.objeto.visible = sim;
     },
-    mostrarRotulos: (sim) => void camadaRotulos.classList.toggle('so-pontos', !sim),
     enquadrar,
     aoMudarTema: (f) => {
       ouvintesTema.add(f);

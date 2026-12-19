@@ -202,9 +202,9 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
 }
 .rotulo[aria-pressed='true'] { background: var(--texto); color: var(--fundo); }
 .rotulo[aria-pressed='true'] .rotulo-ponto { background: var(--fundo); box-shadow: inset 0 0 0 0.4rem var(--texto); outline-color: var(--fundo); }
-/* "Mostrar nomes" desligado: fica só o ponto. */
-.so-pontos .rotulo:not([aria-pressed='true']) { padding: 0.4rem; }
-.so-pontos .rotulo:not([aria-pressed='true']) .rotulo-nome { display: none; }
+/* Só o pontinho; o nome aparece na peça escolhida. */
+.rotulo:not([aria-pressed='true']) { padding: 0.4rem; }
+.rotulo:not([aria-pressed='true']) .rotulo-nome { display: none; }
 
 .ficha {
   position: absolute;
@@ -306,6 +306,8 @@ button { cursor: pointer; user-select: none; -webkit-user-select: none; }
 .ferramenta[aria-pressed='true'] .icone { color: var(--texto); }
 .ferramenta[aria-pressed='false'] { color: var(--texto-2); }
 .so-celular { display: none !important; }
+/* No computador, sem nenhuma ferramenta à mostra, a barrinha some. */
+@media (min-width: 821px) { .ferramentas:not(:has(.ferramenta:not(.so-celular, [hidden]))) { display: none; } }
 
 /* ---------- Ficha da parte escolhida ---------- */
 

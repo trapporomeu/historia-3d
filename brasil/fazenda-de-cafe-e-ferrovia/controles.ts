@@ -74,7 +74,7 @@ export interface Interruptor extends HTMLElement {
   definir(ligado: boolean): void;
 }
 
-/** Liga/desliga (ex.: "Mostrar nomes"). */
+/** Liga/desliga (ex.: "Girar sozinho"). */
 export function interruptor(rotulo: string, ligado: boolean, aoMudar: (v: boolean) => void): Interruptor {
   const el = document.createElement('label') as unknown as Interruptor;
   el.className = 'controle interruptor';
