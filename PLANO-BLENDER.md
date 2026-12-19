@@ -25,30 +25,34 @@ Cada etapa vai ao ar sozinha, com print de antes e depois.
 
 ## 1. Corpo das pessoas
 
-### O que a imagem de referência mostra
+### Medidas
 
-Medidas tiradas a olho da imagem (altura total = 100%, sem o capacete):
+Conferidas em 18/12/2026 nos quadros dos vídeos (a primeira versão deste plano, feita a olho, errava ao
+pedir bola no quadril, no joelho e no cotovelo). Para 1,75 m de altura:
 
-- **Cabeça**: grande, perto de 1/4 da altura, facetada, quase sem pescoço.
-- **Tronco**: um barril liso. Ombros largos, lados e frente quase retos, **sem barriga para a frente**; só a
-  parte de baixo fecha arredondada, como a ponta de um ovo. Perto de 1/3 da altura.
-- **Ombros**: uma bola de cada lado, separada do tronco.
-- **Braços**: tubos retos, um pouco afastados do corpo, com punho. Mão em bola com polegar curto.
-- **Pernas**: perto de 45% da altura. Dois tubos retos, separados um do outro. **Não grudam no tronco**: no alto
-  de cada perna há uma bola (o quadril), e no joelho há outra.
-- **Pés**: sapatos pequenos e baixos.
+- **Cabeça**: bola facetada de 36 cm de largura por 34 de altura, apoiada direto no tronco, **sem pescoço**.
+- **Rosto**: olhos pretos de 5,5 cm com brilho branco, nariz e orelhas em bola, boca fina. **Sem sobrancelha.**
+- **Tronco**: cápsula de 12 lados, 42 cm de largura, de 79 cm a 1,42 m do chão. Reto, **sem barriga**, redondo nas pontas.
+- **Ombros**: bola de 15 cm, um pouco solta do tronco.
+- **Braços**: dois tubos de 10,5 cm de grossura, sem bola no cotovelo. Mão em bola, na altura do quadril.
+- **Pernas**: coxa em cápsula de 17 cm, uma solta da outra; canela em tubo de 11,5 cm. **Sem bola no quadril nem no joelho.**
+- **Pés**: sapato baixo de 20 cm. Descalço: o mesmo bloco na cor da pele.
 
 É referência de estilo. Capacete, óculos, gravata e rosto são do personagem do canal e não entram.
+
+Esse corpo já existe no banco de assets (`blender/corpo.py`, `esqueleto.py` e `animacoes.py`). Aqui falta a roupa de
+época e trocar o boneco dos projetos.
 
 ### O que muda em relação ao nosso boneco
 
 | Parte | Hoje (`gente.ts`) | Vai ser |
 |---|---|---|
-| Tronco | Ovo com a barriga saliente | Barril reto, fechado embaixo |
-| Cintura da calça | Anel que engrossa o quadril | Sai; a cor da calça começa na bola do quadril |
-| Pernas | Coxa enfiada no tronco | Bola no quadril e bola no joelho, com vão à mostra |
-| Comprimento das pernas | 46% | 45 a 47%, agora visíveis inteiras |
-| Braços | Finos, sem cotovelo | Um pouco mais grossos, com bola no cotovelo |
+| Cabeça | Com pescoço | Apoiada no tronco |
+| Tronco | Ovo com a barriga saliente | Cápsula reta |
+| Cintura da calça | Anel que engrossa o quadril | Sai; a cor da calça começa na coxa |
+| Pernas | Coxa enfiada no tronco | Duas cápsulas soltas, sem bola no joelho |
+| Braços | Finos, sem cotovelo | Mais grossos, com a dobra marcada por uma risca |
+| Movimento | Balanço | Perna quase reta, gesto rápido que para |
 
 ### Tipos de corpo
 
@@ -57,8 +61,8 @@ uma ou duas pessoas. Os escravizados ficam no reto ou no magro. Crianças têm a
 
 ### Como fazer
 
-- `scripts/blender/pessoas.py` gera `pessoas.glb` com peças soltas: cabeça, troncos, bola, braço, antebraço, mão,
-  coxa, canela, pé, saia, chapéu, lenço e cabelos.
+- `scripts/blender/pessoas.py`, partindo de `corpo.py` do banco, gera `pessoas.glb` com peças soltas: cabeça, troncos,
+  ombro, braço, antebraço, mão, coxa, canela, pé, saia, chapéu, lenço e cabelos.
 - `boneco()` continua com os mesmos nomes e as mesmas juntas (ombro, quadril, joelho), só troca as peças. Assim as
   animações e as poses sentadas não quebram.
 - Trocar junto `avatar.ts` (nos 4 sites) e `corpo.ts` (o corpo visto por quem anda).
