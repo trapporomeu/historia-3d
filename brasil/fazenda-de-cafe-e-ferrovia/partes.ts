@@ -138,7 +138,7 @@ export const PARTES: Parte[] = [
     tipo: 'lugar',
     cor: '#d9a066',
     texto:
-      'As casas dos colonos: uma fileira de moradias simples, da própria fazenda, com quintal para horta e criação de galinhas e porcos. Em São Paulo, as fazendas começaram a trazer imigrantes europeus, sobretudo italianos, ainda antes da abolição, e depois dela eles passaram a ser a maior parte dos trabalhadores do café.',
+      'As casas dos colonos: uma fileira de moradias simples, da própria fazenda, com quintal para horta e criação de galinhas e porcos. O contrato costumava dar também à família o direito de plantar para si, sobretudo milho e feijão. Em São Paulo, as fazendas começaram a trazer imigrantes europeus, sobretudo italianos, ainda antes da abolição, e depois dela eles passaram a ser a maior parte dos trabalhadores do café.',
   },
   {
     id: 'estacao',

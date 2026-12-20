@@ -1,6 +1,6 @@
 /**
  * Uma fazenda de café do século 19 sobre uma "maquete" redonda: as construções
- * vêm do Blender (modelos/construcoes.glb) e o resto é modelado em código. Não é uma fazenda real: junta o que era comum nas fazendas do Vale
+ * as plantas e as pessoas vêm do Blender (modelos/*.glb) e o resto é modelado em código. Não é uma fazenda real: junta o que era comum nas fazendas do Vale
  * do Paraíba e do Oeste Paulista. Casa-grande de frente para o terreiro, senzala
  * ao lado, tulha e engenho de pilões movido por roda d’água, cafezal em
  * fileiras, mata ao fundo e, na frente, a estrada de ferro com a estação.
@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import type { Modelos } from './modelos';
 import { parte } from './partes';
+import { escolher, plantar, type Pe } from './plantar';
 import {
   PELE_NEGRA,
   acima,
@@ -48,6 +49,8 @@ export interface Fazenda {
   escravidao: THREE.Group;
   colonos: THREE.Group;
   pecas: PecaPronta[];
+  /** Árvores e pés de café: onde estão e até onde seguram quem anda. */
+  pes: { x: number; z: number; r: number }[];
   animar(dt: number, t: number, mover: boolean): void;
 }
 
@@ -159,13 +162,21 @@ function engenho(modelos: Modelos): { grupo: THREE.Group; roda: THREE.Object3D; 
 }
 
 /** As três casas de colono: cada uma já vem no seu lugar em x; aqui, vão para a fileira. */
-function colonia(modelos: Modelos): THREE.Group {
+function colonia(modelos: Modelos, plantas: Modelos): THREE.Group {
   const g = new THREE.Group();
   for (let i = 0; i < 3; i++) {
     const casa = modelos(`colono-${i}`);
     casa.position.z = 8.3;
     g.add(casa);
   }
+  // A roça da família: milho e bananeira, no pedaço de terra que o contrato deixava plantar.
+  const pes: Pe[] = [];
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 4; j++) pes.push({ x: -18 + j * 0.62, z: 3.1 + i * 0.75, forma: (i + j) % 3 ? 'milho' : 'milho-2', tam: 0.8 + ((i * 3 + j) % 4) * 0.06, gira: i * 1.7 + j * 2.3 });
+  for (const [x, z, forma] of [[-12.4, 6.2, 'bananeira'], [-8.8, 6.3, 'bananeira-2'], [-16.2, 9.6, 'bananeira']] as const) pes.push({ x, z, forma, tam: 0.95 });
+  const roca = plantar(plantas, pes);
+  roca.userData.semPiso = true;
+  g.add(roca);
   return g;
 }
 
@@ -306,31 +317,35 @@ function terreiro(r: () => number): THREE.Group {
 const COLUNAS = Array.from({ length: 10 }, (_, k) => -17.5 + k * 1.3);
 const dentroDoCafezal = (x: number, z: number): boolean => x <= -5.4 && z <= -6 && x * x + z * z < 18 * 18;
 
-function cafezal(r: () => number): THREE.Group {
-  const g = new THREE.Group();
-  const pes: THREE.Vector3[] = [];
-  for (const x of COLUNAS) for (let z = -18; z <= -6; z += 0.95) if (dentroDoCafezal(x, z)) pes.push(new THREE.Vector3(x + (r() - 0.5) * 0.1, 0, z));
-  const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), material('#ffffff'), pes.length);
-  const frutos = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 5, 4), material('#b3262e'), pes.length * 4);
-  const base = new THREE.Color(corDe('cafezal'));
-  const m = new THREE.Matrix4();
-  let k = 0;
-  pes.forEach((p, i) => {
-    const alt = 1.0 + r() * 0.35;
-    m.compose(new THREE.Vector3(p.x, alt * 0.55, p.z), new THREE.Quaternion(), new THREE.Vector3(0.85, alt, 0.85));
-    copa.setMatrixAt(i, m);
-    copa.setColorAt(i, base.clone().offsetHSL((r() - 0.5) * 0.04, 0, (r() - 0.5) * 0.1));
-    for (let j = 0; j < 4; j++) {
-      const a = r() * Math.PI * 2;
-      m.makeTranslation(p.x + Math.cos(a) * 0.42, 0.35 + r() * alt * 0.7, p.z + Math.sin(a) * 0.42);
-      frutos.setMatrixAt(k++, m);
+function cafezal(r: () => number, plantas: Modelos, troncos: Fazenda['pes']): THREE.Group {
+  const pes: Pe[] = [];
+  for (const x of COLUNAS)
+    for (let z = -18; z <= -6; z += 0.95) {
+      if (!dentroDoCafezal(x, z)) continue;
+      const p = { x: x + (r() - 0.5) * 0.1, z };
+      pes.push({ ...p, forma: escolher(r, [['cafeeiro', 3], ['cafeeiro-2', 2], ['cafeeiro-3', 1]]), tam: 0.72 + r() * 0.16 });
+      troncos.push({ ...p, r: 0.4 });
     }
-  });
-  g.add(copa, frutos);
+  const g = plantar(plantas, pes, r);
+  g.userData.semPiso = true;
   return g;
 }
 
-function mata(r: () => number): THREE.Group {
+/** Onde não nasce mato: construções, terreiro, estrada, trilhos, riacho, colônia e cafezal. */
+const OCUPADO: [number, number, number, number][] = [
+  [-6, 6, -12.2, 5], // casa-grande e terreiro
+  [-12.9, -6.3, -4.6, 5.4], // senzala
+  [5.6, 10.4, -7.3, -1.1], // tulha
+  [5.4, 13.2, -0.2, 6.2], // engenho
+  [0, 5.8, 4, 11], // estrada
+  [-0.6, 8.2, 9.6, 13.6], // estação
+  [-20, 20, 12.9, 16.1], // trilhos
+  [-18.6, -5, 2.4, 11.8], // colônia e a roça dela
+];
+const chaoLivre = (x: number, z: number): boolean =>
+  Math.hypot(x, z) < RAIO - 0.5 && Math.abs(x - riachoX(z)) > 1.3 && !(x <= -4.8 && z <= -5.4 && Math.hypot(x, z) < 18.6) && !OCUPADO.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
+
+function mata(r: () => number, plantas: Modelos, troncos: Fazenda['pes']): THREE.Group {
   const g = new THREE.Group();
   const lugares: THREE.Vector3[] = [];
   const pode = (x: number, z: number): boolean => {
@@ -352,27 +367,30 @@ function mata(r: () => number): THREE.Group {
     if (lugares.some((q) => (q.x - x) ** 2 + (q.z - z) ** 2 < 1.4)) continue;
     lugares.push(new THREE.Vector3(x, 0, z));
   }
-  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1, 6), material('#6b4e33'), lugares.length);
-  const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), material('#ffffff'), lugares.length);
-  const base = new THREE.Color(corDe('mata'));
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  lugares.forEach((p, i) => {
-    const alt = 2 + r() * 2.2;
-    const larg = 0.85 + r() * 0.6;
-    m.compose(new THREE.Vector3(p.x, alt / 2, p.z), q, new THREE.Vector3(1, alt, 1));
-    tronco.setMatrixAt(i, m);
-    m.compose(new THREE.Vector3(p.x, alt + larg * 0.5, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r(), r() * 3, r())), new THREE.Vector3(larg, larg * (0.8 + r() * 0.4), larg));
-    copa.setMatrixAt(i, m);
-    copa.setColorAt(i, base.clone().offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12));
+  const pes: Pe[] = lugares.map((p) => {
+    troncos.push({ x: p.x, z: p.z, r: 0.45 });
+    return { x: p.x, z: p.z, forma: escolher(r, [['jequitiba', 4], ['jequitiba-2', 4], ['embauba', 2], ['palmito-jucara', 2]]), tam: 0.66 + r() * 0.34, alto: 0.92 + r() * 0.2 };
   });
-  g.add(tronco, copa);
+  // Arbustos na beira da mata; capim e flores pelo campo.
+  const espalhar = (n: number, forma: () => string, tam: () => number, serve: (x: number, z: number) => boolean): void => {
+    for (let k = 0, t = 0; k < n && t < 5000; t++) {
+      const a = r() * Math.PI * 2;
+      const d = Math.sqrt(r()) * RAIO;
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      if (!chaoLivre(x, z) || !serve(x, z)) continue;
+      pes.push({ x, z, forma: forma(), tam: tam() });
+      k++;
+    }
+  };
+  const naClareira = (x: number, z: number): boolean => Math.hypot(x - 0.5, z + 13.6) < 2.8;
+  espalhar(34, () => escolher(r, [['arbusto', 2], ['arbusto-2', 3], ['arbusto-3', 1]]), () => 0.6 + r() * 0.45, (x, z) => !naClareira(x, z) && lugares.some((q) => Math.hypot(q.x - x, q.z - z) < 1.6));
+  espalhar(120, () => escolher(r, [['capim-baixo', 3], ['capim-baixo-2', 3], ['flores-do-mato', 1]]), () => 0.9 + r() * 0.6, (x, z) => !naClareira(x, z));
   // Clareira: tocos das árvores derrubadas e terra queimada, para abrir mais cafezal.
   const queimada = new THREE.Mesh(new THREE.CircleGeometry(2.6, 20), material('#4a4038'));
   queimada.rotation.x = -Math.PI / 2;
   queimada.position.set(0.5, 0.012, -13.6);
   g.add(queimada);
-  const toco = material('#7a5a3a');
   for (const [x, z] of [
     [-1, -13],
     [0.6, -12.6],
@@ -380,7 +398,10 @@ function mata(r: () => number): THREE.Group {
     [-0.2, -14.6],
     [1.2, -15.2],
   ])
-    g.add(bloco(0.35, 0.35, 0.35, toco, x, 0, z));
+    pes.push({ x, z, forma: 'toco', tam: 0.75 + r() * 0.3 });
+  pes.push({ x: 0.5, z: -13.7, forma: 'tronco-caido', tam: 0.8, gira: 0.5 });
+  g.add(plantar(plantas, pes, r));
+  g.userData.semPiso = true;
   return g;
 }
 
@@ -604,8 +625,9 @@ function carroDeBoi(): THREE.Group {
   return g;
 }
 
-export function criarFazenda(modelos: Modelos): Fazenda {
+export function criarFazenda(modelos: Modelos, plantas: Modelos): Fazenda {
   const r = sorteio(91);
+  const pes: Fazenda['pes'] = [];
   const comum = new THREE.Group();
   const escravidao = new THREE.Group();
   const colonos = new THREE.Group();
@@ -623,9 +645,9 @@ export function criarFazenda(modelos: Modelos): Fazenda {
   add('tulha', por(modelos('tulha'), 8.0, -4.6, -0.15), new THREE.Vector3(0, 6.0, 0));
   const eng = engenho(modelos);
   add('engenho', por(eng.grupo, 8.4, 2.2), new THREE.Vector3(0, 3.9, 0));
-  add('cafezal', cafezal(r), new THREE.Vector3(-12.3, 2.2, -12));
-  add('mata', mata(r), new THREE.Vector3(6, 5, -15.5));
-  add('colonia', colonia(modelos), new THREE.Vector3(-10.6, 3.3, 8.3), colonos);
+  add('cafezal', cafezal(r, plantas, pes), new THREE.Vector3(-12.3, 2.2, -12));
+  add('mata', mata(r, plantas, pes), new THREE.Vector3(6, 5, -15.5));
+  add('colonia', colonia(modelos, plantas), new THREE.Vector3(-10.6, 3.3, 8.3), colonos);
   add('estacao', por(modelos('estacao'), 3.8, 11.5), new THREE.Vector3(2.0, 4.3, 0));
   add('ferrovia', ferrovia(), new THREE.Vector3(-9.5, 0.7, TRILHO_Z));
   const t = trem();
@@ -648,6 +670,7 @@ export function criarFazenda(modelos: Modelos): Fazenda {
     escravidao,
     colonos,
     pecas,
+    pes,
     animar: (dt, tempo, mover) => {
       g.animar(tempo, mover);
       moverGente(dt, mover);

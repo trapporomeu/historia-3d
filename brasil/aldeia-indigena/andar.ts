@@ -86,6 +86,7 @@ export function criarAndares(aldeias: Aldeias): Andares {
     return true;
   };
 
+  const naRoca = (qual: 'xingu' | 'yanomami', x: number, z: number): boolean => aldeias.troncosDaRoca[qual].some((p) => (x - p.x) ** 2 + (z - p.y) ** 2 < (0.15 + FOLGA) ** 2);
   const livreComum = (x: number, z: number): boolean => {
     if (Math.hypot(x, z) > RAIO - 0.6) return false;
     for (const a of arvores) if ((x - a.x) ** 2 + (z - a.z) ** 2 < a.r * a.r) return false;
@@ -132,7 +133,7 @@ export function criarAndares(aldeias: Aldeias): Andares {
   const xingu: Lugar = {
     agua,
     livre: (x, z) => {
-      if (!livreComum(x, z)) return false;
+      if (!livreComum(x, z) || naRoca('xingu', x, z)) return false;
       if (comunais.some((o) => naPorta(o, x, z, o.meioZ - 0.1))) return true;
       return !ovais.some((o) => naOval(o, x, z));
     },
@@ -162,7 +163,7 @@ export function criarAndares(aldeias: Aldeias): Andares {
   const yanomami: Lugar = {
     agua,
     livre: (x, z) => {
-      if (!livreComum(x, z)) return false;
+      if (!livreComum(x, z) || naRoca('yanomami', x, z)) return false;
       const r = Math.hypot(x, z);
       if (r >= FORA + FOLGA) return true;
       return naPassagem(x, z) && r > FORA - 0.6;

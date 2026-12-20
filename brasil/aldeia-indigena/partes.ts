@@ -93,7 +93,7 @@ export const PARTES: Parte[] = [
     tipo: 'lugar',
     cor: '#5f8f3e',
     texto:
-      'Aberta na mata perto da aldeia. No Alto Xingu, planta-se sobretudo mandioca, que vira beiju; os Yanomami plantam muita banana-da-terra, além de mandioca. Depois de alguns anos a roça descansa e a mata volta a crescer.',
+      'Aberta na mata perto da aldeia. No Alto Xingu, planta-se sobretudo mandioca, que vira beiju, e também pequizeiros, cuidados por muitos anos; os Yanomami plantam muita banana-da-terra, além de mandioca. Depois de alguns anos a roça descansa e a mata volta a crescer.',
   },
   {
     id: 'rio',

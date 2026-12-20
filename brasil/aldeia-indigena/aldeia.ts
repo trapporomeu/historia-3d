@@ -1,16 +1,17 @@
 /**
- * As duas aldeias sobre uma "maquete" redonda de terra. As casas vêm do Blender
- * (modelos/casas.glb) e o resto é modelado em código.
+ * As duas aldeias sobre uma "maquete" redonda de terra. As casas, as plantas e as
+ * pessoas vêm do Blender (modelos/*.glb) e o resto é modelado em código.
  * - Alto Xingu: casas ovais de sapé em roda, casa das flautas no meio da praça,
  *   caminho até o rio e canoa no porto.
  * - Yanomami: uma só casa coletiva em anel (yano), aberta para o pátio, com o
  *   fogo e as redes de cada família embaixo do telhado.
- * Rio, roça e mata são comuns às duas. Tudo fora de escala.
+ * Rio e mata são comuns às duas; na roça, cada uma tem as suas plantas. Tudo fora de escala.
  */
 import * as THREE from 'three';
 import type { Modelos } from './modelos';
 import { parte } from './partes';
 import { marcarFogo, marcarPegavel } from './descanso';
+import { escolher, plantar, type Pe } from './plantar';
 import { criarRede } from './rede';
 import {
   acima,
@@ -43,6 +44,10 @@ export interface Aldeias {
   pecas: PecaPronta[];
   /** Onde está cada árvore da mata (para não atravessar os troncos andando). */
   arvores: THREE.Vector2[];
+  /** Os troncos da roça de cada aldeia (pequizeiros no Xingu, bananeiras nos Yanomami). */
+  troncosDaRoca: Record<'xingu' | 'yanomami', THREE.Vector2[]>;
+  /** A roça de cada aldeia: mandioca e pequizeiros no Xingu, bananeiras e mandioca nos Yanomami. */
+  trocarRoca(qual: 'xingu' | 'yanomami'): void;
   /** Corte: tira o pedaço da frente do telhado da casa yanomami. */
   cortar(sim: boolean): void;
   animar(dt: number, t: number, mover: boolean): void;
@@ -130,7 +135,7 @@ function rio(): THREE.Group {
   return g;
 }
 
-function roca(r: () => number): THREE.Group {
+function roca(r: () => number, plantas: Modelos): { grupo: THREE.Group; xingu: THREE.Group; yanomami: THREE.Group; troncos: Aldeias['troncosDaRoca'] } {
   const g = new THREE.Group();
   const centro = new THREE.Vector2(Math.cos(0.42) * 14.6, Math.sin(0.42) * 14.6);
   // Terra da roça: um polígono torto.
@@ -147,29 +152,36 @@ function roca(r: () => number): THREE.Group {
   terra.rotation.x = -Math.PI / 2;
   terra.position.y = 0.02;
   g.add(terra);
-  // Pés de mandioca: caule fino e uma copinha de folhas.
-  const pes: THREE.Vector3[] = [];
+  const pes: { x: number; z: number }[] = [];
   for (let i = -3; i <= 3; i++)
     for (let j = -4; j <= 4; j++) {
-      const p = new THREE.Vector3(centro.x + j * 0.85 + (r() - 0.5) * 0.25, 0, centro.y + i * 0.8 + (r() - 0.5) * 0.25);
-      if (p.distanceTo(new THREE.Vector3(centro.x, 0, centro.y)) < 3.4) pes.push(p);
+      const x = centro.x + j * 0.85 + (r() - 0.5) * 0.25;
+      const z = centro.y + i * 0.8 + (r() - 0.5) * 0.25;
+      if (Math.hypot(x - centro.x, z - centro.y) < 3.4) pes.push({ x, z });
     }
-  const caule = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.05, 1, 5), material('#7d6a4a'), pes.length);
-  const folhas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42, 0), material(corDe('roca')), pes.length);
-  const m = new THREE.Matrix4();
-  pes.forEach((p, i) => {
-    const alt = 0.8 + r() * 0.5;
-    m.compose(new THREE.Vector3(p.x, alt / 2, p.z), new THREE.Quaternion(), new THREE.Vector3(1, alt, 1));
-    caule.setMatrixAt(i, m);
-    m.compose(new THREE.Vector3(p.x, alt + 0.1, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 3, 0)), new THREE.Vector3(1, 0.55, 1));
-    folhas.setMatrixAt(i, m);
-  });
-  g.add(caule, folhas);
-  return g;
+  const mandioca = (p: { x: number; z: number }): Pe => ({ ...p, forma: escolher(r, [['mandioca', 2], ['mandioca-2', 2], ['mandioca-3', 1]]), tam: 0.9 + r() * 0.25 });
+  // Alto Xingu: um mandiocal, com pequizeiros na beira.
+  const pequizeiros: Pe[] = [
+    { x: centro.x + 4.2, z: centro.y - 2.5, forma: 'pequizeiro', tam: 0.95 },
+    { x: centro.x - 3.6, z: centro.y + 3.6, forma: 'pequizeiro', tam: 0.8 },
+  ];
+  const xingu = plantar(plantas, [...pes.map(mandioca), ...pequizeiros], r);
+  // Yanomami: bananeiras espaçadas, com mandioca no meio.
+  const yanomami = plantar(
+    plantas,
+    pes.flatMap((p, i): Pe[] => (i % 3 === 0 ? [{ ...p, forma: escolher(r, [['bananeira', 3], ['bananeira-2', 2], ['bananeira-3', 1]]), tam: 0.85 + r() * 0.3 }] : i % 3 === 1 ? [mandioca(p)] : [])),
+    r,
+  );
+  for (const x of [xingu, yanomami]) {
+    x.userData.semPiso = true;
+    g.add(x);
+  }
+  yanomami.visible = false;
+  const ponto = (p: { x: number; z: number }): THREE.Vector2 => new THREE.Vector2(p.x, p.z);
+  return { grupo: g, xingu, yanomami, troncos: { xingu: pequizeiros.map(ponto), yanomami: pes.filter((_, i) => i % 3 === 0).map(ponto) } };
 }
 
-function mata(r: () => number): { grupo: THREE.Group; lugares: THREE.Vector3[] } {
-  const g = new THREE.Group();
+function mata(r: () => number, plantas: Modelos): { grupo: THREE.Group; lugares: THREE.Vector3[] } {
   const lugares: THREE.Vector3[] = [];
   const centroRoca = new THREE.Vector2(Math.cos(0.42) * 14.6, Math.sin(0.42) * 14.6);
   // Do lado da câmera (frente, +z) a mata é mais rala e baixa, para não esconder a aldeia.
@@ -186,26 +198,30 @@ function mata(r: () => number): { grupo: THREE.Group; lugares: THREE.Vector3[] }
     if (lugares.some((q) => (q.x - p.x) ** 2 + (q.z - p.y) ** 2 < 1.3)) continue;
     lugares.push(new THREE.Vector3(p.x, 0, p.y));
   }
-  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1, 6), material('#6b4e33'), lugares.length);
-  const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), material('#ffffff'), lugares.length);
-  const base = new THREE.Color(corDe('mata'));
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  lugares.forEach((p, i) => {
-    const baixa = 1 - 0.45 * naFrente(Math.atan2(p.z, p.x));
-    const alt = (1.5 + r() * 2) * baixa;
-    const larg = (0.75 + r() * 0.6) * (0.7 + 0.3 * baixa);
-    m.compose(new THREE.Vector3(p.x, alt / 2, p.z), q, new THREE.Vector3(1, alt, 1));
-    tronco.setMatrixAt(i, m);
-    m.compose(
-      new THREE.Vector3(p.x, alt + larg * 0.5, p.z),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(r(), r() * 3, r())),
-      new THREE.Vector3(larg, larg * (0.8 + r() * 0.4), larg),
-    );
-    copa.setMatrixAt(i, m);
-    copa.setColorAt(i, base.clone().offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12));
+  const pes: Pe[] = lugares.map((p) => {
+    const baixa = 1 - 0.4 * naFrente(Math.atan2(p.z, p.x));
+    const beira = Math.abs(p.z - rioZ(p.x)) < 4;
+    // Buriti e açaí gostam de água: ficam mais perto do rio.
+    const forma = beira ? escolher(r, [['buriti', 3], ['acai', 3], ['arvore-da-mata', 2]]) : escolher(r, [['arvore-da-mata', 6], ['castanheira', 3], ['samauma', 2], ['acai', 1]]);
+    return { x: p.x, z: p.z, forma, tam: (0.68 + r() * 0.34) * baixa, alto: 0.92 + r() * 0.2 };
   });
-  g.add(tronco, copa);
+  // Embaixo das árvores: arbustos, capim e umas flores.
+  const livre = (x: number, z: number): boolean => Math.hypot(x, z) < RAIO - 0.5 && Math.abs(z - rioZ(x)) > 1.9 && (Math.abs(x) > 1.3 || z > 0) && Math.hypot(x - centroRoca.x, z - centroRoca.y) > 4.7;
+  const espalhar = (n: number, de: number, forma: () => string, tam: () => number): void => {
+    for (let k = 0, t = 0; k < n && t < 4000; t++) {
+      const a = r() * Math.PI * 2;
+      const d = de + Math.sqrt(r()) * (RAIO - 0.5 - de);
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      if (!livre(x, z)) continue;
+      pes.push({ x, z, forma: forma(), tam: tam() });
+      k++;
+    }
+  };
+  espalhar(42, 12.4, () => escolher(r, [['arbusto', 2], ['arbusto-2', 3], ['arbusto-3', 1]]), () => 0.6 + r() * 0.45);
+  espalhar(110, 11.2, () => escolher(r, [['capim-baixo', 3], ['capim-baixo-2', 3], ['flores-do-mato', 1]]), () => 0.9 + r() * 0.6);
+  const g = plantar(plantas, pes, r);
+  g.userData.semPiso = true;
   return { grupo: g, lugares };
 }
 
@@ -267,7 +283,11 @@ function yanomami(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[]; 
   const pecas: PecaPronta[] = [];
 
   const p = praca(5.1);
-  grupo.add(p);
+  // Debaixo do telhado o chão é de terra batida, mais escura.
+  const coberto = new THREE.Mesh(new THREE.RingGeometry(5, 8.5, 64), material('#b8946a'));
+  coberto.rotation.x = -Math.PI / 2;
+  coberto.position.y = 0.012;
+  grupo.add(p, coberto);
   pecas.push({ id: 'praca', objeto: p, ancora: new THREE.Vector3(-2.6, 2.6, 0.1) });
 
   // Casa em anel: o telhado sobe da parede baixa de fora até a cumeeira e desce um
@@ -350,7 +370,7 @@ interface Gente {
   animar(t: number, mover: boolean): void;
 }
 
-function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE.Group): Gente {
+function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE.Group, plantas: Modelos): Gente {
   const xingu: PecaPronta[] = [];
   const yanomami: PecaPronta[] = [];
   const todos: PecaPronta[] = [];
@@ -460,18 +480,11 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   todos.push({ id: 'cachorro', objeto: cao, ancora: new THREE.Vector3(0, 0.9, 0) });
 
   // Árvore seca com um galho, onde a arara pousa.
-  const arvore = new THREE.Group();
-  const matSeca = new THREE.MeshStandardMaterial({ color: '#7a5f45', roughness: 0.9, flatShading: true });
-  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 3.2, 6), matSeca);
-  tronco.position.y = 1.6;
-  const galho = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.2, 5), matSeca);
-  galho.position.set(0.45, 2.7, 0);
-  galho.rotation.z = -1.1;
-  arvore.add(tronco, galho);
+  const arvore = plantas('arvore-seca');
   comum.add(por(arvore, ARVORE_SECA.x, ARVORE_SECA.y, 0.6));
   const ave = arara();
   ave.scale.setScalar(3);
-  ave.position.set(0.75, 2.95, 0);
+  ave.position.set(0.88, 2.78, 0.06);
   arvore.add(ave);
   todos.push({ id: 'arara', objeto: ave, ancora: new THREE.Vector3(0, 0.5, 0) });
 
@@ -513,7 +526,7 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   };
 }
 
-export function criarAldeias(modelos: Modelos): Aldeias {
+export function criarAldeias(modelos: Modelos, plantas: Modelos): Aldeias {
   const r = sorteio(84);
   const comum = new THREE.Group();
   comum.add(chao());
@@ -522,16 +535,16 @@ export function criarAldeias(modelos: Modelos): Aldeias {
   const oRio = rio();
   comum.add(oRio);
   pecas.push({ id: 'rio', objeto: oRio, ancora: new THREE.Vector3(-6, 0.3, rioZ(-6)) });
-  const aRoca = roca(r);
-  comum.add(aRoca);
-  pecas.push({ id: 'roca', objeto: aRoca, ancora: new THREE.Vector3(Math.cos(0.42) * 14.6, 1.6, Math.sin(0.42) * 14.6) });
-  const { grupo: aMata, lugares: arvores } = mata(r);
+  const aRoca = roca(r, plantas);
+  comum.add(aRoca.grupo);
+  pecas.push({ id: 'roca', objeto: aRoca.grupo, ancora: new THREE.Vector3(Math.cos(0.42) * 14.6, 1.6, Math.sin(0.42) * 14.6) });
+  const { grupo: aMata, lugares: arvores } = mata(r, plantas);
   comum.add(aMata);
   pecas.push({ id: 'mata', objeto: aMata, ancora: new THREE.Vector3(Math.cos(2.3) * 15.5, 4, Math.sin(2.3) * 15.5) });
 
   const x = xingu(modelos);
   const y = yanomami(modelos);
-  const g = gente(x.grupo, y.grupo, comum);
+  const g = gente(x.grupo, y.grupo, comum, plantas);
   pecas.push(...x.pecas, ...y.pecas, ...g.xingu, ...g.yanomami, ...g.comum);
 
   return {
@@ -540,6 +553,11 @@ export function criarAldeias(modelos: Modelos): Aldeias {
     yanomami: y.grupo,
     pecas,
     arvores: [...arvores.map((p) => new THREE.Vector2(p.x, p.z)), new THREE.Vector2(ARVORE_SECA.x, ARVORE_SECA.y)],
+    troncosDaRoca: aRoca.troncos,
+    trocarRoca: (qual) => {
+      aRoca.xingu.visible = qual === 'xingu';
+      aRoca.yanomami.visible = qual === 'yanomami';
+    },
     cortar: (sim) => void (y.frente.visible = !sim),
     animar: (dt, t, mover) => {
       g.animar(t, mover);

@@ -67,12 +67,16 @@ const capa = new URLSearchParams(location.search).has('capa');
 if (capa) document.documentElement.classList.add('capa');
 
 const palco = criarPalco(document.getElementById('palco')!);
-// As construções e as pessoas vêm do Blender: a cena começa quando os arquivos chegam.
-const [modelos] = await Promise.all([carregarModelos(new URL('./modelos/construcoes.glb', import.meta.url).href), prepararGente()]).catch((e: unknown) => {
+// As construções, as plantas e as pessoas vêm do Blender: a cena começa quando os arquivos chegam.
+const [modelos, plantas] = await Promise.all([
+  carregarModelos(new URL('./modelos/construcoes.glb', import.meta.url).href),
+  carregarModelos(new URL('./modelos/plantas.glb', import.meta.url).href),
+  prepararGente(),
+]).catch((e: unknown) => {
   avisarFalha(document.getElementById('palco')!);
   throw e;
 });
-const fazenda = criarFazenda(modelos);
+const fazenda = criarFazenda(modelos, plantas);
 palco.scene.add(fazenda.comum, fazenda.escravidao, fazenda.colonos);
 for (const p of fazenda.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
 // Não deixa a câmera ir para baixo da maquete.

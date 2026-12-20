@@ -158,6 +158,7 @@ export function criarRuas(fazenda: Fazenda, pode: (casa: Casa) => boolean): Ruas
   const livre = (x: number, z: number): boolean => {
     if (naPorta(x, z)) return true;
     if (x * x + z * z > (RAIO - 0.8) ** 2) return false;
+    for (const p of fazenda.pes) if ((x - p.x) ** 2 + (z - p.z) ** 2 < p.r * p.r) return false;
     for (const s of SOLTOS) if ((x - s.x) ** 2 + (z - s.z) ** 2 < s.r * s.r) return false;
     for (const g of gente) if (dentroDe(g.caixa, x, z) && visivel(g.objeto)) return false;
     for (const c of itens) {

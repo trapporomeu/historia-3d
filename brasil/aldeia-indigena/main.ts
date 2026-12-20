@@ -38,6 +38,7 @@ import { criarCasaYanomami } from './casa-yanomami';
 import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
 import { avisarFalha, carregarModelos } from './modelos';
+import { escolher, plantar, type Pe } from './plantar';
 import { criarPalco } from './palco';
 import { criarInventario } from './inventario';
 import { prepararGente } from './pessoa';
@@ -57,12 +58,16 @@ const capa = new URLSearchParams(location.search).has('capa');
 if (capa) document.documentElement.classList.add('capa');
 
 const palco = criarPalco(document.getElementById('palco')!);
-// As construções e as pessoas vêm do Blender: a cena começa quando os arquivos chegam.
-const [modelos] = await Promise.all([carregarModelos(new URL('./modelos/casas.glb', import.meta.url).href), prepararGente()]).catch((e: unknown) => {
+// As construções, as plantas e as pessoas vêm do Blender: a cena começa quando os arquivos chegam.
+const [modelos, plantas] = await Promise.all([
+  carregarModelos(new URL('./modelos/casas.glb', import.meta.url).href),
+  carregarModelos(new URL('./modelos/plantas.glb', import.meta.url).href),
+  prepararGente(),
+]).catch((e: unknown) => {
   avisarFalha(document.getElementById('palco')!);
   throw e;
 });
-const aldeias = criarAldeias(modelos);
+const aldeias = criarAldeias(modelos, plantas);
 palco.scene.add(aldeias.comum, aldeias.xingu, aldeias.yanomami);
 for (const p of aldeias.pecas) palco.peca(p.objeto, p.id, parte(p.id).nome, p.ancora);
 // Não deixa a câmera ir para baixo da maquete.
@@ -128,29 +133,36 @@ const campo = new THREE.Mesh(
 campo.rotation.x = -Math.PI / 2;
 arredores.add(campo);
 {
-  // Mata fechada além da borda (a aldeia fica numa clareira).
+  // Mata fechada além da borda (a aldeia fica numa clareira): as árvores de perto
+  // são as do Blender; as de longe, só tronco e copa, que bastam.
   let a = 7;
   const r = (): number => ((a = (a * 16807) % 2147483647) - 1) / 2147483646;
   const n = 520;
-  const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 1, 5), new THREE.MeshStandardMaterial({ color: '#5e452e', flatShading: true }), n);
-  const copas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }), n);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const verde = new THREE.Color('#3f6b38');
+  const perto: Pe[] = [];
+  const longe: THREE.Vector2[] = [];
   for (let i = 0; i < n; i++) {
     const ang = r() * Math.PI * 2;
     const d = RAIO + 1.5 + Math.sqrt(r()) * 34;
     const x = Math.cos(ang) * d;
     const z = Math.sin(ang) * d;
+    if (d < RAIO + 12) perto.push({ x, z, forma: escolher(r, [['arvore-da-mata', 5], ['castanheira', 3], ['samauma', 2], ['acai', 1]]), tam: 1 + r() * 0.5 });
+    else longe.push(new THREE.Vector2(x, z));
+  }
+  arredores.add(plantar(plantas, perto, r));
+  const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 1, 5), new THREE.MeshStandardMaterial({ color: '#6f4a2d', flatShading: true }), longe.length);
+  const copas = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }), longe.length);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const verde = new THREE.Color('#33703f');
+  longe.forEach(({ x, y: z }, i) => {
     const alt = 3 + r() * 4;
     const larg = 1.3 + r() * 1.3;
-    m.compose(new THREE.Vector3(x, alt / 2, z), q, new THREE.Vector3(1.4, alt, 1.4));
+    m.compose(new THREE.Vector3(x, alt / 2, z), q.identity(), new THREE.Vector3(1.4, alt, 1.4));
     troncos.setMatrixAt(i, m);
     m.compose(new THREE.Vector3(x, alt + larg * 0.4, z), q.setFromEuler(new THREE.Euler(r(), r() * 3, r())), new THREE.Vector3(larg, larg * 1.1, larg));
     copas.setMatrixAt(i, m);
     copas.setColorAt(i, verde.clone().offsetHSL((r() - 0.5) * 0.05, 0, (r() - 0.5) * 0.12));
-    q.identity();
-  }
+  });
   arredores.add(troncos, copas);
 }
 arredores.traverse((o) => (o.raycast = () => {}));
@@ -266,6 +278,7 @@ function mudarModo(m: Modo): void {
   modo = m;
   aldeias.xingu.visible = m === 'xingu';
   aldeias.yanomami.visible = m === 'yanomami';
+  aldeias.trocarRoca(m);
   trocas.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modo === m)));
   // Andando, trocar de aldeia leva para o começo da outra.
   if (pessoa && !dentro && andar.ativo() !== andares[m]) andar.entrar(andares[m]);
