@@ -14,7 +14,23 @@
 import * as THREE from 'three';
 import type { Lugar, Passagem } from './primeira-pessoa';
 import { parte, type Casa } from './partes';
-import { balaio, boneco, type Boneco } from './gente';
+import {
+  ALGODAO,
+  PELE_NEGRA,
+  acima,
+  balaio,
+  boneco,
+  colona,
+  damaDeVestido,
+  fazendeiro as criarFazendeiro,
+  filhoDeColono,
+  homemEscravizado,
+  mexendo,
+  mulherEscravizada,
+  naFrente,
+  trabalhadorLivre,
+  type Boneco,
+} from './gente';
 import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
 
 export const OLHOS = 1.6;
@@ -699,12 +715,6 @@ export const virar = <T extends THREE.Object3D>(o: T, dx: number, dz: number): T
   return o;
 };
 
-/** Põe o boneco sentado num assento dessa altura. */
-export const sentar = (b: Boneco, assento: number): void => void (b.grupo.position.y = assento - 0.46 * b.altura);
-
-/** Ponto logo acima da cabeça, no espaço do grupo do boneco (sentado ou de pé). */
-export const acimaDe = (b: Boneco): THREE.Vector3 => new THREE.Vector3(0, b.altura * 1.08 + 0.12, 0);
-
 // ---------- Porão com alçapão (tulha, casa-grande) ----------
 
 /** O vão de 90 cm de um alçapão com centro em (ax, az), nas medidas da obra. */
@@ -1008,13 +1018,12 @@ function casaGrande(): Interior {
   peca('piano', piano, new THREE.Vector3(0, 1.75, 0));
   const banqueta = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.5, 14), veludo);
   o.add(banqueta, -5.2, 0.25, -3.2);
-  const moca = boneco({ sapato: '#e8dcd0', pele: '#e8c4a0', camisa: '#e8c8d0', saia: '#c88aa0', mangas: true, cabelo: '#5a3a22', sentado: true, altura: 1.6 });
-  sentar(moca, 0.5);
-  moca.bracoD.rotation.x = -1.2;
-  moca.bracoE.rotation.x = -1.2;
-  o.add(virar(moca.grupo, 0, -1), -5.2, moca.grupo.position.y, -3.15);
+  const moca = damaDeVestido('#d295ab', '#5a3a22', { altura: 1.58, sentado: 0.5, cores: { sapato: '#e8dcd0' } });
+  // Uma mão em cada lado do teclado; os dedos correm as teclas.
+  const toca = [moca.segurar('e', moca.grupo, 0.2, 0.85, 0.45), moca.segurar('d', moca.grupo, -0.2, 0.85, 0.45)];
+  o.add(virar(moca.grupo, 0, -1), -5.2, 0, -3.15);
   o.obstaculo(-5.2, -3.2, 0.5, 0.6);
-  peca('moca-piano', moca.grupo, acimaDe(moca));
+  peca('moca-piano', moca.grupo, acima(moca, 0));
 
   const sofa = new THREE.Group();
   const assento = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.45, 0.7), veludo);
@@ -1029,15 +1038,22 @@ function casaGrande(): Interior {
   }
   o.add(virar(sofa, 1, 0), -6.5, 0, -1.2);
   o.obstaculo(-6.5, -1.2, 0.7, 1.9);
-  const senhora = boneco({ sapato: '#2a1a1a', pele: '#e4b894', camisa: '#4a2a4a', saia: '#5a2a50', mangas: true, cabelo: '#2a1a12', sentado: true, altura: 1.65 });
-  sentar(senhora, 0.52);
-  senhora.bracoD.rotation.x = -0.9;
-  senhora.bracoE.rotation.x = -0.9;
-  const bastidor = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.012, 6, 20), mat('#c9a04a'));
-  bastidor.position.set(-0.1, -0.02, 0.1);
-  senhora.maoD.add(bastidor);
-  o.add(virar(senhora.grupo, 1, 0), -6.35, senhora.grupo.position.y, -0.9);
-  peca('senhora', senhora.grupo, acimaDe(senhora));
+  // Borda num bastidor: a mão esquerda segura o aro e a direita puxa a linha.
+  const senhora = damaDeVestido('#6a3560', '#2a1a12', { sentado: 0.525 });
+  const bastidor = new THREE.Group();
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, 5, 16), mat('#c9a04a'));
+  const panoB = new THREE.Mesh(new THREE.CircleGeometry(0.125, 16), mat('#f6f0e2', { side: THREE.DoubleSide }));
+  const florB = new THREE.Mesh(new THREE.CircleGeometry(0.04, 6), mat('#c0455a'));
+  florB.position.z = 0.004;
+  bastidor.add(aro, panoB, florB);
+  bastidor.position.set(0.02, 0.92, 0.36);
+  bastidor.rotation.x = -0.75;
+  senhora.grupo.add(bastidor);
+  senhora.segurar('e', bastidor, 0.14, 0, 0);
+  const linha = senhora.segurar('d', bastidor, -0.05, 0, 0.08);
+  senhora.girar('cabeca', 0.3);
+  o.add(virar(senhora.grupo, 1, 0), -6.38, 0, -0.9);
+  peca('senhora', senhora.grupo, acima(senhora, 0));
 
   const consolo = new THREE.Group();
   const tampoM = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.45), marmore);
@@ -1109,14 +1125,19 @@ function casaGrande(): Interior {
   escrivaninha.add(papeis, tinteiro, livroM, amostra);
   o.add(escrivaninha, 4.8, 0, -3.95);
   o.obstaculo(4.8, -3.95, 1.4, 0.7);
-  const fazendeiro = boneco({ sapato: '#1d1714', pele: '#e0b48e', camisa: '#2a2a38', calca: '#3a3a40', mangas: true, cabelo: '#3a2a20', sentado: true });
-  sentar(fazendeiro, 0.48);
-  fazendeiro.bracoD.rotation.x = -1.0;
-  fazendeiro.bracoE.rotation.x = -0.9;
+  const fazendeiro = criarFazendeiro({ sentado: 0.485 });
+  fazendeiro.girar('tronco', 0.2);
+  fazendeiro.girar('cabeca', 0.25);
+  fazendeiro.segurar('e', fazendeiro.grupo, 0.2, 0.86, 0.5);
+  const escreve = fazendeiro.segurar('d', fazendeiro.grupo, -0.1, 0.88, 0.5);
+  const pena = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.24, 4), mat('#f2ece0'));
+  pena.position.set(0.01, 0.13, 0.02);
+  pena.rotation.set(0.2, 0, -0.35);
+  escreve.add(pena);
   o.add(virar(cadeira(jacaranda, true, false), 0, -1), 4.8, 0, -3.1);
-  o.add(virar(fazendeiro.grupo, 0, -1), 4.8, fazendeiro.grupo.position.y, -3.15);
+  o.add(virar(fazendeiro.grupo, 0, -1), 4.8, 0, -3.12);
   o.obstaculo(4.8, -3.1, 0.5, 0.5);
-  peca('fazendeiro-escritorio', fazendeiro.grupo, acimaDe(fazendeiro));
+  peca('fazendeiro-escritorio', fazendeiro.grupo, acima(fazendeiro, 0));
   const estante = new THREE.Group();
   const fundoE = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.2, 0.4), jacaranda);
   fundoE.position.y = 1.1;
@@ -1225,19 +1246,24 @@ function casaGrande(): Interior {
   o.add(lJ.grupo, -1.0, 0, -10.5);
   peca('sala-jantar', o.rotulo(-1.0, -10.5, 2.1), new THREE.Vector3());
 
-  const mucama = boneco({ pele: '#5a3a28', camisa: '#f2ece0', saia: '#e6ddc8', lenco: '#e8e0cf', mangas: true });
-  const bandeja = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.03, 0.32), mat('#d8dde0', { metalness: 0.7, roughness: 0.25 }));
-  const bule = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), mat('#d8dde0', { metalness: 0.7, roughness: 0.25 }));
+  const mucama = mulherEscravizada({ pele: PELE_NEGRA[0], blusa: '#f2ece0', saia: '#cfc6b4', lenco: '#f7f3ea', pecas: ['avental'], cores: { avental: '#fbf8f1' } });
+  const prata = mat('#d8dde0', { metalness: 0.7, roughness: 0.25 });
+  const bandeja = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.025, 0.3), prata);
+  const bule = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), prata);
   bule.position.set(0.08, 0.08, 0);
-  bandeja.add(bule);
-  bandeja.position.set(-0.2, 0.0, 0.15);
-  mucama.maoD.add(bandeja);
-  mucama.bracoD.rotation.x = -1.3;
-  mucama.bracoE.rotation.x = -1.3;
+  const tampaBule = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.05, 8), prata);
+  tampaBule.position.set(0.08, 0.17, 0);
+  bandeja.add(bule, tampaBule);
+  for (const x of [-0.06, -0.15]) {
+    const xicara = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.05, 10), mat('#f6f2e8'));
+    xicara.position.set(x, 0.04, 0.03);
+    bandeja.add(xicara);
+  }
+  naFrente(mucama, bandeja, 1.0, 0.36, 0.21);
   esc.add(virar(mucama.grupo, -1, 0));
   mucama.grupo.position.set(2.5, 0, -10.6);
   o.obstaculo(2.5, -10.6, 0.5, 0.5);
-  peca('mucama', mucama.grupo, acimaDe(mucama));
+  peca('mucama', mucama.grupo, acima(mucama, 0.25));
 
   // ----- Porão -----
   let casaLugar: Interior;
@@ -1302,21 +1328,24 @@ function casaGrande(): Interior {
     lenha.add(tora);
   }
   o.add(lenha, 6.1, 0, -16.5);
-  const cozinheira = boneco({ pele: '#4a2e20', camisa: '#f2ece0', saia: '#d8ccb0', lenco: '#b0563f', mangas: false });
-  cozinheira.bracoD.rotation.x = -0.9;
-  const colher = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 5), madeiraClara);
-  colher.position.y = -0.2;
-  cozinheira.maoD.add(colher);
+  const cozinheira = mulherEscravizada({
+    pele: PELE_NEGRA[1],
+    corpo: 'gordo',
+    manga: 'curta',
+    chapeu: 'turbante',
+    saia: '#b5583c',
+    lenco: '#e7b94a',
+    pecas: ['avental', 'colar'],
+    cores: { avental: '#efe6d2', colar: '#c8412f' },
+  });
   esc.add(virar(cozinheira.grupo, 0, -1));
-  cozinheira.grupo.position.set(3.75, 0, -15.5);
-  peca('cozinheira-casa', cozinheira.grupo, acimaDe(cozinheira));
-  const empregada = boneco({ pele: '#6b4430', camisa: '#d8e0e8', saia: '#4a5a6a', lenco: '#f2ece0', mangas: true });
-  empregada.bracoD.rotation.x = -0.9;
-  const colher2 = colher.clone();
-  empregada.maoD.add(colher2);
+  cozinheira.grupo.position.set(3.75, 0, -15.62);
+  peca('cozinheira-casa', cozinheira.grupo, acima(cozinheira, 0.25));
+  const empregada = mulherEscravizada({ pele: PELE_NEGRA[2], blusa: '#d8e0e8', saia: '#4a5a6a', lenco: '#f2ece0', pe: 'sapato', expressao: 'sorriso', pecas: ['avental'], cores: { avental: '#fbf8f1', sapato: '#3a2a20' } });
   col.add(virar(empregada.grupo, 0, -1));
-  empregada.grupo.position.set(3.75, 0, -15.5);
-  peca('empregada', empregada.grupo, acimaDe(empregada));
+  empregada.grupo.position.set(3.75, 0, -15.62);
+  peca('empregada', empregada.grupo, acima(empregada, 0.25));
+  const mexe = [mexendo(cozinheira, 0.72, 1.08), mexendo(empregada, 0.72, 1.08)];
   o.obstaculo(3.75, -15.5, 0.5, 0.5);
 
   const lustres = [lv, lE, lEsc, lJ];
@@ -1334,11 +1363,10 @@ function casaGrande(): Interior {
     inicio: { x: 1000.5, z: -1.0, olharX: 0, olharZ: -1 },
     animar: (t, mover) => {
       const s = (f: number, fase = 0): number => (mover ? Math.sin(t * f + fase) : 0);
-      moca.bracoD.rotation.x = -1.2 + s(7) * 0.08;
-      moca.bracoE.rotation.x = -1.2 + s(6, 1) * 0.08;
-      senhora.bracoD.rotation.x = -0.9 + s(3) * 0.06;
-      cozinheira.bracoD.rotation.z = s(2.5) * 0.25;
-      empregada.bracoD.rotation.z = s(2.5) * 0.25;
+      toca.forEach((m, i) => m.position.set((i ? -0.2 : 0.2) + s(1.3, i * 2) * 0.1, 0.845 + Math.abs(s(7, i)) * 0.03, 0.45));
+      linha.position.z = 0.08 + Math.max(0, s(2.2)) * 0.16;
+      escreve.position.x = -0.1 + s(1.1) * 0.05 + s(9) * 0.008;
+      mexe.forEach((f) => f(mover ? t * 2.5 : 0));
       luzF.intensity = 1.6 + s(13) * 0.25 + s(29, 1) * 0.15;
       for (const l of lustres) l.chamas.forEach((c, i) => (c.scale.y = 1 + s(11, i) * 0.2));
     },
@@ -1501,14 +1529,20 @@ function senzala(): Interior {
   peca('achados', achados, new THREE.Vector3(0, 0.95, 0));
 
   const familia = new THREE.Group();
-  const mae = boneco({ pele: '#4a2e20', camisa: '#e8e0cf', saia: '#cfc3a8', lenco: '#c9b98e', sentado: true, altura: 1.62 });
-  sentar(mae, 0.3);
-  mae.bracoE.rotation.x = -0.7;
-  const homem = boneco({ pele: '#5a3a28', camisa: '#cfc3a8', calca: '#a89878', sentado: true, altura: 1.72 });
-  sentar(homem, 0.3);
-  homem.bracoD.rotation.x = -0.8;
-  homem.bracoE.rotation.x = -0.6;
-  const crianca = boneco({ pele: '#5a3a28', camisa: '#e8e0cf', calca: '#cfc3a8', altura: 1.0 });
+  const mae = mulherEscravizada({ pele: PELE_NEGRA[1], saia: '#8a7a66', lenco: '#c9b98e', sentado: 0.3 });
+  const homem = homemEscravizado({ pele: PELE_NEGRA[0], calca: '#a89878', sentado: 0.3 });
+  const crianca = boneco({
+    altura: 1.02,
+    cabecao: 1.2,
+    manga: 'curta',
+    perna: 'bermuda',
+    pe: 'descalco',
+    cabelo: 'curto',
+    expressao: 'seria',
+    cores: { pele: PELE_NEGRA[0], camisa: ALGODAO, calca: '#cfc3a8', cabelo: '#1a1411' },
+  });
+  // A mãe põe a mão no ombro da criança.
+  mae.segurar('e', crianca.grupo, -0.16, 0.8, 0.02);
   for (const [b, x, z, dx, dz] of [
     [mae, -0.95, -2.5, 1, -0.4],
     [homem, 0.95, -3.4, -1, 0.5],
@@ -1551,7 +1585,6 @@ function senzala(): Interior {
         c.scale.set(1 + s(9, i) * 0.12, 1 + s(13, i * 2) * 0.3, 1 + s(9, i) * 0.12);
       });
       f.luz.intensity = 2.5 + s(17) * 0.4 + s(31, 1) * 0.25;
-      crianca.bracoD.rotation.z = 0.3 + s(2) * 0.2;
     },
   };
 }
@@ -1653,16 +1686,15 @@ function casaColono(): Interior {
     }
   }
   o.obstaculo(-2.2, -1.9, 1.5, 1.7);
-  const pai = boneco({ pele: '#e8c4a0', camisa: '#7a8fa8', calca: '#4a4a52', mangas: true, cabelo: '#4a3a2a', sentado: true });
-  sentar(pai, 0.47);
-  pai.bracoD.rotation.x = -1.1;
-  pai.bracoE.rotation.x = -1.0;
-  const caneca = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 10), mat('#e8e0d0'));
-  caneca.position.set(0, -0.02, 0.05);
-  pai.maoD.add(caneca);
+  const pai = trabalhadorLivre({ camisa: '#7a8fa8', calca: '#4a4a52', sentado: 0.475, pecas: ['bigode', 'bochecha'] });
+  const caneca = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 10), mat('#e8e0d0'));
+  caneca.position.set(-0.14, 0.86, 0.43);
+  pai.grupo.add(caneca);
+  pai.segurar('d', caneca, -0.05, 0, -0.02);
+  pai.segurar('e', pai.grupo, 0.18, 0.84, 0.42);
   col.add(virar(pai.grupo, 0, -1));
-  pai.grupo.position.set(-2.5, pai.grupo.position.y, -1.2);
-  peca('pai-colono', pai.grupo, acimaDe(pai));
+  pai.grupo.position.set(-2.5, 0, -1.2);
+  peca('pai-colono', pai.grupo, acima(pai, 0));
   // Imagem de santo e lamparina numa prateleira.
   const prateleira = new THREE.Group();
   const tabua = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.2), madeira);
@@ -1674,15 +1706,13 @@ function casaColono(): Interior {
   o.add(virar(prateleira, 1, 0), -3.85, 1.6, -1.9);
   const criancas = new THREE.Group();
   const filhos = [
-    boneco({ altura: 1.15, pele: '#f0cca8', camisa: '#c9a04a', calca: '#6a5a48', cabelo: '#6a4a2a' }),
-    boneco({ altura: 0.95, pele: '#f0cca8', camisa: '#e0d6c0', saia: '#8a4a3a', cabelo: '#8a5a2a' }),
+    filhoDeColono(1.15, '#c9a04a', '#6a4a2a', false, { movimento: 'pular' }),
+    filhoDeColono(0.98, '#b8573f', '#8a5a2a', true, { movimento: 'comemorar' }),
   ];
   filhos[0].grupo.position.set(-0.6, 0, -3.0);
   virar(filhos[0].grupo, -0.8, 0.5);
   filhos[1].grupo.position.set(-1.1, 0, -2.95);
   virar(filhos[1].grupo, 0.7, 0.4);
-  filhos[0].bracoD.rotation.z = 0.6;
-  filhos[1].bracoE.rotation.z = -0.6;
   criancas.add(filhos[0].grupo, filhos[1].grupo);
   col.add(criancas);
   o.obstaculo(-0.85, -2.97, 0.9, 0.4);
@@ -1722,15 +1752,12 @@ function casaColono(): Interior {
   o.obstaculo(0.9, -0.75, 0.9, 0.6);
   o.add(pote('#a0583a', 0.9), 0.5, 0, -3.0);
   o.obstaculo(0.5, -3.0, 0.5, 0.5);
-  const maeC = boneco({ pele: '#e8c4a0', camisa: '#e0d6c0', saia: '#8a4a3a', lenco: '#e0d0b0', mangas: true });
-  maeC.bracoD.rotation.x = -1.0;
-  const colher = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.7, 5), madeira);
-  colher.position.y = -0.25;
-  maeC.maoD.add(colher);
+  const maeC = colona();
+  const mexe = mexendo(maeC, 0.74, 1.12);
   col.add(virar(maeC.grupo, 1, 0));
   maeC.grupo.position.set(2.65, 0, -1.3);
   o.obstaculo(2.65, -1.3, 0.45, 0.45);
-  peca('mae-colona', maeC.grupo, acimaDe(maeC));
+  peca('mae-colona', maeC.grupo, acima(maeC, 0.25));
 
   // ----- Quartos -----
   o.add(virar(cama(1.5, 1.9, madeira, mat('#d8c8a8')), 1, 0), -3.0, 0, -5.0);
@@ -1758,9 +1785,8 @@ function casaColono(): Interior {
     inicio: { x: 1000 - 0.9, z: 160 - 0.5, olharX: -0.55, olharZ: -1 },
     animar: (t, mover) => {
       const s = (fr: number, fase = 0): number => (mover ? Math.sin(t * fr + fase) : 0);
-      maeC.bracoD.rotation.z = s(2.2) * 0.3;
+      mexe(mover ? t * 2.2 : 0);
       luzF.intensity = 1.4 + s(13) * 0.2;
-      filhos[0].grupo.position.y = mover ? Math.max(0, Math.sin(t * 4)) * 0.12 : 0;
     },
   };
 }

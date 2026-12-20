@@ -12,7 +12,23 @@ import type { Modelos } from './modelos';
 import { parte } from './partes';
 import { marcarFogo, marcarPegavel } from './descanso';
 import { criarRede } from './rede';
-import { arara, arco, boneco, cachorro, cocar, peixe, type Boneco } from './gente';
+import {
+  acima,
+  arara,
+  arco,
+  cachorro,
+  cestoNasCostas,
+  crianca,
+  flecha,
+  homemDoXingu,
+  homemYanomami,
+  maraca,
+  mirar,
+  moverGente,
+  mulherDoXingu,
+  mulherYanomami,
+  peixe,
+} from './gente';
 
 export interface PecaPronta {
   id: string;
@@ -317,10 +333,8 @@ function yanomami(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[]; 
 
 // ---------- Pessoas e animais ----------
 
-const URUCUM = '#b8322a';
 /** Árvore seca onde a arara pousa (x, z). */
 const ARVORE_SECA = new THREE.Vector2(-11.4, 4.4);
-const JENIPAPO = '#22303a';
 
 /** Põe um objeto no chão em (x, z), virado para o ângulo dado. */
 function por<T extends THREE.Object3D>(o: T, x: number, z: number, vira = 0, y = 0): T {
@@ -328,7 +342,6 @@ function por<T extends THREE.Object3D>(o: T, x: number, z: number, vira = 0, y =
   o.rotation.y = vira;
   return o;
 }
-const acima = (b: Boneco): THREE.Vector3 => new THREE.Vector3(0, b.altura * 1.3 + 0.35, 0);
 
 interface Gente {
   xingu: PecaPronta[];
@@ -343,121 +356,102 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   const todos: PecaPronta[] = [];
 
   // ----- Alto Xingu -----
-  const cacique = boneco({ pintura: URUCUM, franja: true });
-  const c = cocar(['#f2c230', '#d42a2a', '#f2c230', '#2560c8']);
-  c.position.y = 1.1;
-  c.scale.setScalar(1.15);
-  cacique.corpo.add(c);
-  cacique.bracoD.rotation.z = 2.5; // braço erguido: está falando para a aldeia
-  cacique.bracoE.rotation.z = -0.25;
+  // O cacique fala para a aldeia, no meio da praça.
+  const cacique = homemDoXingu({ chapeu: 'cocar', pecas: ['pintura_rosto'], movimento: 'falar' }, undefined, 'urucum');
   grupoXingu.add(por(cacique.grupo, 1.7, 1.5, 0.35));
-  xingu.push({ id: 'cacique', objeto: cacique.grupo, ancora: acima(cacique).add(new THREE.Vector3(0, 0.15, 0)) });
+  xingu.push({ id: 'cacique', objeto: cacique.grupo, ancora: acima(cacique, 0.65) });
 
-  const pescador = boneco({ pintura: JENIPAPO, franja: true });
-  pescador.bracoE.rotation.x = -1.35;
-  pescador.bracoD.rotation.x = -1.1;
-  pescador.bracoD.rotation.z = -0.35;
-  const a1 = arco(0.8);
-  a1.rotation.set(0, Math.PI / 2, 0);
-  pescador.maoE.add(a1);
-  const flecha = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.0, 3), new THREE.MeshStandardMaterial({ color: '#d9c7a0' }));
-  flecha.rotation.x = Math.PI / 2;
-  flecha.position.z = 0.3;
-  pescador.maoD.add(flecha);
+  // Na beira da água, com o arco puxado e a flecha apontada para o peixe.
+  const pescador = homemDoXingu();
+  mirar(pescador, 1.5, 0.42);
   grupoXingu.add(por(pescador.grupo, 2.2, rioZ(2.2) + 0.45, Math.PI, 0.1));
   xingu.push({ id: 'pescador', objeto: pescador.grupo, ancora: acima(pescador) });
 
-  // Mulher assando beiju na chapa de barro, perto da porta de casa.
+  // Mulher assando beiju na chapa de barro, perto da porta de casa, sentada num banquinho.
   const beiju = new THREE.Group();
-  const mulher = boneco({ franja: true });
-  mulher.bracoE.rotation.x = -0.9;
-  mulher.bracoD.rotation.x = -0.9;
+  const mulher = mulherDoXingu({ sentado: 0.24 }, undefined, undefined, true);
   beiju.add(por(mulher.grupo, 0, 0, 0));
   const matBarro = new THREE.MeshStandardMaterial({ color: '#6e4a33', roughness: 0.8, flatShading: true });
-  const chapa = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.05, 18), matBarro);
-  chapa.position.set(0, 0.3, 0.62);
-  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 16), new THREE.MeshStandardMaterial({ color: '#efe3c4', roughness: 0.9 }));
-  disco.position.set(0, 0.335, 0.62);
+  const banco = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.28), new THREE.MeshStandardMaterial({ color: '#7a5636', roughness: 0.85, flatShading: true }));
+  banco.position.set(0, 0.215, -0.02);
+  beiju.add(banco);
+  for (const x of [-0.17, 0.17]) {
+    const pe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.24), banco.material);
+    pe.position.set(x, 0.1, -0.02);
+    beiju.add(pe);
+  }
+  const Z_CHAPA = 0.86;
+  const chapa = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.38, 0.05, 14), matBarro);
+  chapa.position.set(0, 0.42, Z_CHAPA);
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.02, 14), new THREE.MeshStandardMaterial({ color: '#efe3c4', roughness: 0.9, flatShading: true }));
+  disco.position.set(0, 0.455, Z_CHAPA);
   beiju.add(chapa, disco);
   for (let k = 0; k < 3; k++) {
     const a = (k / 3) * Math.PI * 2;
-    const apoio = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.28, 5), matBarro);
-    apoio.position.set(Math.cos(a) * 0.3, 0.14, 0.62 + Math.sin(a) * 0.3);
+    const apoio = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.4, 6), matBarro);
+    apoio.position.set(Math.cos(a) * 0.28, 0.2, Z_CHAPA + Math.sin(a) * 0.28);
     beiju.add(apoio);
   }
-  const fogoBeiju = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.24, 6), new THREE.MeshStandardMaterial({ color: '#ffb347', emissive: '#ff7a1a', emissiveIntensity: 0.9 }));
-  fogoBeiju.position.set(0, 0.12, 0.62);
+  const fogoBeiju = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 6), new THREE.MeshStandardMaterial({ color: '#ffb347', emissive: '#ff7a1a', emissiveIntensity: 0.9 }));
+  fogoBeiju.position.set(0, 0.15, Z_CHAPA);
   beiju.add(marcarFogo(fogoBeiju, 0.3));
+  // As mãos alisam a massa na chapa, uma de cada vez.
+  const alisa = [mulher.segurar('e', beiju, 0.1, 0.52, Z_CHAPA - 0.2), mulher.segurar('d', beiju, -0.1, 0.52, Z_CHAPA - 0.2)];
+  mulher.girar('tronco', 0.3);
   const aB = (3 * Math.PI) / 8;
   grupoXingu.add(por(beiju, Math.cos(aB) * 6.3, Math.sin(aB) * 6.3, aB + Math.PI));
-  xingu.push({ id: 'mulher-beiju', objeto: beiju, ancora: acima(mulher) });
+  xingu.push({ id: 'mulher-beiju', objeto: beiju, ancora: acima(mulher, 0.1) });
 
-  const paje = boneco({ pintura: JENIPAPO, franja: true });
-  paje.bracoD.rotation.set(-0.9, 0, 0.5);
-  const maraca = new THREE.Group();
-  maraca.add(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 4), new THREE.MeshStandardMaterial({ color: '#6b4a2b' })));
-  const cabaca = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: '#a0703f', roughness: 0.7 }));
-  cabaca.position.y = -0.12;
-  maraca.add(cabaca);
-  maraca.rotation.x = Math.PI;
-  paje.maoD.add(maraca);
+  // O pajé canta e sacode o maracá.
+  const paje = homemDoXingu({ expressao: 'aberta' }, '#a9683f');
+  paje.maoD.add(maraca());
+  const sacode = paje.segurar('d', paje.grupo, -0.34, 1.22, 0.32, [1, -0.8, -0.2]);
   grupoXingu.add(por(paje.grupo, -5.4, 0.1, 1.5));
   xingu.push({ id: 'paje', objeto: paje.grupo, ancora: acima(paje) });
 
   const criancasX = new THREE.Group();
-  const kidsX = [boneco({ altura: 0.9, franja: true }), boneco({ altura: 0.84, franja: true, pintura: URUCUM })];
-  kidsX[0].bracoD.rotation.z = 2.6;
-  kidsX[1].bracoE.rotation.z = -2.6;
+  const kidsX = [crianca(1.12, { movimento: 'comemorar' }), crianca(1.02, { movimento: 'acenar' }, undefined, '#e0a02a', true)];
   criancasX.add(por(kidsX[0].grupo, -3.1, 3.5, 0.6), por(kidsX[1].grupo, -2.2, 4.3, -0.9));
   grupoXingu.add(criancasX);
-  xingu.push({ id: 'criancas', objeto: criancasX, ancora: new THREE.Vector3(-2.65, 1.6, 3.9) });
+  xingu.push({ id: 'criancas', objeto: criancasX, ancora: new THREE.Vector3(-2.65, 1.65, 3.9) });
 
   // ----- Yanomami -----
-  const xama = boneco({ pintura: URUCUM });
-  xama.bracoE.rotation.z = -1.35;
-  xama.bracoD.rotation.z = 1.35;
+  // O xamã dança de braços abertos, chamando os xapiri.
+  const xama = homemYanomami({ expressao: 'aberta' });
   grupoYanomami.add(por(xama.grupo, -0.6, 2.4, 0.2));
   yanomami.push({ id: 'xama', objeto: xama.grupo, ancora: acima(xama) });
 
-  const cacador = boneco({ pintura: JENIPAPO });
-  const a2 = arco(1.35);
-  a2.rotation.y = Math.PI / 2;
-  a2.position.y = 0.3;
-  cacador.maoE.add(a2);
-  cacador.bracoE.rotation.z = -0.25;
+  // O caçador, com o arco mais alto que ele e as flechas compridas, em pé.
+  const cacador = homemYanomami({}, '#a9683f', 'jenipapo');
+  const a2 = arco(1.95);
+  a2.position.set(0.42, 1.0, 0.16);
+  cacador.grupo.add(a2);
+  cacador.segurar('e', a2, 0, 0, 0);
   const feixe = new THREE.Group();
   for (let k = 0; k < 3; k++) {
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.1, 3), new THREE.MeshStandardMaterial({ color: '#d9c7a0' }));
-    f.position.set((k - 1) * 0.025, 0.25, 0);
+    const f = flecha(1.75);
+    f.rotation.x = -Math.PI / 2;
+    f.position.set((k - 1) * 0.03, 0.05, (k % 2) * 0.03);
     feixe.add(f);
   }
-  cacador.maoD.add(feixe);
+  feixe.position.set(-0.42, 0, 0.16);
+  cacador.grupo.add(feixe);
+  cacador.segurar('d', feixe, 0, 0.98, 0.01);
   grupoYanomami.add(por(cacador.grupo, -7.6, 8.2, 0.9));
-  yanomami.push({ id: 'cacador', objeto: cacador.grupo, ancora: acima(cacador).add(new THREE.Vector3(0, 0.35, 0)) });
+  yanomami.push({ id: 'cacador', objeto: cacador.grupo, ancora: acima(cacador, 0.6) });
 
-  const coletora = boneco({});
-  const cesto = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.13, 0.46, 9, 1, true), new THREE.MeshStandardMaterial({ color: '#a7793f', roughness: 0.9, flatShading: true, side: THREE.DoubleSide }));
-  cesto.position.set(0, 0.86, -0.25);
-  cesto.rotation.x = 0.25;
+  const coletora = mulherYanomami();
   const bananas = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), new THREE.MeshStandardMaterial({ color: '#c9c23a', flatShading: true }));
-  bananas.position.set(0, 1.08, -0.28);
-  const alca = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.015, 4, 12, Math.PI), new THREE.MeshStandardMaterial({ color: '#7a5a34' }));
-  alca.position.set(0, 1.06, -0.08);
-  alca.rotation.set(-0.5, Math.PI / 2, 0);
-  coletora.corpo.add(cesto, bananas, alca);
-  coletora.bracoE.rotation.x = -0.4;
-  coletora.bracoD.rotation.x = 0.3;
+  cestoNasCostas(coletora, bananas);
   const aC = 0.42;
   grupoYanomami.add(por(coletora.grupo, Math.cos(aC) * 11, Math.sin(aC) * 11, -1.9));
   yanomami.push({ id: 'mulher-cesto', objeto: coletora.grupo, ancora: acima(coletora) });
 
   const criancasY = new THREE.Group();
-  const kidsY = [boneco({ altura: 0.88 }), boneco({ altura: 0.82, pintura: URUCUM })];
-  kidsY[0].bracoE.rotation.z = -2.4;
-  kidsY[1].bracoD.rotation.z = 2.4;
+  const kidsY = [crianca(1.08, { movimento: 'acenar' }, '#a9683f', '#c23a2a'), crianca(1.0, { movimento: 'comemorar' }, '#9c5e38', '#c23a2a')];
   criancasY.add(por(kidsY[0].grupo, 0.7, -3.0, 0.3), por(kidsY[1].grupo, 1.6, -2.5, -1.2));
   grupoYanomami.add(criancasY);
-  yanomami.push({ id: 'criancas', objeto: criancasY, ancora: new THREE.Vector3(1.15, 1.6, -2.75) });
+  yanomami.push({ id: 'criancas', objeto: criancasY, ancora: new THREE.Vector3(1.15, 1.65, -2.75) });
 
   // ----- Animais (nas duas aldeias) -----
   const cao = por(cachorro(), 4.4, 0.6, -0.3);
@@ -498,11 +492,13 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
     yanomami,
     comum: todos,
     animar: (t, mover) => {
-      // Crianças pulando, xamã balançando, rabo abanando, peixes saltando.
-      [...kidsX, ...kidsY].forEach((k, i) => (k.grupo.position.y = mover ? Math.max(0, Math.sin(t * 5 + i * 1.3)) * 0.18 : 0));
-      xama.grupo.rotation.z = mover ? Math.sin(t * 2.2) * 0.08 : 0;
-      xama.bracoE.rotation.z = -1.35 + (mover ? Math.sin(t * 2.2) * 0.2 : 0);
-      xama.bracoD.rotation.z = 1.35 + (mover ? Math.sin(t * 2.2 + 1) * 0.2 : 0);
+      // Xamã balançando, maracá, mãos na massa, rabo abanando, peixes saltando (o resto é de pessoa.ts).
+      const s = (f: number, fase = 0): number => (mover ? Math.sin(t * f + fase) : 0);
+      xama.grupo.rotation.z = s(2.2) * 0.08;
+      xama.girar('braco_e', -0.1, 0, 1.35 + s(2.2) * 0.2);
+      xama.girar('braco_d', -0.1, 0, -1.35 - s(2.2, 1) * 0.2);
+      sacode.position.y = 1.22 + s(14) * 0.035;
+      alisa.forEach((m, i) => (m.position.z = Z_CHAPA - 0.2 + s(2.4, i * Math.PI) * 0.08));
       rabo.rotation.x = mover ? Math.sin(t * 12) * 0.5 : 0;
       peixes.forEach((pe, i) => {
         const fase = mover ? (t * 0.55 + i * 0.37) % 1 : 0.1 + i * 0.05;
@@ -545,8 +541,9 @@ export function criarAldeias(modelos: Modelos): Aldeias {
     pecas,
     arvores: [...arvores.map((p) => new THREE.Vector2(p.x, p.z)), new THREE.Vector2(ARVORE_SECA.x, ARVORE_SECA.y)],
     cortar: (sim) => void (y.frente.visible = !sim),
-    animar: (_dt, t, mover) => {
+    animar: (dt, t, mover) => {
       g.animar(t, mover);
+      moverGente(dt, mover);
       y.chamas.forEach((c, i) => {
         const s = mover ? 1 + 0.18 * Math.sin(t * 9 + i * 1.7) + 0.08 * Math.sin(t * 23 + i) : 1;
         c.scale.set(1, s, 1);

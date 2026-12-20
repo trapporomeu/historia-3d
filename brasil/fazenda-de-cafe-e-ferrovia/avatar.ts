@@ -145,10 +145,10 @@ addEventListener('storage', (e) => {
 // ---------- Desenho (a prévia) ----------
 
 const SVG = 'http://www.w3.org/2000/svg';
-/** A mesma cor (#rrggbb), mais escura: f = 0,2 tira 20% da luz. */
-function escurecer(cor: string, f: number): string {
+/** A mesma cor (#rrggbb), mais escura: f = 0,2 tira 20% da luz; negativo clareia. */
+export function escurecer(cor: string, f: number): string {
   const n = parseInt(cor.slice(1), 16);
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - f)));
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(Math.min(255, v * (1 - f))));
   return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
@@ -189,97 +189,114 @@ const bola = (cx: number, cy: number, r: number, cor: string, faixas = 4, gomos 
     gomos,
   );
 
+// As medidas são as das pessoas 3D (vestir.ts), em metros: x a partir do meio, y a partir do chão.
+const ESCALA = 106;
+const X = (x: number): number => +(60 + x * ESCALA).toFixed(1);
+const Y = (h: number): number => +(190 - h * ESCALA).toFixed(1);
+/** Forma redonda em pé no meio x, pelo perfil [altura, meia largura] de cima para baixo. */
+const emPe = (x: number, perfil: [number, number][], cor: string, gomos = 6): string =>
+  solido(X(x), perfil.map(([h, r]): [number, number] => [Y(h), r * ESCALA]), cor, gomos);
+/** Tubo de pontas redondas entre as alturas h0 (em cima) e h1. */
+const tubo = (x: number, h0: number, h1: number, r: number, cor: string): string =>
+  emPe(x, [[h0 + r, r * 0.4], [h0 + r * 0.6, r * 0.85], [h0, r], [(h0 + h1) / 2, r], [h1, r], [h1 - r * 0.6, r * 0.85], [h1 - r, r * 0.4]], cor, 3);
+/** Linha que passa pelos pontos (metros) e fecha. */
+const forma = (pontos: [number, number][], cor: string): string =>
+  `<polygon points="${pontos.map(([x, h]) => `${X(x)},${Y(h)}`).join(' ')}" fill="${cor}" stroke="${cor}" stroke-width="1" stroke-linejoin="round"/>`;
+/** Dos dois lados: repete os pontos espelhados, do outro lado para cá. */
+const dosDoisLados = (pontos: [number, number][]): [number, number][] => [...pontos, ...[...pontos].reverse().map(([x, h]): [number, number] => [-x, h])];
+
 /** A pessoa de frente, desenhada em SVG (cabe em qualquer tamanho). */
 export function desenharAvatar(a: Avatar): string {
   const p = a.pele;
-  const sombraPele = escurecer(p, 0.18);
+  const cab = a.corCabelo;
+  const fundoCab = escurecer(cab, 0.22);
   const partes: string[] = [];
   const add = (s: string): number => partes.push(s);
-  add(`<ellipse cx="60" cy="193" rx="30" ry="4" fill="currentColor" opacity=".12"/>`);
+  const comChapeu = a.cabeca !== 'nada';
+  add(`<ellipse cx="60" cy="191" rx="30" ry="4" fill="currentColor" opacity=".12"/>`);
 
-  // Cabelo de trás (comprido, black, tranças): antes da cabeça.
-  if (a.cabelo === 'comprido') add(`<path d="M38 34 Q36 74 44 82 L76 82 Q84 74 82 34 Z" fill="${a.corCabelo}"/>`);
-  if (a.cabelo === 'cacheado') add(`<circle cx="60" cy="33" r="27" fill="${a.corCabelo}"/>`);
-  if (a.cabelo === 'trancas')
-    for (const x of [41, 79]) {
-      add(`<rect x="${x - 4}" y="34" width="8" height="44" rx="4" fill="${a.corCabelo}"/>`);
-      for (let y = 42; y < 76; y += 8) add(`<rect x="${x - 4.5}" y="${y}" width="9" height="2" rx="1" fill="${escurecer(a.corCabelo, 0.3)}"/>`);
-    }
+  // Cabelo de trás: antes do corpo.
+  if (a.cabelo === 'comprido') add(forma(dosDoisLados([[0.2, 1.62], [0.21, 1.4], [0.17, 1.24]]), fundoCab));
+  if (a.cabelo === 'cacheado' && !comChapeu) add(bola(60, Y(1.62), 25, cab, 5, 6));
+  if (a.cabelo === 'coque' && !comChapeu) add(bola(60, Y(1.775), 7.5, cab, 4, 4));
 
-  // Pernas e parte de baixo.
-  const perna = (cx: number, y0: number, y1: number, r0: number, r1: number, cor: string): number =>
-    add(solido(cx, [[y0, r0], [(y0 + y1) / 2, (r0 + r1) / 2], [y1, r1]], cor, 3));
-  const pernaPele = (x: number, y0: number): number => perna(x + 6, y0, 182, 6, 5, p);
-  if (a.baixo === 'calca') {
-    perna(52, 106, 182, 7.5, 6, a.corBaixo);
-    perna(68, 106, 182, 7.5, 6, a.corBaixo);
-  } else if (a.baixo === 'bermuda') {
-    pernaPele(47, 130);
-    pernaPele(61, 130);
-    perna(52.5, 106, 144, 7.5, 7.5, a.corBaixo);
-    perna(67.5, 106, 144, 7.5, 7.5, a.corBaixo);
-  } else {
-    pernaPele(48, 150);
-    pernaPele(60, 150);
-    add(solido(60, [[106, 17], [136, 21], [166, 26]], a.corBaixo));
-  }
-  // Pés.
-  for (const [x, lado] of [
-    [52.5, -1],
-    [67.5, 1],
-  ] as const) {
-    const cor = a.sapato ?? p;
-    add(`<rect x="${x - 9 + lado * 2}" y="${a.sapato ? 179 : 180}" width="18" height="${a.sapato ? 10 : 8}" rx="2" fill="${cor}"/>`);
-  }
-
-  // Braços (atrás do tronco nos ombros).
+  // Pernas, parte de baixo e pés.
   for (const lado of [-1, 1]) {
-    const cx = lado < 0 ? 35 : 85;
-    add(solido(cx, [[72, 5.5], [92, 5], [112, 4.5]], a.mangasCompridas ? a.camisa : p, 3));
-    add(bola(cx, 117, 6.5, p, 3, 3));
-    add(bola(cx, 73, 9, a.camisa));
+    const x = lado * 0.104;
+    if (a.baixo === 'calca') add(tubo(x, 0.83, 0.09, 0.078, a.corBaixo));
+    else {
+      add(tubo(x, 0.46, 0.09, 0.056, p));
+      if (a.baixo === 'bermuda') add(tubo(x, 0.83, 0.42, 0.084, a.corBaixo));
+    }
+    const pe: [number, number][] = [[x - 0.06, 0.01], [x - 0.055, 0.07], [x - 0.035, 0.095], [x + 0.035, 0.095], [x + 0.055, 0.07], [x + 0.06, 0.01]];
+    add(forma(pe, a.sapato ?? p) + forma([pe[0], pe[1], pe[4], pe[5]], escurecer(a.sapato ?? p, 0.12)));
   }
-  if (a.pulseira) add(`<rect x="78.5" y="106" width="13" height="4" rx="2" fill="#d4a23a"/>`);
+  if (a.baixo === 'saia') add(emPe(0, [[0.86, 0.2], [0.66, 0.225], [0.42, 0.25]], a.corBaixo));
 
-  // Tronco, pescoço, cabeça.
-  add(`<rect x="54" y="50" width="12" height="16" fill="${sombraPele}"/>`);
-  add(solido(60, [[62, 11], [72, 18.5], [86, 22.5], [98, 23], [108, 19], [113, 14]], a.camisa));
-  if (a.colar) {
-    add(`<path d="M50 63 Q60 76 70 63" fill="none" stroke="#c9a04a" stroke-width="2"/>`);
-    add(`<circle cx="60" cy="71" r="2.6" fill="#b0563f"/>`);
+  // Braços em tubo, com a mão em bola, e os ombros.
+  for (const lado of [-1, 1]) {
+    add(tubo(lado * 0.278, 1.3, 0.83, 0.053, a.mangasCompridas ? a.camisa : p));
+    if (a.mangasCompridas) add(emPe(lado * 0.282, [[0.875, 0.058], [0.83, 0.058]], escurecer(a.camisa, 0.14), 3));
+    add(bola(X(lado * 0.2865), Y(0.772), 6.4, p, 4, 3));
+    add(bola(X(lado * 0.268), Y(1.326), 8, a.camisa));
   }
-  add(bola(60, 36, 19, p, 6, 6));
-  add(`<circle cx="53" cy="37" r="2.1" fill="#1d1712"/><circle cx="67" cy="37" r="2.1" fill="#1d1712"/>`);
-  add(`<path d="M54 45 Q60 49 66 45" fill="none" stroke="#1d1712" stroke-width="1.6" stroke-linecap="round"/>`);
+  if (a.pulseira) add(emPe(0.282, [[0.848, 0.06], [0.826, 0.06]], '#d4a23a', 3));
+
+  // Tronco em cápsula e, logo em cima (sem pescoço), a cabeça grande.
+  add(emPe(0, [[1.418, 0.11], [1.397, 0.152], [1.362, 0.186], [1.3, 0.208], [1.15, 0.213], [0.98, 0.213], [0.87, 0.2], [0.81, 0.15], [0.787, 0.07]], a.camisa));
+  if (a.colar) add(`<path d="M${X(-0.13)} ${Y(1.4)} Q60 ${Y(1.27)} ${X(0.13)} ${Y(1.4)}" fill="none" stroke="#d4a23a" stroke-width="2.4" stroke-linecap="round"/>`);
+  if (a.cabelo === 'trancas')
+    for (const x of [-0.175, 0.175]) {
+      for (let k = 0; k < 4; k++) add(bola(X(x * (1 + k * 0.04)), Y(1.47 - k * 0.075), 4.6 - k * 0.4, k % 2 ? fundoCab : cab, 3, 3));
+      add(bola(X(x * 1.17), Y(1.2), 2.6, '#d42a2a', 2, 2));
+    }
+  for (const x of [-0.185, 0.185]) add(bola(X(x), Y(1.57), 3.8, p, 3, 3));
+  const cy = 1.56;
+  add(
+    solido(
+      60,
+      Array.from({ length: 7 }, (_, i): [number, number] => [Y(cy + 0.17 * Math.cos((i / 6) * Math.PI)), Math.max(5, 0.181 * ESCALA * Math.sin((i / 6) * Math.PI))]),
+      p,
+      6,
+    ),
+  );
+
+  // Rosto: olhos pretos com um brilho, nariz em bola e o sorriso.
+  for (const x of [-0.07, 0.07]) {
+    add(`<ellipse cx="${X(x)}" cy="${Y(1.586)}" rx="3" ry="3.5" fill="#16110e"/>`);
+    add(`<circle cx="${X(x) - 0.9}" cy="${Y(1.586) - 1.3}" r="1" fill="#fff"/>`);
+  }
+  add(bola(60, Y(1.548), 2.2, escurecer(p, 0.06), 3, 3));
+  add(`<path d="M${X(-0.05)} ${Y(1.505)} Q60 ${Y(1.465)} ${X(0.05)} ${Y(1.505)}" fill="none" stroke="#5a1f1a" stroke-width="1.7" stroke-linecap="round"/>`);
   if (a.oculos)
     add(
-      `<g fill="none" stroke="#2a2a30" stroke-width="1.6"><circle cx="53" cy="37" r="5.2"/><circle cx="67" cy="37" r="5.2"/><path d="M58.2 37 h3.6 M42 36 h5.8 M72.2 36 h5.8"/></g>`,
+      `<g fill="none" stroke="#26211e" stroke-width="1.5"><circle cx="${X(-0.07)}" cy="${Y(1.586)}" r="5.4"/><circle cx="${X(0.07)}" cy="${Y(1.586)}" r="5.4"/><path d="M${X(-0.02)} ${Y(1.59)} H${X(0.02)} M${X(-0.121)} ${Y(1.59)} H${X(-0.19)} M${X(0.121)} ${Y(1.59)} H${X(0.19)}"/></g>`,
     );
 
-  // Cabelo da frente.
-  const topo = `M42 34 Q42 16 60 16 Q78 16 78 34 Q72 25 60 25 Q48 25 42 34 Z`;
-  if (a.cabelo === 'curto' || a.cabelo === 'comprido' || a.cabelo === 'trancas') add(`<path d="${topo}" fill="${a.corCabelo}"/>`);
-  if (a.cabelo === 'cacheado') add(`<path d="M40 33 Q42 14 60 14 Q78 14 80 33 Q72 24 60 24 Q48 24 40 33 Z" fill="${a.corCabelo}"/>`);
-  if (a.cabelo === 'coque') {
-    add(`<circle cx="60" cy="13" r="8" fill="${a.corCabelo}"/>`);
-    add(`<path d="${topo}" fill="${a.corCabelo}"/>`);
-  }
+  // Cabelo da frente: um casco em cima da cabeça.
+  if (a.cabelo !== 'careca' && !comChapeu) {
+    const casco = forma(dosDoisLados([[0.0, 1.765], [0.075, 1.755], [0.15, 1.7], [0.192, 1.62], [0.19, 1.575], [0.165, 1.6], [0.13, 1.655], [0.0, 1.675]]), cab);
+    const luz = forma([[-0.14, 1.695], [-0.07, 1.75], [0.03, 1.755], [-0.02, 1.7]], escurecer(cab, -0.14));
+    add(casco + luz);
+  } else if (a.cabelo !== 'careca') for (const l of [-1, 1]) add(forma([[l * 0.19, 1.64], [l * 0.194, 1.575], [l * 0.165, 1.6], [l * 0.15, 1.64]], cab));
 
   // Na cabeça.
-  const c = a.cabeca === 'chapeu-palha' ? '#d8c27a' : a.corCabeca;
+  const c = a.cabeca === 'chapeu-palha' ? '#d9c07a' : a.corCabeca;
+  const fita = a.cabeca === 'chapeu-palha' ? '#5a3a26' : escurecer(c, 0.45);
   if (a.cabeca === 'chapeu-palha' || a.cabeca === 'chapeu') {
-    add(`<ellipse cx="60" cy="24" rx="31" ry="5" fill="${c}"/>`);
-    add(`<path d="M46 24 L48 8 Q60 4 72 8 L74 24 Z" fill="${c}"/>`);
-    add(`<rect x="46.5" y="17" width="27" height="4" fill="${escurecer(c, 0.35)}"/>`);
+    add(emPe(0, [[1.825, 0.1], [1.8, 0.14], [1.68, 0.165]], c));
+    add(emPe(0, [[1.715, 0.163], [1.68, 0.167]], fita));
+    add(forma(dosDoisLados([[0.16, 1.685], [0.31, 1.665], [0.31, 1.65], [0.15, 1.64]]), c));
+    add(forma(dosDoisLados([[0.31, 1.65], [0.15, 1.64], [0.05, 1.636]]), escurecer(c, 0.18)));
   } else if (a.cabeca === 'bone') {
-    add(`<path d="M42 27 Q42 12 60 12 Q78 12 78 27 Z" fill="${c}"/>`);
-    add(`<path d="M60 25 L90 25 Q90 30 82 30 L60 30 Z" fill="${escurecer(c, 0.2)}"/>`);
+    add(emPe(0, [[1.765, 0.06], [1.75, 0.11], [1.7, 0.165], [1.64, 0.19]], c));
+    add(forma(dosDoisLados([[0.15, 1.655], [0.135, 1.62], [0.06, 1.612]]), escurecer(c, 0.2)));
   } else if (a.cabeca === 'lenco') {
-    add(`<path d="M41 32 Q41 14 60 14 Q79 14 79 32 Q70 24 60 24 Q50 24 41 32 Z" fill="${c}"/>`);
-    add(`<path d="M76 24 L88 18 L86 30 Z" fill="${escurecer(c, 0.15)}"/>`);
+    add(forma([[0.17, 1.64], [0.25, 1.67], [0.24, 1.6]], escurecer(c, 0.2)));
+    add(emPe(0, [[1.755, 0.07], [1.735, 0.12], [1.69, 0.17], [1.635, 0.192]], c));
   }
 
-  return `<svg viewBox="0 0 120 200" xmlns="${SVG}" role="img" aria-label="Prévia do personagem">${partes.join('')}</svg>`;
+  return `<svg viewBox="0 -8 120 206" xmlns="${SVG}" role="img" aria-label="Prévia do personagem">${partes.join('')}</svg>`;
 }
 
 // ---------- Janela para escolher ----------

@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import type { Interior, PecaPronta } from './casa-xinguana';
-import { arco, boneco, cachorro, type Boneco } from './gente';
+import { acima, arco, cachorro, crianca, flecha, homemYanomami, mulherYanomami, type Boneco } from './gente';
 import { marcarFogo, marcarPegavel } from './descanso';
 import { parte } from './partes';
 import { criarRede } from './rede';
@@ -336,46 +336,46 @@ export function criarCasaYanomami(): Interior {
   peca('yano-flechas', flechas, new THREE.Vector3(0, 2.1, 0));
 
   // ---------- Gente e bicho ----------
-  const URUCUM = '#b8322a';
   const olhar = (b: Boneco, de: THREE.Vector2, para: THREE.Vector2): void => {
     b.grupo.position.set(de.x, 0, de.y);
     b.grupo.rotation.y = Math.atan2(para.x - de.x, para.y - de.y);
     grupo.add(b.grupo);
   };
   // O xamã no pátio, de braços abertos, cantando para os xapiri.
-  const xama = boneco({ pintura: URUCUM });
-  xama.bracoE.rotation.z = -2.2;
-  xama.bracoD.rotation.z = 2.2;
+  const xama = homemYanomami({ expressao: 'aberta' });
   olhar(xama, new THREE.Vector2(1.5, 2.5), new THREE.Vector2(0, -10));
-  peca('yano-xama', xama.grupo, new THREE.Vector3(0, 2.05, 0));
+  peca('yano-xama', xama.grupo, acima(xama, 0.3));
 
-  // Mulher cozinhando banana no fogo da família ao lado da passagem.
-  const mulher = boneco({ roupa: '#c23a2a' });
-  mulher.bracoD.rotation.x = -0.9;
+  // Mulher cozinhando banana no fogo da família ao lado da passagem, de cócoras.
+  const mulher = mulherYanomami({ movimento: 'agachar' }, undefined, true);
   const pm = naFamilia(0, 0, 16.0);
   olhar(mulher, pm, fogoPos[0]);
-  peca('yano-mulher', mulher.grupo, new THREE.Vector3(0, 2.05, 0));
+  peca('yano-mulher', mulher.grupo, acima(mulher, -0.2));
 
   // Homem endireitando uma flecha perto do fogo do outro lado da passagem.
-  const homem = boneco({ roupa: '#c23a2a' });
-  homem.bracoE.rotation.x = -1.1;
-  homem.bracoD.rotation.x = -1.1;
-  const flecha = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.7, 4), matFlecha);
-  flecha.rotation.z = Math.PI / 2;
-  flecha.position.set(0, 0.95 * 1.45, 0.42);
-  homem.grupo.add(flecha);
+  const homem = homemYanomami({}, '#a9683f', 'jenipapo');
+  const haste = flecha(1.5);
+  haste.rotation.y = Math.PI / 2;
+  haste.position.set(-0.75, 1.02, 0.36);
+  homem.grupo.add(haste);
+  homem.segurar('d', haste, 0, 0, 0.55);
+  homem.segurar('e', haste, 0, 0, 0.95);
+  homem.girar('cabeca', 0.35);
   const ph = naFamilia(FAMILIAS - 1, 0.2, 15.9);
   olhar(homem, ph, fogoPos[FAMILIAS - 1]);
-  peca('yano-homem', homem.grupo, new THREE.Vector3(0, 2.05, 0));
+  peca('yano-homem', homem.grupo, acima(homem, 0.3));
 
   // Crianças brincando no pátio.
   const criancas = new THREE.Group();
-  const kids = [boneco({ altura: 0.88 }), boneco({ altura: 0.8, pintura: URUCUM }), boneco({ altura: 0.95 })];
+  const kids = [
+    crianca(1.05, { movimento: 'comemorar' }, '#a9683f', '#c23a2a'),
+    crianca(0.98, { movimento: 'acenar' }, '#9c5e38', '#c23a2a'),
+    crianca(1.14, { movimento: 'comemorar' }, '#b87748', '#c23a2a'),
+  ];
   kids.forEach((k, i) => {
     const a = 0.6 + i * 2.1;
     k.grupo.position.set(-4 + Math.cos(a) * 1.2, 0, -2 + Math.sin(a) * 1.2);
-    k.grupo.rotation.y = -a + Math.PI / 2;
-    k.bracoD.rotation.z = 2.4;
+    k.grupo.rotation.y = -a - Math.PI / 2;
     criancas.add(k.grupo);
   });
   grupo.add(criancas);
@@ -466,10 +466,11 @@ export function criarCasaYanomami(): Interior {
     animar: (t, mover) => {
       chamas.forEach((c, i) => c.scale.set(1, mover ? 1 + 0.18 * Math.sin(t * 9 + i) + 0.07 * Math.sin(t * 23 + i * 2) : 1, 1));
       luzes.forEach((l, i) => (l.intensity = mover ? 1.6 + 0.3 * Math.sin(t * 11 + i) : 1.6));
-      // O xamã canta balançando os braços; as crianças pulam.
-      xama.bracoE.rotation.z = mover ? -2.2 + 0.25 * Math.sin(t * 2.4) : -2.2;
-      xama.bracoD.rotation.z = mover ? 2.2 - 0.25 * Math.sin(t * 2.4) : 2.2;
-      kids.forEach((k, i) => (k.grupo.position.y = mover ? Math.max(0, Math.sin(t * 5 + i * 1.7)) * 0.15 : 0));
+      // O xamã canta balançando os braços.
+      const s = mover ? Math.sin(t * 2.4) : 0;
+      xama.girar('braco_e', -0.1, 0, 2.2 - 0.25 * s);
+      xama.girar('braco_d', -0.1, 0, -2.2 + 0.25 * s);
+      haste.rotation.x = mover ? t * 1.5 : 0; // rolando a haste em cima da brasa
     },
   };
 }

@@ -766,7 +766,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       const { meio, lado, pes } = beirada(a, pes0);
       const olhoSentado = meio.clone().addScaledVector(lado, 0.12);
       olhoSentado.y = p.y + altura * (1 - 0.82 / 1.6);
-      const trechos = [...ir(pes, lado), { para: poseSentado(olhoSentado, lado, altura), dur: 0.6 }, { para: poseDeitado(olhoFim, d, altura), dur: 0.95 }];
+      const trechos = [...ir(pes, lado), { para: poseSentado(olhoSentado, lado, altura, p.y - pes.y), dur: 0.6 }, { para: poseDeitado(olhoFim, d, altura), dur: 0.95 }];
       const alvo = meio.clone().add(new THREE.Vector3(0, 0.35, 0));
       const ladoD = lado.clone().multiplyScalar(2.3);
       animar(inicio, trechos, 1.0, alvo, [
@@ -778,7 +778,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     } else {
       const frentePe = p.clone().addScaledVector(d, 0.45);
       frentePe.y = chaoBase(frentePe.x, frentePe.z);
-      const trechos = [...ir(frentePe, d), { para: poseSentado(olhoFim, d, altura), dur: 0.65 }];
+      const trechos = [...ir(frentePe, d), { para: poseSentado(olhoFim, d, altura, p.y - frentePe.y), dur: 0.65 }];
       const alvo = p.clone().add(new THREE.Vector3(0, 0.45, 0));
       const ladoS = new THREE.Vector3(-d.z, 0, d.x);
       animar(inicio, trechos, 0.35, alvo, [
@@ -817,14 +817,14 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       de = poseDeitado(olhoAgora, d, altura);
       const olhoSentado = b.meio.clone().addScaledVector(b.lado, 0.12);
       olhoSentado.y = p.y + altura * (1 - 0.82 / 1.6);
-      trechos.push({ para: poseSentado(olhoSentado, b.lado, altura), dur: 0.7 });
+      trechos.push({ para: poseSentado(olhoSentado, b.lado, altura, p.y - pes.y), dur: 0.7 });
       alvo = b.meio.clone().add(new THREE.Vector3(0, 0.5, 0));
       direcoes = [b.lado.clone().multiplyScalar(2.3).addScaledVector(d, 0.5).addScaledVector(CIMA, 1.2), b.lado.clone().multiplyScalar(-2.3).addScaledVector(CIMA, 1.2), new THREE.Vector3(0, 2.2, 0)];
     } else {
       const fp = p.clone().addScaledVector(d, 0.45);
       pes = atual.livre(fp.x, fp.z) ? new THREE.Vector3(fp.x, chaoBase(fp.x, fp.z), fp.z) : new THREE.Vector3(volta.x, chaoBase(volta.x, volta.z), volta.z);
       frente = d.clone();
-      de = poseSentado(olhoAgora, d, altura);
+      de = poseSentado(olhoAgora, d, altura, p.y - pes.y);
       alvo = p.clone().add(new THREE.Vector3(0, 0.6, 0));
       const ladoS = new THREE.Vector3(-d.z, 0, d.x);
       direcoes = [d.clone().multiplyScalar(2.2).addScaledVector(ladoS, 0.9).addScaledVector(CIMA, 0.9), ladoS.clone().multiplyScalar(2.2).addScaledVector(CIMA, 1.0)];
@@ -1527,7 +1527,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     corpo.segurar(mao ? (mao.duas ? mao.meia : 0) : null);
     controles.getTarget(olho);
     if (descanso) {
-      corpo.quadro(olho, descanso.frente, 0, atual.olhos ?? OLHOS, true, descanso.descanso.jeito === 'deitar' ? 'deitado' : 'sentado');
+      corpo.quadro(olho, descanso.frente, 0, atual.olhos ?? OLHOS, true, descanso.descanso.jeito === 'deitar' ? 'deitado' : 'sentado', descanso.ponto.y - chaoBase(descanso.ponto.x, descanso.ponto.z));
       return;
     }
     const andou = Math.hypot(olho.x - antes.x, olho.z - antes.z);

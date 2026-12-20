@@ -14,7 +14,7 @@
  */
 import * as THREE from 'three';
 import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
-import { arara, arco, boneco, type Boneco } from './gente';
+import { acima, arara, arco, crianca, homemDoXingu, mulherDoXingu, type Boneco } from './gente';
 import { parte } from './partes';
 import { criarRede } from './rede';
 import { OLHOS, type Lugar } from './primeira-pessoa';
@@ -486,34 +486,35 @@ export function criarCasaXinguana(): Interior {
   peca('arcos', arcos, new THREE.Vector3(-0.3, 1.9, 0.2));
 
   // ---------- Gente e bicho ----------
-  const URUCUM = '#b8322a';
-  const JENIPAPO = '#22303a';
-  const por = (b: Boneco, x: number, z: number, vira: number): THREE.Group => {
+  const por = (b: Boneco, x: number, z: number, vira: number): void => {
     b.grupo.position.set(x, 0, z);
     b.grupo.rotation.y = vira;
     grupo.add(b.grupo);
-    return b.grupo;
   };
-  // A escala dos bonecos da maquete (1,45 = uns 1,64 m de altura).
-  const dono = boneco({ pintura: JENIPAPO, franja: true });
-  dono.bracoD.rotation.set(-0.5, 0, 0.35);
+  // O dono da casa recebe quem chega.
+  const dono = homemDoXingu({ movimento: 'falar' });
   por(dono, 3.4, 2.3, Math.PI + 0.5);
-  peca('dono-casa', dono.grupo, new THREE.Vector3(0, 2.05, 0));
+  peca('dono-casa', dono.grupo, acima(dono, 0.3));
 
-  const mulher = boneco({ franja: true });
-  mulher.bracoE.rotation.x = -0.95;
-  mulher.bracoD.rotation.x = -0.95;
+  // As duas mãos na pá, mexendo a farinha no torrador.
+  const mulher = mulherDoXingu();
   por(mulher, TORRADOR.x + 0.2, TORRADOR.y + 0.95, Math.PI);
-  peca('mulher-torrador', mulher.grupo, new THREE.Vector3(0, 2.05, 0));
+  const pa = new THREE.Group();
+  const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 6), matBatente);
+  cabo.position.y = 0.5;
+  const lamina = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2, 0.025), matBatente);
+  pa.add(cabo, lamina);
+  pa.position.set(-0.08, 0.62, 0.72);
+  pa.rotation.x = -0.75;
+  mulher.grupo.add(pa);
+  mulher.segurar('d', pa, 0, 0.62, 0);
+  mulher.segurar('e', pa, 0, 0.9, 0);
+  peca('mulher-torrador', mulher.grupo, acima(mulher, 0.3));
 
   const criancas = new THREE.Group();
-  const kids = [boneco({ altura: 0.9, franja: true }), boneco({ altura: 0.82, franja: true, pintura: URUCUM })];
-  kids[0].bracoD.rotation.z = 2.5;
-  kids[1].bracoE.rotation.z = -2.5;
-  kids[0].grupo.position.set(-2.0, 0, 0.9);
-  kids[0].grupo.rotation.y = 0.7;
-  kids[1].grupo.position.set(-1.25, 0, 1.6);
-  kids[1].grupo.rotation.y = -2.3;
+  const kids = [crianca(1.12, { movimento: 'acenar' }), crianca(1.0, { movimento: 'comemorar' }, undefined, '#e0a02a', true)];
+  por(kids[0], -2.0, 0.9, 0.7);
+  por(kids[1], -1.25, 1.6, -2.3);
   criancas.add(kids[0].grupo, kids[1].grupo);
   grupo.add(criancas);
   peca('criancas-casa', criancas, new THREE.Vector3(-1.6, 1.6, 1.25));

@@ -1,10 +1,13 @@
 /**
- * Pessoas e animais da aldeia, em estilo simples (bonequinhos de formas
- * básicas). Cada boneco tem os próprios materiais, para acender sozinho
- * quando é escolhido. Tudo fora de escala: as pessoas e os bichos estão
- * maiores do que seriam ao lado das casas, para dar para ver.
+ * Pessoas e animais da aldeia. As pessoas vestem as peças do guarda-roupa feito no Blender (pessoa.ts e vestir.ts);
+ * os enfeites saíram de fotos do Kuarup (Alto Xingu) e de aldeias yanomami: colar de caramujo, cinto de miçanga,
+ * algodão embaixo do joelho e braçadeira de penas no Xingu; corte de cabelo em cuia, urucum no rosto, varetas em
+ * volta da boca e cordões cruzados no peito entre os Yanomami. Bichos maiores do que seriam ao lado das casas.
  */
 import * as THREE from 'three';
+import { boneco, type Boneco, type OpcoesBoneco } from './pessoa';
+
+export { acima, boneco, moverGente, prepararGente, type Boneco } from './pessoa';
 
 const mat = (cor: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color: cor, roughness: 0.85, flatShading: true, ...extra });
@@ -15,137 +18,170 @@ function malha(geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0
   return me;
 }
 
-export interface Boneco {
-  grupo: THREE.Group;
-  /** Parte já na escala da pessoa: prenda aqui cocar, cesto etc. */
-  corpo: THREE.Group;
-  bracoE: THREE.Group;
-  bracoD: THREE.Group;
-  /** Ponta da mão direita/esquerda, para prender objetos. */
-  maoD: THREE.Group;
-  maoE: THREE.Group;
-  altura: number;
+// ---------- Quem mora na aldeia ----------
+
+const PELES = ['#a9683f', '#9c5e38', '#b87748'];
+export const URUCUM = '#b8322a';
+export const JENIPAPO = '#2a2a33';
+
+/** De peito nu e descalço, com o cabelo preto em cuia. */
+const base = (pele: string, o: OpcoesBoneco): OpcoesBoneco => ({
+  manga: 'sem',
+  perna: 'descoberta',
+  pe: 'descalco',
+  cabelo: 'cuia',
+  ...o,
+  cores: { pele, camisa: pele, calca: pele, cabelo: '#17120f', ...o.cores },
+});
+
+export const homemDoXingu = (o: OpcoesBoneco = {}, pele = PELES[1], pintura: 'urucum' | 'jenipapo' = 'jenipapo'): Boneco =>
+  boneco(
+    base(pele, {
+      altura: 1.7,
+      ...o,
+      pecas: [`pintura_${pintura}`, 'colar_caramujo', 'cinto_micanga', 'tanga', 'joelheira', 'bracadeira', ...(o.pecas ?? [])],
+      cores: { pintura: pintura === 'urucum' ? URUCUM : JENIPAPO, ...o.cores },
+    }),
+  );
+
+/** De vestido de chita, como se veem hoje nas aldeias. `sentada`: com o pano ajustado às coxas. */
+export const mulherDoXingu = (o: OpcoesBoneco = {}, pele = PELES[0], vestido = '#d8332a', sentada = false): Boneco =>
+  boneco(
+    base(pele, {
+      altura: 1.6,
+      cabelo: 'longo',
+      ...o,
+      pecas: [sentada ? 'vestido-longa-sentada' : 'vestido-media', 'florida', 'colares', 'pintura_rosto', ...(o.pecas ?? [])],
+      cores: { camisa: vestido, ...o.cores },
+    }),
+  );
+
+export const homemYanomami = (o: OpcoesBoneco = {}, pele = PELES[1], pintura: 'urucum' | 'jenipapo' = 'urucum'): Boneco =>
+  boneco(
+    base(pele, {
+      altura: 1.62,
+      perna: 'bermuda',
+      ...o,
+      pecas: [`pintura_${pintura}`, 'pintura_rosto', 'bracadeira', 'brinco_pena', ...(o.pecas ?? [])],
+      cores: { calca: '#c23a2a', pintura: pintura === 'urucum' ? URUCUM : JENIPAPO, ...o.cores },
+    }),
+  );
+
+export const mulherYanomami = (o: OpcoesBoneco = {}, pele = PELES[0], sentada = false): Boneco =>
+  boneco(
+    base(pele, {
+      altura: 1.52,
+      ...o,
+      pecas: [sentada ? 'saia-media-sentada' : 'saia-curta', 'cordoes', 'colares', 'varetas', 'pintura_rosto', 'brinco_pena', ...(o.pecas ?? [])],
+      cores: { calca: '#c23a2a', ...o.cores },
+    }),
+  );
+
+/** Cabeça maior em relação ao corpo. Meninas de vestido, meninos de calção. */
+export const crianca = (altura: number, o: OpcoesBoneco = {}, pele = PELES[2], cor = '#2f6fc4', menina = false): Boneco =>
+  boneco(
+    base(pele, {
+      altura,
+      cabecao: 1.22,
+      perna: menina ? 'descoberta' : 'bermuda',
+      cabelo: menina ? 'longo' : 'cuia',
+      ...o,
+      pecas: [...(menina ? ['vestido-media'] : []), 'colares', 'pintura_rosto', ...(o.pecas ?? [])],
+      cores: menina ? { camisa: cor, ...o.cores } : { calca: cor, ...o.cores },
+    }),
+  );
+
+// ---------- O que elas seguram ----------
+
+/** Vara reta entre dois pontos. */
+function vara(a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material, lados = 5): THREE.Mesh {
+  const v = malha(new THREE.CylinderGeometry(r * 0.75, r, a.distanceTo(b), lados), m);
+  v.position.copy(a).lerp(b, 0.5);
+  v.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  return v;
 }
 
-export interface OpcoesBoneco {
-  altura?: number;
-  pele?: string;
-  /** Faixa de pintura no corpo (ex.: urucum, vermelho; jenipapo, preto-azulado). */
-  pintura?: string;
-  /** Tanga, saia ou cinto. */
-  roupa?: string;
-  /** Franja reta (cabelo comum entre os povos do Alto Xingu). */
-  franja?: boolean;
-}
-
-// ---------- O boneco: poucos polígonos e faces retas (low poly) ----------
-// Cabeça grande, tronco de ovo, ombros redondos e membros finos. Frente = +z.
-
-/** Tronco em forma de ovo (mais largo na barriga), um pouco achatado de frente para trás. */
-function tronco(m: THREE.Material): THREE.Mesh {
-  const p = [[0.001, 0.43], [0.12, 0.45], [0.172, 0.53], [0.188, 0.62], [0.172, 0.74], [0.12, 0.85], [0.001, 0.9]];
-  const t = new THREE.Mesh(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 12), m);
-  t.scale.z = 0.92;
-  return t;
-}
-
-/** Cabeça com pescoço, olhos, nariz e boca (séria ou sorrindo). Centro em y = 1.03, raio 0.155. */
-function cabeca(corpo: THREE.Group, pele: THREE.Material, sorri: boolean): void {
-  const olho = mat('#1c1714', { roughness: 0.4 });
-  corpo.add(malha(new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6), pele, 0, 0.89, 0));
-  corpo.add(malha(new THREE.IcosahedronGeometry(0.155, 2), pele, 0, 1.03, 0));
-  for (const x of [-0.055, 0.055]) corpo.add(malha(new THREE.IcosahedronGeometry(0.02, 0), olho, x, 1.045, 0.138));
-  corpo.add(malha(new THREE.IcosahedronGeometry(0.024, 0), pele, 0, 1.01, 0.152));
-  const boca = sorri
-    ? malha(new THREE.TorusGeometry(0.036, 0.006, 4, 8, Math.PI), olho, 0, 0.985, 0.146)
-    : malha(new THREE.BoxGeometry(0.052, 0.01, 0.014), olho, 0, 0.965, 0.139);
-  if (sorri) boca.rotation.set(0.3, 0, Math.PI);
-  corpo.add(boca);
-}
-
-/** Calota facetada sobre a cabeça (cabelo ou lenço), inclinada para trás para deixar os olhos livres. */
-function calota(m: THREE.Material, ate = 0.5): THREE.Mesh {
-  const c = malha(new THREE.SphereGeometry(0.168, 10, 5, 0, Math.PI * 2, 0, Math.PI * ate), m, 0, 1.045, -0.012);
-  c.rotation.x = -0.38;
-  return c;
-}
-
-/** Pé (descalço, na cor da pele) ou sapato, na ponta da canela. */
-const pe = (m: THREE.Material): THREE.Mesh => malha(new THREE.BoxGeometry(0.095, 0.055, 0.16), m, 0, -0.205, 0.025);
-
-/** Braço que gira no ombro: ombro redondo, braço fino e mão. */
-function braco(corpo: THREE.Group, lado: number, manga: THREE.Material, antebraco: THREE.Material, pele: THREE.Material, ombroR = 0.075): [THREE.Group, THREE.Group] {
-  const ombro = new THREE.Group();
-  ombro.position.set(lado * 0.21, 0.82, 0);
-  ombro.add(malha(new THREE.SphereGeometry(ombroR, 8, 6), manga, -lado * 0.02, -0.005, 0));
-  ombro.add(malha(new THREE.CylinderGeometry(0.042, 0.036, 0.36, 8), antebraco, 0, -0.22, 0));
-  ombro.add(malha(new THREE.IcosahedronGeometry(0.048, 1), pele, 0, -0.425, 0));
-  const mao = new THREE.Group();
-  mao.position.y = -0.42;
-  ombro.add(mao);
-  corpo.add(ombro);
-  return [ombro, mao];
-}
-
-/** Pessoa: pernas, tronco, cabeça com cabelo e braços que giram no ombro. Base no chão (y = 0). */
-export function boneco(o: OpcoesBoneco = {}): Boneco {
-  const altura = o.altura ?? 1.45;
-  const pele = mat(o.pele ?? '#8a5a3c');
-  const cabelo = mat('#1d1712');
+/**
+ * Arco em pé, com a barriga para +z e a empunhadura na origem; a corda fica em `corda`. Puxado, a corda vem até
+ * `puxa` metros atrás da empunhadura.
+ */
+export function arco(tamanho: number, puxa = 0, cor = '#5a3a22'): THREE.Group {
   const g = new THREE.Group();
-  const corpo = new THREE.Group();
-  corpo.scale.setScalar(altura);
-  g.add(corpo);
-
-  for (const x of [-0.075, 0.075]) {
-    const perna = new THREE.Group();
-    perna.position.set(x, 0.23, 0);
-    perna.add(malha(new THREE.CylinderGeometry(0.068, 0.05, 0.44, 6), pele, 0, 0.01, 0), pe(pele));
-    corpo.add(perna);
-  }
-  corpo.add(tronco(pele));
-  const faixa = (cor: string, de: number, ate: number, y: number, h: number): void => {
-    const f = malha(new THREE.CylinderGeometry(de, ate, h, 12), mat(cor), 0, y, 0);
-    f.scale.z = 0.93;
-    corpo.add(f);
-  };
-  if (o.pintura) faixa(o.pintura, 0.17, 0.19, 0.71, 0.09);
-  if (o.roupa) faixa(o.roupa, 0.185, 0.14, 0.5, 0.11);
-  cabeca(corpo, pele, true);
-  // Cabelo: calota preta em cima da cabeça (e franja na testa, se pedir).
-  corpo.add(calota(cabelo, 0.55));
-  if (o.franja) corpo.add(malha(new THREE.BoxGeometry(0.22, 0.045, 0.05), cabelo, 0, 1.115, 0.12));
-
-  const [bracoE, maoE] = braco(corpo, -1, pele, pele, pele, 0.058);
-  const [bracoD, maoD] = braco(corpo, 1, pele, pele, pele, 0.058);
-  return { grupo: g, corpo, bracoE, bracoD, maoE, maoD, altura };
-}
-
-/** Arco de caça/pesca (um arco de toro fino com a corda). */
-export function arco(tamanho: number, cor = '#6b4a2b'): THREE.Group {
-  const g = new THREE.Group();
-  const madeira = new THREE.Mesh(new THREE.TorusGeometry(tamanho / 2, 0.018, 4, 20, Math.PI * 0.55), mat(cor));
-  madeira.rotation.z = Math.PI / 2 - Math.PI * 0.275;
-  const corda = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, tamanho * 0.88, 3), mat('#e8dcc0'));
-  corda.position.x = (tamanho / 2) * Math.cos(Math.PI * 0.275);
-  g.add(madeira, corda);
+  const m = mat(cor);
+  const curva = tamanho * (0.1 + puxa * 0.22);
+  const pontas = [1, -1].map((s) => {
+    const ps = [0, 0.35, 0.7, 1].map((t) => new THREE.Vector3(0, (s * t * tamanho) / 2, -curva * t * t));
+    for (let i = 0; i < 3; i++) g.add(vara(ps[i], ps[i + 1], 0.017 - i * 0.003, m));
+    return ps[3];
+  });
+  const corda = mat('#e8dcc0');
+  const meio = new THREE.Vector3(0, 0, puxa ? -puxa : -curva);
+  for (const p of pontas) g.add(vara(p, meio, 0.004, corda, 3));
   return g;
 }
 
-/** Cocar simples: aro com penas em pé. */
-export function cocar(cores: string[]): THREE.Group {
+/** Flecha ao longo de +z: ponta na frente e penas atrás. */
+export function flecha(tamanho: number): THREE.Group {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.025, 4, 14), mat(cores[0])));
-  g.children[0].rotation.x = Math.PI / 2;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const pena = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.2, 4), mat(cores[i % cores.length]));
-    pena.position.set(Math.cos(a) * 0.14, 0.09, Math.sin(a) * 0.14);
-    pena.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
-    g.add(pena);
+  g.add(vara(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, tamanho), 0.008, mat('#d9c7a0'), 4));
+  const ponta = malha(new THREE.ConeGeometry(0.016, 0.1, 4), mat('#4a3626'), 0, 0, tamanho + 0.04);
+  ponta.rotation.x = Math.PI / 2;
+  g.add(ponta);
+  for (const x of [-1, 1]) g.add(malha(new THREE.BoxGeometry(0.035, 0.005, 0.16), mat('#2b2622'), x * 0.02, 0, 0.12));
+  return g;
+}
+
+/** Põe o arco na mão esquerda e a flecha na direita, com a corda puxada, mirando para baixo (`mira`, radianos). */
+export function mirar(b: Boneco, tamanho: number, mira: number): void {
+  const g = new THREE.Group();
+  const puxa = 0.42;
+  const a = arco(tamanho, puxa);
+  const f = flecha(puxa + 0.75);
+  f.position.set(0.02, 0.02, -puxa);
+  g.add(a, f);
+  g.position.set(0.1, b.altura * 0.72, 0.5);
+  g.rotation.set(mira, 0, 0.18);
+  b.grupo.add(g);
+  b.segurar('e', g, 0, -0.02, 0, [1, -0.4, 0]);
+  b.segurar('d', g, -0.02, 0, -puxa, [1, 0.25, -0.5]);
+  b.girar('cabeca', mira * 0.8);
+}
+
+/** Maracá de cabaça com cabo, para sacudir. */
+export function maraca(): THREE.Group {
+  const g = new THREE.Group();
+  g.add(malha(new THREE.CylinderGeometry(0.011, 0.011, 0.24, 5), mat('#6b4a2b'), 0, -0.07, 0));
+  g.add(malha(new THREE.IcosahedronGeometry(0.075, 1), mat('#b07a3f', { roughness: 0.7 }), 0, -0.24, 0));
+  for (let i = 0; i < 3; i++) {
+    const p = malha(new THREE.ConeGeometry(0.016, 0.12, 4), mat(['#f2c230', '#d42a2a', '#f2c230'][i]), (i - 1) * 0.03, -0.35, 0);
+    p.rotation.x = Math.PI;
+    g.add(p);
   }
   return g;
 }
+
+/** Cesto cargueiro nas costas, pendurado por uma faixa que passa na testa. */
+export function cestoNasCostas(b: Boneco, carga: THREE.Object3D): void {
+  const palha = mat('#a7793f', { side: THREE.DoubleSide });
+  const cesto = new THREE.Group();
+  cesto.add(malha(new THREE.CylinderGeometry(0.22, 0.15, 0.46, 10, 1, true), palha), malha(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 10), palha, 0, -0.22, 0));
+  cesto.add(malha(new THREE.TorusGeometry(0.22, 0.016, 4, 12), mat('#7a5a34'), 0, 0.23, 0));
+  cesto.children[2].rotation.x = Math.PI / 2;
+  carga.position.y = 0.2;
+  cesto.add(carga);
+  cesto.position.set(0, -0.28, -0.24);
+  b.costas.add(cesto);
+  // A faixa sobe dos dois lados do cesto e passa por cima da testa (a cabeça fica quieta, por causa do peso).
+  const e = b.altura / 1.75;
+  const pano = mat('#7a5a34');
+  const volta = [-1, -0.55, 0, 0.55, 1].map((t) => new THREE.Vector3(Math.sin(t * 1.5) * 0.195 * e, (0.4 - Math.abs(t) * 0.1 - 0.02) * e, (Math.cos(t * 1.5) * 0.19 + 0.18) * e));
+  const pontos = [new THREE.Vector3(-0.2, -0.04, -0.2), ...volta, new THREE.Vector3(0.2, -0.04, -0.2)];
+  for (let i = 0; i < pontos.length - 1; i++) b.costas.add(vara(pontos[i], pontos[i + 1], 0.016, pano, 4));
+  b.girar('cabeca', 0.05);
+  b.girar('tronco', 0.12);
+}
+
+// ---------- Animais ----------
 
 export function cachorro(cor = '#b98a55'): THREE.Group {
   const g = new THREE.Group();

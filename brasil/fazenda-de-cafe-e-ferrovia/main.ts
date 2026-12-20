@@ -44,6 +44,7 @@ import * as THREE from 'three';
 import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
 import { RAIO, criarFazenda } from './fazenda';
+import { moverGente, prepararGente } from './gente';
 import { criarInteriores, type Interior } from './interiores';
 import { criarInterioresDoTrabalho } from './interiores-trabalho';
 import { avisarFalha, carregarModelos } from './modelos';
@@ -66,8 +67,8 @@ const capa = new URLSearchParams(location.search).has('capa');
 if (capa) document.documentElement.classList.add('capa');
 
 const palco = criarPalco(document.getElementById('palco')!);
-// As construções vêm do Blender: a cena começa quando o arquivo chega.
-const modelos = await carregarModelos(new URL('./modelos/construcoes.glb', import.meta.url).href).catch((e: unknown) => {
+// As construções e as pessoas vêm do Blender: a cena começa quando os arquivos chegam.
+const [modelos] = await Promise.all([carregarModelos(new URL('./modelos/construcoes.glb', import.meta.url).href), prepararGente()]).catch((e: unknown) => {
   avisarFalha(document.getElementById('palco')!);
   throw e;
 });
@@ -88,7 +89,7 @@ const visivel = (o: THREE.Object3D | null): boolean => {
 function materiaisProprios(objeto: THREE.Object3D): void {
   objeto.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (m.isMesh && !Array.isArray(m.material)) m.material = m.material.clone();
+    if (m.isMesh && !Array.isArray(m.material) && !m.material.userData.propria) m.material = m.material.clone();
   });
 }
 const interiores = [...criarInteriores(), ...criarInterioresDoTrabalho()];
@@ -525,8 +526,10 @@ palco.aoQuadro((dt, t) => {
   }
   andar.quadro(dt);
   botoesAndar.quadro();
-  if (dentro) dentro.animar(t, !movimentoReduzido());
-  else fazenda.animar(dt, t, !movimentoReduzido() && !capa);
+  if (dentro) {
+    dentro.animar(t, !movimentoReduzido());
+    moverGente(dt, !movimentoReduzido());
+  } else fazenda.animar(dt, t, !movimentoReduzido() && !capa);
 });
 
 mudarModo('escravidao');
@@ -535,3 +538,6 @@ enquadrar(false);
 if (capa) new ResizeObserver(() => enquadrar(false)).observe(document.getElementById('palco')!);
 
 dicaQueSome(document.getElementById('palco')!);
+
+// Só no servidor de desenvolvimento: para conferir a cena pelo console.
+if (import.meta.env.DEV) Object.assign(window, { palco, andar, THREE, entrarEm, pecasTeste: Object.fromEntries([...fazenda.pecas, ...interiores.flatMap((i) => i.pecas)].map((p) => [p.id, p.objeto])) });

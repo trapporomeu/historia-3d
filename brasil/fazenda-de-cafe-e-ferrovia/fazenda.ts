@@ -10,7 +10,32 @@
 import * as THREE from 'three';
 import type { Modelos } from './modelos';
 import { parte } from './partes';
-import { acima, balaio, boi, boneco, cachorro, cavalo, galinha, mula, rodo, vara, type Bicho, type Boneco } from './gente';
+import {
+  PELE_NEGRA,
+  acima,
+  balaio,
+  boi,
+  cachorro,
+  cavalo,
+  colhendo,
+  colona,
+  comRodo,
+  comVara,
+  fazendeiro as criarFazendeiro,
+  feitor as criarFeitor,
+  filhoDeColono,
+  galinha,
+  homemEscravizado,
+  maquinista as criarMaquinista,
+  moverGente,
+  mula,
+  mulherEscravizada,
+  naCabeca,
+  trabalhadorLivre,
+  tropeiro as criarTropeiro,
+  type Bicho,
+  type Boneco,
+} from './gente';
 
 export interface PecaPronta {
   id: string;
@@ -86,10 +111,8 @@ function por<T extends THREE.Object3D>(o: T, x: number, z: number, vira = 0, y =
   return o;
 }
 
-// Direções (rotação em y) para quem olha para +x por padrão.
+// Direções (rotação em y) dos bichos, que olham para +x por padrão. (As pessoas olham para +z.)
 const PARA_FRENTE = -Math.PI / 2; // +z, para a câmera
-const PARA_TRAS = Math.PI / 2; // -z
-const PARA_ESQUERDA = Math.PI; // -x
 
 // ---------- Chão, riacho e estrada ----------
 
@@ -370,90 +393,76 @@ interface Gente {
 
 function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group, carro: THREE.Group): Gente {
   const pecas: PecaPronta[] = [];
-  const PELE_NEGRA = ['#5a3a28', '#4a2e20', '#6b4430', '#7a5038'];
-  const ALGODAO = '#e8e0cf';
-  const PALHA = '#d8c27a';
   const sobre = (b: Boneco): THREE.Vector3 => acima(b).add(b.grupo.position);
 
   // ----- Nas duas épocas -----
-  const fazendeiro = boneco({ sapato: '#1d1714', pele: '#e0b48e', camisa: '#2a2a38', calca: '#3a3a40', mangas: true, chapeu: '#2a2420' });
-  fazendeiro.bracoD.rotation.x = -0.3;
-  const bengala = vara(0.95, '#3a2a1a');
-  fazendeiro.maoD.add(bengala);
-  comum.add(por(fazendeiro.grupo, 1.9, -4.2, PARA_FRENTE));
-  pecas.push({ id: 'fazendeiro', objeto: fazendeiro.grupo, ancora: acima(fazendeiro) });
+  const fazendeiro = criarFazendeiro({ chapeu: 'feltro' });
+  comVara(fazendeiro, 0.92, 0.9, '#2e1d12', 0.016);
+  comum.add(por(fazendeiro.grupo, 1.9, -4.2));
+  pecas.push({ id: 'fazendeiro', objeto: fazendeiro.grupo, ancora: acima(fazendeiro, 0.6) });
 
-  const carreiro = boneco({ pele: PELE_NEGRA[3], camisa: ALGODAO, calca: '#8a7a60', chapeu: PALHA });
-  carreiro.bracoD.rotation.x = -1.1;
-  const ferrao = vara(2.2, '#7a5a3a');
-  ferrao.rotation.x = 0.2;
-  carreiro.maoD.add(ferrao);
-  comum.add(por(carreiro.grupo, 0.4, 8.9, PARA_FRENTE + 0.3));
-  pecas.push({ id: 'carreiro', objeto: carreiro.grupo, ancora: acima(carreiro) });
+  const carreiro = homemEscravizado({ pele: PELE_NEGRA[3], calca: '#8a7a60', chapeu: 'palha' });
+  comVara(carreiro, 2.3, 1.12, '#7a5a3a');
+  comum.add(por(carreiro.grupo, 0.4, 8.9, 0.3));
+  pecas.push({ id: 'carreiro', objeto: carreiro.grupo, ancora: acima(carreiro, 0.6) });
 
-  const maquinista = boneco({ sapato: '#2a2420', pele: '#d8a882', camisa: '#3d5a7a', calca: '#2a3442', mangas: true, bone: '#2d3a4a' });
-  maquinista.bracoE.rotation.z = -0.5;
-  comum.add(por(maquinista.grupo, 6.6, 13.2, PARA_FRENTE, 0.4));
-  pecas.push({ id: 'maquinista', objeto: maquinista.grupo, ancora: acima(maquinista) });
+  const maquinista = criarMaquinista({ movimento: 'acenar' });
+  comum.add(por(maquinista.grupo, 6.6, 13.2, 0, 0.4));
+  pecas.push({ id: 'maquinista', objeto: maquinista.grupo, ancora: acima(maquinista, 0.6) });
 
   // ----- Até 1888 -----
+  // Dois tiram os frutos dos galhos; a mulher leva o balaio cheio na cabeça.
   const colheita = new THREE.Group();
   const colhedores = [
-    boneco({ pele: PELE_NEGRA[0], camisa: ALGODAO, calca: '#cfc3a8' }),
-    boneco({ pele: PELE_NEGRA[1], camisa: ALGODAO, saia: '#d8ccb0', lenco: '#c9b98e' }),
-    boneco({ pele: PELE_NEGRA[2], camisa: '#cfc3a8', calca: '#a89878' }),
+    homemEscravizado({ chapeu: 'palha' }),
+    mulherEscravizada(),
+    homemEscravizado({ pele: PELE_NEGRA[2], camisa: '#d8ccb0', calca: '#a89878', chapeu: 'feltro' }),
   ];
-  colhedores[0].bracoD.rotation.set(-2.2, 0, 0);
-  colhedores[0].bracoE.rotation.set(-1.6, 0, 0);
-  const b1 = balaio();
-  b1.position.set(0, 1.29, 0);
-  colhedores[1].corpo.add(b1);
-  colhedores[1].bracoE.rotation.z = -2.7;
-  colhedores[2].bracoE.rotation.set(-1.9, 0, 0);
-  const b2 = balaio();
-  b2.position.set(0.35, 0.12, 0.2);
-  colheita.add(por(colhedores[0].grupo, -6.45, -8.6, 0), por(colhedores[1].grupo, -7.75, -10.6, PARA_FRENTE), por(colhedores[2].grupo, -9.05, -8.2, PARA_ESQUERDA), b2);
-  b2.position.set(-6.3, 0.12, -7.6);
+  const colhe = [colhendo(colhedores[0]), colhendo(colhedores[2])];
+  const b1 = balaioCheio();
+  b1.position.y = 0.14;
+  naCabeca(colhedores[1], b1, 0.24, 0.2, ['e', 'd']);
+  const b2 = balaioCheio();
+  b2.position.set(-6.75, 0.14, -7.55);
+  colheita.add(por(colhedores[0].grupo, -6.45, -8.6, Math.PI / 2), por(colhedores[1].grupo, -7.75, -10.2), por(colhedores[2].grupo, -9.05, -8.2, -Math.PI / 2), b2);
   escravidao.add(colheita);
-  pecas.push({ id: 'escravizados', objeto: colheita, ancora: sobre(colhedores[1]).add(new THREE.Vector3(0, 0.3, 0)) });
+  pecas.push({ id: 'escravizados', objeto: colheita, ancora: sobre(colhedores[1]).add(new THREE.Vector3(0, 0.4, 0)) });
 
   const noTerreiro = new THREE.Group();
-  const rodeiros = [boneco({ pele: PELE_NEGRA[1], camisa: ALGODAO, calca: '#cfc3a8' }), boneco({ pele: PELE_NEGRA[2], camisa: '#cfc3a8', saia: '#d8ccb0', lenco: '#e0d6c0' })];
-  for (const b of rodeiros) {
-    const ro = rodo();
-    ro.rotation.x = 0.6;
-    b.maoD.add(ro);
-    b.bracoD.rotation.x = -0.6;
-    b.bracoE.rotation.x = -0.6;
-  }
-  noTerreiro.add(por(rodeiros[0].grupo, -2.6, -1.1, PARA_FRENTE, 0.14), por(rodeiros[1].grupo, 2.6, -1.4, PARA_TRAS, 0.14));
+  const rodeiros = [homemEscravizado({ pele: PELE_NEGRA[1], chapeu: 'feltro' }), mulherEscravizada({ pele: PELE_NEGRA[2], saia: '#8a5a4a' })];
+  noTerreiro.add(por(rodeiros[0].grupo, -2.6, -1.1, 0, 0.14), por(rodeiros[1].grupo, 2.6, -1.4, Math.PI, 0.14));
   escravidao.add(noTerreiro);
   pecas.push({ id: 'trabalho-terreiro', objeto: noTerreiro, ancora: sobre(rodeiros[0]) });
 
-  const cozinheira = boneco({ pele: PELE_NEGRA[0], camisa: ALGODAO, saia: '#e6ddc8', lenco: corDe('cozinheira') });
+  const cozinheira = mulherEscravizada({
+    pele: PELE_NEGRA[1],
+    corpo: 'gordo',
+    chapeu: 'turbante',
+    saia: '#b5583c',
+    lenco: corDe('cozinheira'),
+    pecas: ['avental', 'colar'],
+    cores: { avental: '#efe6d2', colar: '#c8412f' },
+  });
   const pote = new THREE.Group();
   const barro = new THREE.MeshStandardMaterial({ color: '#a0583a', roughness: 0.8, flatShading: true });
-  pote.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), barro));
-  const boca = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.1, 8), barro);
-  boca.position.y = 0.15;
+  pote.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.19, 1), barro));
+  const boca = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.09, 10), barro);
+  boca.position.y = 0.19;
   pote.add(boca);
-  pote.position.y = 1.33;
-  cozinheira.corpo.add(pote);
-  cozinheira.bracoD.rotation.z = 2.6;
-  escravidao.add(por(cozinheira.grupo, -5.2, -4.4, PARA_FRENTE));
-  pecas.push({ id: 'cozinheira', objeto: cozinheira.grupo, ancora: acima(cozinheira).add(new THREE.Vector3(0, 0.25, 0)) });
+  pote.position.y = 0.15;
+  naCabeca(cozinheira, pote, 0.19, 0.14);
+  escravidao.add(por(cozinheira.grupo, -5.2, -4.4));
+  pecas.push({ id: 'cozinheira', objeto: cozinheira.grupo, ancora: acima(cozinheira, 0.75) });
 
-  const feitor = boneco({ sapato: '#3a2418', pele: '#c08a62', camisa: '#e6e0d0', calca: '#3a3028', mangas: true, chapeu: '#3a2c20' });
-  feitor.bracoD.rotation.x = -0.5;
-  feitor.maoD.add(vara(1.0, '#4a3020'));
-  escravidao.add(por(feitor.grupo, -4.6, 2.9, -0.4, 0.14));
-  pecas.push({ id: 'feitor', objeto: feitor.grupo, ancora: acima(feitor) });
+  const feitor = criarFeitor();
+  comVara(feitor, 1.25, 1.0);
+  escravidao.add(por(feitor.grupo, -4.6, 2.9, 1.2, 0.14));
+  pecas.push({ id: 'feitor', objeto: feitor.grupo, ancora: acima(feitor, 0.6) });
 
-  const tropeiro = boneco({ sapato: '#4a2f1e', pele: '#9a6a48', camisa: '#d8cfb8', calca: '#5a4a38', mangas: true, chapeu: '#5a4630' });
-  tropeiro.bracoD.rotation.x = -0.4;
-  tropeiro.maoD.add(vara(1.2));
-  escravidao.add(por(tropeiro.grupo, -4.4, 12.5, 0));
-  pecas.push({ id: 'tropeiro', objeto: tropeiro.grupo, ancora: acima(tropeiro) });
+  const tropeiro = criarTropeiro();
+  comVara(tropeiro, 1.7, 1.05, '#7a5a3a');
+  escravidao.add(por(tropeiro.grupo, -4.4, 12.5, Math.PI / 2));
+  pecas.push({ id: 'tropeiro', objeto: tropeiro.grupo, ancora: acima(tropeiro, 0.6) });
 
   // Trilha da tropa, chegando à estação.
   const trilha: THREE.Vector2[] = [];
@@ -473,38 +482,43 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
 
   // ----- Depois de 1888 -----
   const familia = new THREE.Group();
-  const pai = boneco({ sapato: '#3a2a20', pele: '#e8c4a0', camisa: '#7a8fa8', calca: '#4a4a52', mangas: true, chapeu: PALHA });
-  const mae = boneco({ pele: '#e8c4a0', camisa: '#e0d6c0', saia: '#8a4a3a', lenco: '#e0d0b0', mangas: true });
-  const filho = boneco({ altura: 1.15, pele: '#f0cca8', camisa: '#c9a04a', calca: '#6a5a48', cabelo: '#6a4a2a' });
-  pai.bracoD.rotation.set(-2.2, 0, 0);
-  pai.bracoE.rotation.set(-1.6, 0, 0);
-  mae.bracoE.rotation.set(-1.9, 0, 0);
-  const b3 = balaio();
-  b3.position.set(0, -0.15, 0.12);
-  filho.maoD.add(b3);
-  filho.bracoD.rotation.x = -0.3;
-  familia.add(por(pai.grupo, -6.45, -8.6, 0), por(mae.grupo, -9.05, -8.2, PARA_ESQUERDA), por(filho.grupo, -7.75, -9.8, PARA_FRENTE));
+  const pai = trabalhadorLivre({ chapeu: 'feltro', pecas: ['bigode', 'bochecha'] });
+  const mae = colona();
+  const filho = filhoDeColono(1.2, '#c9a04a', '#6a4a2a');
+  colhe.push(colhendo(pai), colhendo(mae));
+  const b3 = balaioCheio();
+  b3.scale.setScalar(0.8);
+  b3.position.set(0, 0.62, 0.3);
+  filho.grupo.add(b3);
+  for (const l of ['e', 'd'] as const) filho.segurar(l, filho.grupo, l === 'e' ? 0.18 : -0.18, 0.6, 0.28);
+  familia.add(por(pai.grupo, -6.45, -8.6, Math.PI / 2), por(mae.grupo, -9.05, -8.2, -Math.PI / 2), por(filho.grupo, -7.75, -9.4));
   colonos.add(familia);
   pecas.push({ id: 'colonos', objeto: familia, ancora: sobre(filho).add(new THREE.Vector3(0, 0.6, 0)) });
 
-  const administrador = boneco({ sapato: '#3a2418', pele: '#d8a882', camisa: '#cfd8dc', calca: '#5a5048', mangas: true, chapeu: '#6b5a40' });
-  const caderno = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.04), new THREE.MeshStandardMaterial({ color: '#3a4a6a' }));
-  caderno.position.set(0, -0.05, 0.08);
-  administrador.maoE.add(caderno);
-  administrador.bracoE.rotation.x = -1.1;
-  colonos.add(por(administrador.grupo, 4.6, 3.0, PARA_FRENTE + 0.6, 0.14));
-  pecas.push({ id: 'administrador', objeto: administrador.grupo, ancora: acima(administrador) });
+  const administrador = trabalhadorLivre({
+    pele: '#d8a882',
+    camisa: '#cfd8dc',
+    calca: '#5a5048',
+    chapeu: 'feltro',
+    pecas: ['bigode', 'gravata'],
+    cores: { cabelo: '#3a2a20', chapeu: '#6b5a40' },
+  });
+  const caderno = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.035), new THREE.MeshStandardMaterial({ color: '#3a4a6a' }));
+  caderno.position.set(0.1, 1.08, 0.36);
+  caderno.rotation.x = -0.9;
+  administrador.grupo.add(caderno);
+  administrador.segurar('e', caderno, 0.1, -0.06, -0.02);
+  const lapis = administrador.segurar('d', caderno, -0.04, 0.03, 0.05);
+  administrador.girar('cabeca', 0.3);
+  colonos.add(por(administrador.grupo, 4.6, 3.0, 0.6, 0.14));
+  pecas.push({ id: 'administrador', objeto: administrador.grupo, ancora: acima(administrador, 0.6) });
 
   const camaradas = new THREE.Group();
-  const cam = [boneco({ pele: PELE_NEGRA[3], camisa: '#b8c4a0', calca: '#6a5a48', chapeu: PALHA }), boneco({ pele: '#c8946a', camisa: '#d8b890', calca: '#4a4a52', chapeu: PALHA })];
-  for (const b of cam) {
-    const ro = rodo();
-    ro.rotation.x = 0.6;
-    b.maoD.add(ro);
-    b.bracoD.rotation.x = -0.6;
-    b.bracoE.rotation.x = -0.6;
-  }
-  camaradas.add(por(cam[0].grupo, -2.6, -1.1, PARA_FRENTE, 0.14), por(cam[1].grupo, 2.6, -1.4, PARA_TRAS, 0.14));
+  const cam = [
+    trabalhadorLivre({ pele: PELE_NEGRA[3], camisa: '#b8c4a0', calca: '#6a5a48', chapeu: 'palha', cores: { cabelo: '#1a1411' } }),
+    trabalhadorLivre({ pele: '#c8946a', camisa: '#d8b890', calca: '#4a4a52', chapeu: 'palha', cores: { cabelo: '#2a1e16' } }),
+  ];
+  camaradas.add(por(cam[0].grupo, -2.6, -1.1, 0, 0.14), por(cam[1].grupo, 2.6, -1.4, Math.PI, 0.14));
   colonos.add(camaradas);
   pecas.push({ id: 'camarada', objeto: camaradas, ancora: sobre(cam[0]) });
 
@@ -539,18 +553,15 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   comum.add(por(cao.grupo, 4.4, 5.6, -0.8));
   pecas.push({ id: 'cachorro', objeto: cao.grupo, ancora: new THREE.Vector3(0, 0.75, 0) });
 
-  const quemRoda = [...rodeiros, ...cam];
-  const quemColhe = [colhedores[0], colhedores[2], pai, mae];
+  const rodos = [...rodeiros, ...cam].map(comRodo);
   return {
     pecas,
     animar: (t, mover) => {
       const s = (f: number, fase = 0): number => (mover ? Math.sin(t * f + fase) : 0);
       // Rodo indo e vindo no terreiro; mãos nos galhos do café.
-      quemRoda.forEach((b, i) => {
-        b.bracoD.rotation.x = -0.6 + s(2, i) * 0.3;
-        b.bracoE.rotation.x = -0.6 + s(2, i) * 0.3;
-      });
-      quemColhe.forEach((b, i) => (b.bracoD.rotation.x = -2.0 + s(3, i * 1.7) * 0.35));
+      rodos.forEach((f, i) => f(s(2, i)));
+      colhe.forEach((f, i) => f(s(3, i * 1.7)));
+      lapis.position.x = -0.04 + s(6) * 0.03;
       // Bichos: rabos, cabeças, galinhas ciscando.
       for (const b of [...bois, ...mulas, cav]) b.rabo.rotation.x = s(1.6, b.grupo.position.x) * 0.35;
       cav.cabeca.rotation.z = mover ? -0.25 - Math.max(0, Math.sin(t * 0.5)) * 0.5 : 0;
@@ -559,6 +570,16 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
       cao.rabo.rotation.x = s(12) * 0.5;
     },
   };
+}
+
+/** Balaio com os frutos maduros até a beira. */
+function balaioCheio(): THREE.Group {
+  const g = new THREE.Group();
+  const frutos = new THREE.Mesh(new THREE.IcosahedronGeometry(0.23, 1), material('#b3262e'));
+  frutos.scale.y = 0.4;
+  frutos.position.y = 0.1;
+  g.add(balaio(), frutos);
+  return g;
 }
 
 /** Carro de boi (virado para +x) com sacas de café. Os bois entram depois, em gente(). */
@@ -627,8 +648,9 @@ export function criarFazenda(modelos: Modelos): Fazenda {
     escravidao,
     colonos,
     pecas,
-    animar: (_dt, tempo, mover) => {
+    animar: (dt, tempo, mover) => {
       g.animar(tempo, mover);
+      moverGente(dt, mover);
       eng.roda.rotation.x = mover ? -tempo * 0.8 : 0; // a água cai por cima, vinda da frente
       eng.piloes.forEach((p, i) => {
         const fase = (tempo * 0.8 * 2 + i * 0.5) % 2;
