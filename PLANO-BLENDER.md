@@ -1,13 +1,22 @@
-# Plano: o que falta fazer no Blender
+# Plano: passar tudo para o Blender
 
-Escrito em 18/12/2026. Nada daqui foi feito ainda. Vale para os dois projetos com primeira pessoa
-(`aldeia-indigena` e `fazenda-de-cafe-e-ferrovia`) e serve de modelo para os próximos.
+Escrito em 18/12/2026 e terminado em 20/12/2026: as sete etapas estão no ar nos dois projetos com primeira
+pessoa (`aldeia-indigena` e `fazenda-de-cafe-e-ferrovia`). Fica como modelo para os próximos.
 
-## Como está hoje
+## Como ficou
 
-Já no Blender: o lado de fora das construções (`scripts/blender/fazenda.py` e `aldeia.py`, que geram
-`modelos/construcoes.glb` e `modelos/casas.glb`). O resto é desenhado por código: pessoas, mãos, animais,
-plantas, trem, interiores e objetos.
+Os modelos moram no banco de assets (`complementos/banco-de-assets-3d`), feitos por script em `blender/`, e cada
+projeto leva a sua cópia, montada por `ferramentas/pacote.mjs` (a lista está em `ferramentas/pacotes.json`):
+
+| Arquivo em `modelos/` | O que tem | Etapas |
+|---|---|---|
+| `guarda-roupa.glb`, `movimentos.glb` | Corpo, mãos, roupas, cabelos e movimentos das pessoas | 1 e 2 |
+| `plantas.glb` | Árvores, arbustos, cafezal e roça | 3 |
+| `moveis.glb` | Objetos, móveis, máquinas, trem, canoa e animais | 4 a 7 |
+| `casas.glb`, `construcoes.glb` | O lado de fora das construções | antes do plano |
+
+Continua em código só o que depende de medida ou de movimento: paredes, chão, telhados vistos por dentro, redes,
+rio, arco puxado e fumaça.
 
 ## Ordem
 
@@ -130,6 +139,7 @@ se mexendo. Mesmo jeito das pessoas: formas simples, facetadas, patas com a junt
 ## Regras para todas as etapas
 
 - Pesquisar fotos e textos de várias fontes antes de modelar.
-- Um script por assunto em `scripts/blender/`, usando `lowpoly.py`; nada feito à mão que não dê para gerar de novo.
+- Um script por assunto em `blender/`, no banco de assets; nada feito à mão que não dê para gerar de novo.
 - Tirar do código o desenho antigo assim que o novo entrar.
+- Conferir que nenhum móvel novo fecha uma porta e que dá para chegar a todos os cômodos.
 - Antes de publicar: tipos, build, andar por tudo, celular, tema escuro e capa refeita se a vista de fora mudou.

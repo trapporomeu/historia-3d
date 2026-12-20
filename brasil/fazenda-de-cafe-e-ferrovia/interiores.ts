@@ -18,7 +18,6 @@ import {
   ALGODAO,
   PELE_NEGRA,
   acima,
-  balaio,
   boneco,
   colona,
   damaDeVestido,
@@ -32,6 +31,7 @@ import {
   type Boneco,
 } from './gente';
 import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
+import { movel, pecaDe } from './moveis';
 
 export const OLHOS = 1.6;
 
@@ -329,10 +329,6 @@ export class Obra {
   obstaculos: Ret[] = [];
   /** Tudo o que é "dentro" (cômodos e chãos soltos); um vão de porta fora disso é saída. */
   dentros: Ret[] = [];
-  private matPorta = mat('#5a3a24');
-  private matJanela = new THREE.MeshBasicMaterial({ color: '#e6f0f5' });
-  private matCaixilho = mat('#f2ece0');
-  private matFolha = mat('#2f5a4a');
 
   constructor(public ox: number, public oz: number) {
     this.grupo.position.set(ox, 0, oz);
@@ -429,9 +425,12 @@ export class Obra {
         this.paredes.push(m);
         if (c.barra && y0 === 0) {
           const dentro = lado === 'n' || lado === 'l' ? -1 : 1;
+          // Nos cantos, para na parede vizinha (senão a ponta aparece do lado de fora).
+          const ai = a === de ? a + ESPESSURA : a;
+          const bf = b === ate ? b - ESPESSURA : b;
           const b2 = horizontal
-            ? this.caixa(comp, 0.9, 0.01, c.barra, meio, 0, fixo + dentro * (ESPESSURA / 2 + 0.006))
-            : this.caixa(0.01, 0.9, comp, c.barra, fixo + dentro * (ESPESSURA / 2 + 0.006), 0, meio);
+            ? this.caixa(bf - ai, 0.9, 0.01, c.barra, (ai + bf) / 2, 0, fixo + dentro * (ESPESSURA / 2 + 0.006))
+            : this.caixa(0.01, 0.9, bf - ai, c.barra, fixo + dentro * (ESPESSURA / 2 + 0.006), 0, (ai + bf) / 2);
           this.paredes.push(b2);
         }
       };
@@ -461,54 +460,15 @@ export class Obra {
     return { x: c.x0 + ESPESSURA + afasta, z: centro, vira: Math.PI / 2 };
   }
 
+  /** Janela de guilhotina com as folhas abertas ou (alta) janelinha com grade de madeira. */
   janela(c: Comodo, lado: Lado, centro: number, alta = false): void {
-    const g = new THREE.Group();
-    const l = alta ? 0.6 : 1.0;
-    const a = alta ? 0.4 : 1.6;
-    const y = alta ? 1.9 : 0.85;
-    const luz = new THREE.Mesh(new THREE.PlaneGeometry(l, a), this.matJanela);
-    luz.position.set(0, y + a / 2, 0);
-    g.add(luz);
-    const moldura = (lx: number, ly: number, x: number, yy: number): void => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, 0.06), alta ? this.matPorta : this.matCaixilho);
-      m.position.set(x, yy, 0.02);
-      g.add(m);
-    };
-    moldura(l + 0.16, 0.08, 0, y);
-    moldura(l + 0.16, 0.08, 0, y + a);
-    moldura(0.08, a, -l / 2, y + a / 2);
-    moldura(0.08, a, l / 2, y + a / 2);
-    if (alta) {
-      // Grade de madeira da janelinha.
-      for (const x of [-0.15, 0, 0.15]) moldura(0.04, a, x, y + a / 2);
-    } else {
-      moldura(l, 0.04, 0, y + a * 0.5);
-      moldura(0.04, a, 0, y + a / 2);
-      // Folhas de madeira abertas, encostadas na parede.
-      for (const s of [-1, 1]) {
-        const f = new THREE.Mesh(new THREE.BoxGeometry(l / 2, a, 0.04), this.matFolha);
-        f.position.set(s * (l / 2 + l / 4 + 0.08), y + a / 2, 0.03);
-        g.add(f);
-      }
-    }
     const pos = this.naParede(c, lado, centro, 0.005);
-    this.add(g, pos.x, 0, pos.z, pos.vira);
+    this.add(movel(alta ? 'janela-alta-grade' : 'janela-guilhotina'), pos.x, 0, pos.z, pos.vira);
   }
 
   portaFechada(c: Comodo, lado: Lado, centro: number): void {
-    const g = new THREE.Group();
-    const folha = new THREE.Mesh(new THREE.BoxGeometry(1.3, ALTURA_PORTA, 0.06), this.matPorta);
-    folha.position.y = ALTURA_PORTA / 2;
-    g.add(folha);
-    const almofada = mat('#6a4630');
-    for (const x of [-0.32, 0.32])
-      for (const y of [0.6, 1.6]) {
-        const al = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.7, 0.03), almofada);
-        al.position.set(x, y, 0.04);
-        g.add(al);
-      }
     const pos = this.naParede(c, lado, centro, 0.01);
-    this.add(g, pos.x, 0, pos.z, pos.vira);
+    this.add(movel('porta-almofadada'), pos.x, 0, pos.z, pos.vira);
   }
 
   /** Piso solto (fora de um cômodo), onde dá para andar. */
@@ -547,165 +507,53 @@ export class Obra {
 
 // ---------- Móveis e objetos ----------
 
-/** Cadeira virada para +z; livre = dá para sentar nela (ninguém sentado). */
-export function cadeira(m: THREE.Material, braco = false, livre = true): THREE.Group {
-  const g = new THREE.Group();
+/** Cadeira de palhinha virada para +z; livre = dá para sentar nela (ninguém sentado). */
+export function cadeira(braco = false, livre = true): THREE.Object3D {
+  const g = movel(braco ? 'cadeira-palhinha-braco' : 'cadeira-palhinha');
   if (livre) marcarDescanso(g, 'sentar', 'na cadeira', [0, 0.485, 0.02], [0, 0, 1]);
-  const assento = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.42), m);
-  assento.position.y = 0.46;
-  g.add(assento);
-  for (const [x, z] of [
-    [-0.19, -0.18],
-    [0.19, -0.18],
-    [-0.19, 0.18],
-    [0.19, 0.18],
-  ]) {
-    const perna = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.46, 0.04), m);
-    perna.position.set(x, 0.23, z);
-    g.add(perna);
-  }
-  const encosto = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.55, 0.04), m);
-  encosto.position.set(0, 0.76, -0.2);
-  g.add(encosto);
-  if (braco)
-    for (const x of [-0.22, 0.22]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.4), m);
-      b.position.set(x, 0.66, 0);
-      g.add(b);
-    }
   return g;
 }
 
-export function mesa(l: number, p: number, m: THREE.Material, alt = 0.78): THREE.Group {
+/** Mesa de tábuas (no modelo, 1,40 × 0,80 m), no tamanho pedido; o tampo fica a 0,81 m. */
+export function mesa(l = 1.4, p = 0.8): THREE.Group {
   const g = new THREE.Group();
-  const tampo = new THREE.Mesh(new THREE.BoxGeometry(l, 0.06, p), m);
-  tampo.position.y = alt;
-  g.add(tampo);
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) {
-      const perna = new THREE.Mesh(new THREE.BoxGeometry(0.07, alt, 0.07), m);
-      perna.position.set(sx * (l / 2 - 0.1), alt / 2, sz * (p / 2 - 0.1));
-      g.add(perna);
-    }
+  const m = movel('mesa-rustica');
+  m.scale.set(l / 1.4, 1, p / 0.8);
+  g.add(m);
   return g;
 }
 
-function cama(l: number, p: number, madeira: THREE.Material, colcha: THREE.Material, dossel = false): THREE.Group {
+/** Cama com a cabeceira em -z, no tamanho pedido. Dá para deitar: a cabeça no travesseiro, os pés para +z. */
+function cama(l: number, p: number, colcha: string, dossel = false): THREE.Group {
   const g = new THREE.Group();
-  const estrado = new THREE.Mesh(new THREE.BoxGeometry(l, 0.3, p), madeira);
-  estrado.position.y = 0.3;
-  const colchao = new THREE.Mesh(new THREE.BoxGeometry(l - 0.06, 0.18, p - 0.06), colcha);
-  colchao.position.y = 0.54;
-  const cabeceira = new THREE.Mesh(new THREE.BoxGeometry(l, 1.0, 0.08), madeira);
-  cabeceira.position.set(0, 0.6, -p / 2);
-  const travesseiro = new THREE.Mesh(new THREE.BoxGeometry(l * 0.8, 0.1, 0.35), mat('#f4efe4'));
-  travesseiro.position.set(0, 0.68, -p / 2 + 0.3);
-  g.add(estrado, colchao, cabeceira, travesseiro);
-  // Dá para deitar: a cabeça no travesseiro, os pés para +z.
-  marcarDescanso(g, 'deitar', 'na cama', [0, 0.63, -p / 2 + 0.35], [0, 0, 1]);
-  if (dossel) {
-    for (const sx of [-1, 1])
-      for (const sz of [-1, 1]) {
-        const coluna = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.1, 8), madeira);
-        coluna.position.set((sx * l) / 2, 1.05, (sz * p) / 2);
-        g.add(coluna);
-      }
-    const teto = new THREE.Mesh(new THREE.BoxGeometry(l + 0.1, 0.08, p + 0.1), madeira);
-    teto.position.y = 2.1;
-    g.add(teto);
-  }
-  return g;
+  const [nome, lm, pm] = dossel ? (['cama-dossel', 1.6, 2.0] as const) : l > 1.3 ? (['cama-antiga-casal', 1.5, 1.9] as const) : (['cama-antiga', 1.0, 1.9] as const);
+  const m = movel(nome, { colcha });
+  m.scale.set(l / lm, 1, p / pm);
+  g.add(m);
+  return marcarDescanso(g, 'deitar', 'na cama', [0, 0.63, -p / 2 + 0.35], [0, 0, 1]);
 }
 
-export function bau(m: THREE.Material): THREE.Group {
-  const g = new THREE.Group();
-  const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.5), m);
-  corpo.position.y = 0.25;
-  const tampa = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.9, 12, 1, false, 0, Math.PI), m);
-  tampa.rotation.z = Math.PI / 2;
-  tampa.position.y = 0.5;
-  const ferro = mat('#3a3a3a', { metalness: 0.5, roughness: 0.5 });
-  for (const x of [-0.3, 0.3]) {
-    const cinta = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.52, 0.52), ferro);
-    cinta.position.set(x, 0.26, 0);
-    g.add(cinta);
-  }
-  g.add(corpo, tampa);
-  return g;
+/** Lustre de velas: a origem é o gancho, no teto. */
+export function lustre(): { grupo: THREE.Object3D; chamas: THREE.Object3D[] } {
+  const grupo = movel('lustre-de-velas');
+  return { grupo, chamas: [0, 1, 2, 3, 4, 5].map((i) => pecaDe(grupo, `chama${i}`)) };
 }
 
-function lavatorio(): THREE.Group {
-  const g = mesa(0.5, 0.4, mat('#6a4630'), 0.8);
-  const bacia = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.1, 0.08, 16), mat('#f4f0e8', { roughness: 0.3 }));
-  bacia.position.y = 0.87;
-  const jarro = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.24, 12), mat('#f4f0e8', { roughness: 0.3 }));
-  jarro.position.set(0.12, 0.95, 0.08);
-  g.add(bacia, jarro);
-  return g;
-}
-
-/** Candeeiro de velas pendurado no teto. */
-export function lustre(altura: number): { grupo: THREE.Group; chamas: THREE.Mesh[] } {
-  const g = new THREE.Group();
-  const latao = mat('#b08a3a', { metalness: 0.6, roughness: 0.35 });
-  const corrente = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.9, 4), latao);
-  corrente.position.y = altura - 0.45;
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.025, 6, 24), latao);
-  aro.rotation.x = Math.PI / 2;
-  aro.position.y = altura - 0.9;
-  g.add(corrente, aro);
-  const chamas: THREE.Mesh[] = [];
-  const chama = new THREE.MeshBasicMaterial({ color: '#ffd27a' });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const vela = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6), mat('#f4efe0'));
-    vela.position.set(Math.cos(a) * 0.4, altura - 0.82, Math.sin(a) * 0.4);
-    const ch = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 6), chama);
-    ch.position.set(Math.cos(a) * 0.4, altura - 0.72, Math.sin(a) * 0.4);
-    g.add(vela, ch);
-    chamas.push(ch);
-  }
-  return { grupo: g, chamas };
-}
-
-/** Fogo: lenha cruzada e chamas que tremem, com uma luz laranja. */
-export function fogo(tamanho = 1): { grupo: THREE.Group; chamas: THREE.Mesh[]; luz: THREE.PointLight } {
-  const g = new THREE.Group();
-  const lenha = mat('#4a3020');
-  for (let i = 0; i < 4; i++) {
-    const tora = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * tamanho, 0.05 * tamanho, 0.55 * tamanho, 6), lenha);
-    tora.rotation.set(Math.PI / 2 - 0.25, (i * Math.PI) / 4, 0);
-    tora.position.y = 0.08 * tamanho;
-    g.add(tora);
-  }
-  const brasa = new THREE.Mesh(new THREE.CircleGeometry(0.2 * tamanho, 12), new THREE.MeshBasicMaterial({ color: '#c8461e' }));
-  brasa.rotation.x = -Math.PI / 2;
-  brasa.position.y = 0.01;
-  g.add(brasa);
-  const chamas: THREE.Mesh[] = [];
-  const cores = ['#ffb347', '#ff7a2a', '#ffd27a'];
-  for (let i = 0; i < 3; i++) {
-    const ch = new THREE.Mesh(new THREE.ConeGeometry(0.09 * tamanho, 0.35 * tamanho, 7), new THREE.MeshBasicMaterial({ color: cores[i], transparent: true, opacity: 0.9 }));
-    ch.position.set((i - 1) * 0.06 * tamanho, 0.2 * tamanho, ((i % 2) - 0.5) * 0.06 * tamanho);
-    g.add(ch);
-    chamas.push(ch);
-  }
-  const luz = new THREE.PointLight('#ff9a4a', 2.5 * tamanho, 6, 1.6);
+/** Fogueira no chão: pedras em volta, lenha e chamas que tremem, com uma luz laranja. */
+export function fogueiraDePedras(): { grupo: THREE.Group; chamas: THREE.Object3D[]; luz: THREE.PointLight } {
+  const grupo = new THREE.Group();
+  const m = movel('fogueira');
+  const chamas = [0, 1, 2].map((i) => marcarFogo(pecaDe(m, `chama${i}`), 0.35));
+  const luz = new THREE.PointLight('#ff9a4a', 2.5, 6, 1.6);
   luz.position.y = 0.5;
-  g.add(luz);
-  marcarFogo(g, 0.35 * tamanho);
-  return { grupo: g, chamas, luz };
+  grupo.add(m, luz);
+  return { grupo, chamas, luz };
 }
 
-export function pote(cor = '#a0583a', s = 1): THREE.Group {
-  const g = new THREE.Group();
-  const barro = mat(cor, { roughness: 0.8 });
-  const corpo = new THREE.Mesh(new THREE.SphereGeometry(0.22 * s, 14, 10), barro);
-  corpo.scale.y = 1.15;
-  corpo.position.y = 0.25 * s;
-  const boca = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.13 * s, 0.1 * s, 12), barro);
-  boca.position.y = 0.5 * s;
-  g.add(corpo, boca);
+/** Pote de barro com tampa de madeira. */
+export function pote(s = 1): THREE.Object3D {
+  const g = movel('pote-barro');
+  g.scale.setScalar(s);
   return g;
 }
 
@@ -930,9 +778,6 @@ function casaGrande(): Interior {
   const forro: Revestimento = { mat: mat('#efe8da') };
   const caiado = { mat: mat('#efe9dc') };
   const barraAzul = mat('#7a8fa0');
-  const jacaranda = mat('#4a2c1c', { roughness: 0.5 });
-  const marmore = mat('#f2efe8', { roughness: 0.25 });
-  const veludo = mat('#7a2a30', { roughness: 0.9 });
 
   // Salas da frente
   o.comodo({
@@ -993,31 +838,12 @@ function casaGrande(): Interior {
   });
 
   // ----- Sala de visitas -----
-  const tapete = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), mat('#7a2a30'));
-  tapete.rotation.x = -Math.PI / 2;
-  o.add(tapete, -4.0, 0.006, -2.3);
-  const borda = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.8), mat('#c9a04a'));
-  borda.rotation.x = -Math.PI / 2;
-  o.add(borda, -4.0, 0.008, -2.3);
-
-  const piano = new THREE.Group();
-  const caixa = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 0.6), jacaranda);
-  caixa.position.y = 0.65;
-  const teclado = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.06, 0.28), mat('#f6f2e8', { roughness: 0.3 }));
-  teclado.position.set(0, 0.76, 0.42);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.32), jacaranda);
-  base.position.set(0, 0.7, 0.42);
-  const pretas = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.03, 0.12), mat('#1a1512'));
-  pretas.position.set(0, 0.8, 0.36);
-  const partitura = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.32, 0.01), mat('#f2ead6'));
-  partitura.position.set(0, 1.05, 0.31);
-  partitura.rotation.x = -0.25;
-  piano.add(caixa, teclado, base, pretas, partitura);
+  o.add(movel('tapete-antigo'), -4.0, 0.004, -2.3);
+  const piano = movel('piano-armario');
   o.add(piano, -5.2, 0, -4.05);
   o.obstaculo(-5.2, -4.05, 1.5, 0.95);
   peca('piano', piano, new THREE.Vector3(0, 1.75, 0));
-  const banqueta = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.5, 14), veludo);
-  o.add(banqueta, -5.2, 0.25, -3.2);
+  o.add(movel('banqueta-piano'), -5.2, 0, -3.2);
   const moca = damaDeVestido('#d295ab', '#5a3a22', { altura: 1.58, sentado: 0.5, cores: { sapato: '#e8dcd0' } });
   // Uma mão em cada lado do teclado; os dedos correm as teclas.
   const toca = [moca.segurar('e', moca.grupo, 0.2, 0.85, 0.45), moca.segurar('d', moca.grupo, -0.2, 0.85, 0.45)];
@@ -1025,18 +851,7 @@ function casaGrande(): Interior {
   o.obstaculo(-5.2, -3.2, 0.5, 0.6);
   peca('moca-piano', moca.grupo, acima(moca, 0));
 
-  const sofa = new THREE.Group();
-  const assento = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.45, 0.7), veludo);
-  assento.position.y = 0.3;
-  const costas = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.6, 0.12), jacaranda);
-  costas.position.set(0, 0.75, -0.32);
-  sofa.add(assento, costas);
-  for (const x of [-0.95, 0.95]) {
-    const braco = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.35, 0.7), jacaranda);
-    braco.position.set(x, 0.6, 0);
-    sofa.add(braco);
-  }
-  o.add(virar(sofa, 1, 0), -6.5, 0, -1.2);
+  o.add(virar(movel('sofa-medalhao'), 1, 0), -6.5, 0, -1.2);
   o.obstaculo(-6.5, -1.2, 0.7, 1.9);
   // Borda num bastidor: a mão esquerda segura o aro e a direita puxa a linha.
   const senhora = damaDeVestido('#6a3560', '#2a1a12', { sentado: 0.525 });
@@ -1055,24 +870,7 @@ function casaGrande(): Interior {
   o.add(virar(senhora.grupo, 1, 0), -6.38, 0, -0.9);
   peca('senhora', senhora.grupo, acima(senhora, 0));
 
-  const consolo = new THREE.Group();
-  const tampoM = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.45), marmore);
-  tampoM.position.y = 0.9;
-  consolo.add(tampoM);
-  for (const x of [-0.45, 0.45]) {
-    const perna = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.9, 8), jacaranda);
-    perna.position.set(x, 0.45, 0.1);
-    consolo.add(perna);
-  }
-  const espelho = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.04), mat('#cfd8dc', { metalness: 0.9, roughness: 0.08 }));
-  espelho.position.set(0, 1.75, -0.2);
-  const moldura = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.22, 0.03), mat('#b08a3a', { metalness: 0.6, roughness: 0.35 }));
-  moldura.position.set(0, 1.75, -0.22);
-  consolo.add(moldura, espelho);
-  const castical = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.3, 10), mat('#b08a3a', { metalness: 0.6, roughness: 0.35 }));
-  castical.position.set(0.35, 1.08, 0);
-  consolo.add(castical);
-  o.add(virar(consolo, -1, 0), -1.85, 0, -0.95);
+  o.add(virar(movel('consolo-espelho'), -1, 0), -1.85, 0, -0.95);
   o.obstaculo(-1.85, -0.95, 0.45, 1.1);
   for (const [x, z, dx, dz] of [
     [-2.6, -4.05, 0, 1],
@@ -1082,16 +880,15 @@ function casaGrande(): Interior {
     [-3.6, -0.45, 0, -1],
     [-4.4, -0.45, 0, -1],
   ]) {
-    o.add(virar(cadeira(jacaranda), dx, dz), x, 0, z);
+    o.add(virar(cadeira(), dx, dz), x, 0, z);
     o.obstaculo(x, z, 0.45, 0.45);
   }
-  const lv = lustre(H);
-  o.add(lv.grupo, -4.0, 0, -2.3);
+  const lv = lustre();
+  o.add(lv.grupo, -4.0, H, -2.3);
   peca('sala-visitas', o.rotulo(-4.0, -2.3, 2.0), new THREE.Vector3());
 
   // ----- Sala de entrada -----
-  const sofaE = sofa.clone();
-  sofaE.scale.x = 0.65;
+  const sofaE = movel('sofa-medalhao-pequeno');
   marcarDescanso(sofaE, 'sentar', 'no sofá', [0, 0.53, 0.05], [0, 0, 1]);
   o.add(virar(sofaE, 0, 1), -0.75, 0, -4.05);
   o.obstaculo(-0.75, -4.05, 1.25, 0.7);
@@ -1103,27 +900,16 @@ function casaGrande(): Interior {
     [2.05, -3.4, -1, 0, 0],
     [2.05, -4.0, -1, 0, 0],
   ] as [number, number, number, number, number][]) {
-    o.add(virar(cadeira(jacaranda, br === 1), dx, dz), x, 0, z);
+    o.add(virar(cadeira(br === 1), dx, dz), x, 0, z);
     o.obstaculo(x, z, 0.45, 0.45);
   }
-  const lE = lustre(H);
-  o.add(lE.grupo, 0.5, 0, -2.3);
+  const lE = lustre();
+  o.add(lE.grupo, 0.5, H, -2.3);
   peca('sala-entrada', o.rotulo(0.5, -3.0, 1.9), new THREE.Vector3());
 
   // ----- Escritório -----
-  const escrivaninha = mesa(1.4, 0.7, jacaranda);
-  const papeis = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.01, 0.3), mat('#f2ead6'));
-  papeis.position.set(-0.2, 0.82, 0.05);
-  papeis.rotation.y = 0.2;
-  const tinteiro = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 10), mat('#1a1a2a'));
-  tinteiro.position.set(0.4, 0.84, -0.15);
-  const livroM = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.4), mat('#3a4a2a'));
-  livroM.position.set(0.25, 0.84, 0.1);
-  const amostra = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), mat('#d8c8a0'));
-  amostra.scale.y = 0.7;
-  amostra.position.set(-0.5, 0.88, -0.15);
-  escrivaninha.add(papeis, tinteiro, livroM, amostra);
-  o.add(escrivaninha, 4.8, 0, -3.95);
+  // Escrivaninha com os papéis, o tinteiro, o livro-caixa e uma amostra de café (as gavetas, para o lado dele).
+  o.add(movel('escrivaninha'), 4.8, 0, -3.95);
   o.obstaculo(4.8, -3.95, 1.4, 0.7);
   const fazendeiro = criarFazendeiro({ sentado: 0.485 });
   fazendeiro.girar('tronco', 0.2);
@@ -1134,132 +920,90 @@ function casaGrande(): Interior {
   pena.position.set(0.01, 0.13, 0.02);
   pena.rotation.set(0.2, 0, -0.35);
   escreve.add(pena);
-  o.add(virar(cadeira(jacaranda, true, false), 0, -1), 4.8, 0, -3.1);
+  o.add(virar(cadeira(true, false), 0, -1), 4.8, 0, -3.1);
   o.add(virar(fazendeiro.grupo, 0, -1), 4.8, 0, -3.12);
   o.obstaculo(4.8, -3.1, 0.5, 0.5);
   peca('fazendeiro-escritorio', fazendeiro.grupo, acima(fazendeiro, 0));
-  const estante = new THREE.Group();
-  const fundoE = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.2, 0.4), jacaranda);
-  fundoE.position.y = 1.1;
-  estante.add(fundoE);
-  const coresLivros = ['#6a2a2a', '#2a4a6a', '#4a5a2a', '#7a5a2a', '#3a2a4a'];
-  for (let prat = 0; prat < 4; prat++)
-    for (let k = 0; k < 10; k++) {
-      const lv2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3 + r() * 0.08, 0.26), mat(coresLivros[(k + prat) % 5]));
-      lv2.position.set(-0.55 + k * 0.115, 0.35 + prat * 0.5, 0.1);
-      estante.add(lv2);
-    }
-  o.add(virar(estante, -1, 0), 6.7, 0, -3.6);
+  o.add(virar(movel('estante-livros'), -1, 0), 6.7, 0, -3.6);
   o.obstaculo(6.7, -3.6, 0.4, 1.3);
-  const lEsc = lustre(H);
-  o.add(lEsc.grupo, 4.75, 0, -2.1);
+  // Uma mesinha com um livro e um lampião, que dá para pegar.
+  const mesinha = mesa(0.9, 0.5);
+  const livro = marcarPegavel(movel('livro-antigo'), 'o livro', 'outro');
+  livro.position.set(-0.2, 0.81, 0);
+  livro.rotation.y = 0.3;
+  const lampiao = marcarPegavel(movel('lampiao-querosene'), 'o lampião', 'outro');
+  lampiao.position.set(0.22, 0.81, 0);
+  mesinha.add(livro, lampiao);
+  o.add(virar(mesinha, 0, -1), 4.75, 0, -0.45);
+  o.obstaculo(4.75, -0.45, 0.9, 0.5);
+  const lEsc = lustre();
+  o.add(lEsc.grupo, 4.75, H, -2.1);
   peca('escritorio', o.rotulo(4.75, -1.8, 2.0), new THREE.Vector3());
 
   // ----- Alcovas -----
-  const madeiraClara = mat('#7a5232');
-  const colchaBranca = mat('#f2ece0');
-  o.add(virar(cama(1.6, 2.0, jacaranda, mat('#e8dcc8'), true), 1, 0), 2.6, 0, -6.25);
-  o.obstaculo(2.6, -6.25, 2.0, 1.6);
-  o.add(virar(lavatorio(), -1, 0), 6.6, 0, -5.2);
+  // A cama fica no fundo, com a cabeceira na parede: a porta (à esquerda) tem de ficar livre.
+  o.add(cama(1.6, 2.0, '#e8dcc8', true), 4.3, 0, -6.9);
+  o.obstaculo(4.3, -6.9, 1.6, 2.0);
+  o.add(virar(movel('lavatorio'), -1, 0), 6.6, 0, -5.2);
   o.obstaculo(6.6, -5.2, 0.4, 0.5);
-  o.add(virar(bau(madeiraClara), 0, 1), 5.5, 0, -7.55);
-  o.obstaculo(5.5, -7.55, 0.9, 0.5);
-  o.add(virar(cama(1.0, 1.9, madeiraClara, colchaBranca), 1, 0), -6.35, 0, -5.4);
-  o.add(virar(cama(1.0, 1.9, madeiraClara, colchaBranca), 1, 0), -6.35, 0, -7.1);
+  o.add(movel('bau'), 6.2, 0, -7.55);
+  o.obstaculo(6.2, -7.55, 0.9, 0.5);
+  o.add(virar(cama(1.0, 1.9, '#d9a7a0'), 1, 0), -6.35, 0, -5.4);
+  o.add(virar(cama(1.0, 1.9, '#a9bccb'), 1, 0), -6.35, 0, -7.1);
   o.obstaculo(-6.35, -6.25, 1.9, 3.0);
-  o.add(virar(cama(1.2, 1.9, madeiraClara, mat('#dcd0bc')), 0, 1), -2.0, 0, -7.0);
+  o.add(cama(1.2, 1.9, '#dcd0bc'), -2.0, 0, -7.0);
   o.obstaculo(-2.0, -7.0, 1.2, 1.9);
-  o.add(virar(lavatorio(), 0, 1), -3.2, 0, -4.85);
+  o.add(movel('lavatorio'), -3.2, 0, -4.85);
   o.obstaculo(-3.2, -4.85, 0.5, 0.4);
   // Lamparina na alcova escura.
-  const lamparina = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffd27a' }));
-  o.add(lamparina, -0.9, 0.95, -4.8);
+  const criado = mesa(0.5, 0.4);
+  const lamparina = movel('lamparina');
+  lamparina.position.y = 0.81;
+  criado.add(lamparina);
+  o.add(criado, -0.85, 0, -4.85);
+  o.obstaculo(-0.85, -4.85, 0.5, 0.4);
   peca('alcovas', o.rotulo(-2.0, -5.4, 2.0), new THREE.Vector3());
 
   // ----- Sala de jantar -----
-  const mesaJ = mesa(5.4, 1.2, jacaranda);
-  const toalha = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.02, 1.3), mat('#f6f2ea'));
-  toalha.position.y = 0.815;
-  mesaJ.add(toalha);
+  const mesaJ = new THREE.Group();
+  mesaJ.add(movel('mesa-jantar-antiga'));
   for (let k = 0; k < 6; k++) {
-    const prato = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.02, 16), mat('#ffffff', { roughness: 0.2 }));
-    prato.position.set(-2.2 + k * 0.88, 0.83, k % 2 ? 0.38 : -0.38);
+    const prato = movel('prato-louca');
+    prato.position.set(-2.2 + k * 0.88, 0.826, k % 2 ? 0.38 : -0.38);
     mesaJ.add(marcarPegavel(prato, 'o prato', 'louca'));
   }
-  const fruteira = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.1, 0.15, 16), mat('#d8dde0', { metalness: 0.7, roughness: 0.25 }));
-  fruteira.position.y = 0.9;
+  const fruteira = movel('fruteira');
+  fruteira.position.y = 0.826;
   mesaJ.add(fruteira);
+  for (const x of [-1.32, 1.32]) {
+    const candeeiro = movel('candeeiro-mesa');
+    candeeiro.position.set(x, 0.826, 0);
+    mesaJ.add(candeeiro);
+  }
   o.add(mesaJ, -1.0, 0, -10.5);
   o.obstaculo(-1.0, -10.5, 5.4, 1.2);
   for (let k = 0; k < 9; k++) {
     const x = -1.0 - 2.4 + k * 0.6;
-    o.add(virar(cadeira(jacaranda), 0, -1), x, 0, -9.55);
-    o.add(virar(cadeira(jacaranda), 0, 1), x, 0, -11.45);
+    o.add(virar(cadeira(), 0, -1), x, 0, -9.55);
+    o.add(virar(cadeira(), 0, 1), x, 0, -11.45);
   }
   o.obstaculo(-1.0, -9.55, 5.4, 0.45);
   o.obstaculo(-1.0, -11.45, 5.4, 0.45);
-  const consoloJ = consolo.clone();
-  o.add(virar(consoloJ, 0, -1), -4.6, 0, -8.35);
+  o.add(virar(movel('consolo-espelho'), 0, -1), -4.6, 0, -8.35);
   o.obstaculo(-4.6, -8.35, 1.1, 0.45);
-  const cristaleira = new THREE.Group();
-  const corpoC = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.1, 0.45), jacaranda);
-  corpoC.position.y = 1.05;
-  const vidro = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.1, 0.02), mat('#cfe0e6', { transparent: true, opacity: 0.35, roughness: 0.05 }));
-  vidro.position.set(0, 1.45, 0.235);
-  cristaleira.add(corpoC, vidro);
-  for (let k = 0; k < 5; k++) {
-    const louca = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.16, 10), mat('#ffffff', { roughness: 0.2 }));
-    louca.position.set(-0.45 + k * 0.22, 1.25, 0.12);
-    cristaleira.add(louca);
-  }
-  o.add(virar(cristaleira, 0, -1), 3.2, 0, -8.35);
+  o.add(virar(movel('cristaleira'), 0, -1), 3.2, 0, -8.35);
   o.obstaculo(3.2, -8.35, 1.4, 0.45);
   // Oratório: armário com portas abertas e imagens de santos.
-  const oratorio = new THREE.Group();
-  const caixaO = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.4, 0.45), mat('#6a3a5a'));
-  caixaO.position.y = 1.3;
-  const pe = mesa(0.8, 0.45, jacaranda, 0.6);
-  const fundoO = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.2, 0.02), mat('#c9a04a', { metalness: 0.5, roughness: 0.4 }));
-  fundoO.position.set(0, 1.3, 0.2);
-  oratorio.add(pe, caixaO, fundoO);
-  for (const [x, cor] of [
-    [-0.2, '#3a5a8a'],
-    [0, '#8a2a2a'],
-    [0.2, '#4a6a3a'],
-  ] as [number, string][]) {
-    const santo = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.3, 8), mat(cor));
-    santo.position.set(x, 0.85, 0.24);
-    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat('#e8c8a0'));
-    cabeca.position.set(x, 1.04, 0.24);
-    oratorio.add(santo, cabeca);
-  }
-  for (const s of [-1, 1]) {
-    const porta = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.4, 0.03), mat('#6a3a5a'));
-    porta.position.set(s * 0.62, 1.3, 0.4);
-    porta.rotation.y = s * 0.9;
-    oratorio.add(porta);
-  }
+  const oratorio = movel('oratorio');
   o.add(virar(oratorio, -1, 0), 6.6, 0, -12.2);
   o.obstaculo(6.6, -12.2, 0.6, 1.3);
   peca('oratorio', oratorio, new THREE.Vector3(0, 2.4, 0));
-  const lJ = lustre(H);
-  o.add(lJ.grupo, -1.0, 0, -10.5);
+  const lJ = lustre();
+  o.add(lJ.grupo, -1.0, H, -10.5);
   peca('sala-jantar', o.rotulo(-1.0, -10.5, 2.1), new THREE.Vector3());
 
   const mucama = mulherEscravizada({ pele: PELE_NEGRA[0], blusa: '#f2ece0', saia: '#cfc6b4', lenco: '#f7f3ea', pecas: ['avental'], cores: { avental: '#fbf8f1' } });
-  const prata = mat('#d8dde0', { metalness: 0.7, roughness: 0.25 });
-  const bandeja = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.025, 0.3), prata);
-  const bule = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075, 1), prata);
-  bule.position.set(0.08, 0.08, 0);
-  const tampaBule = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.05, 8), prata);
-  tampaBule.position.set(0.08, 0.17, 0);
-  bandeja.add(bule, tampaBule);
-  for (const x of [-0.06, -0.15]) {
-    const xicara = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.05, 10), mat('#f6f2e8'));
-    xicara.position.set(x, 0.04, 0.03);
-    bandeja.add(xicara);
-  }
-  naFrente(mucama, bandeja, 1.0, 0.36, 0.21);
+  naFrente(mucama, movel('bandeja-cafe'), 1.0, 0.36, 0.21);
   esc.add(virar(mucama.grupo, -1, 0));
   mucama.grupo.position.set(2.5, 0, -10.6);
   o.obstaculo(2.5, -10.6, 0.5, 0.5);
@@ -1288,46 +1032,33 @@ function casaGrande(): Interior {
 
   // ----- Cozinha -----
   const fogao = new THREE.Group();
-  const corpoF = new THREE.Mesh(caixaComTextura(2.4, 0.85, 0.9, 1.0), mat('#ffffff', { map: TIJOLO }));
-  corpoF.position.y = 0.425;
-  const chapa = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.04, 0.8), mat('#2a2622', { metalness: 0.4, roughness: 0.6 }));
-  chapa.position.y = 0.87;
-  const boca = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ color: '#ff8a3a' }));
-  boca.position.set(-0.5, 0.3, 0.456);
-  const chamine = new THREE.Mesh(caixaComTextura(0.7, 2.3, 0.6, 1.0), mat('#ffffff', { map: TIJOLO }));
-  chamine.position.set(0.7, 2.05, -0.15);
-  fogao.add(corpoF, chapa, boca, chamine);
-  for (const [x, s] of [
-    [-0.6, 1],
-    [0.1, 0.8],
-  ]) {
-    const panela = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.17 * s, 0.25 * s, 14), mat('#2a2622', { metalness: 0.5, roughness: 0.5 }));
-    panela.position.set(x, 0.89 + 0.125 * s, 0.05);
-    fogao.add(panela);
-  }
+  fogao.add(movel('fogao-lenha'));
   const luzF = new THREE.PointLight('#ff9a4a', 1.6, 5, 1.6);
   luzF.position.set(-0.5, 0.6, 0.9);
   fogao.add(luzF);
   o.add(fogao, 4.3, 0, -16.4);
   o.obstaculo(4.3, -16.4, 2.4, 0.9);
   peca('cozinha-casa', fogao, new THREE.Vector3(-0.5, 2.5, 0.6));
-  const mesaC = mesa(1.4, 0.8, madeiraClara);
-  const gamela = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.15, 0.12, 14, 1, true), madeiraClara);
-  gamela.position.set(0.2, 0.86, 0);
+  const mesaC = mesa();
+  const gamela = movel('gamela');
+  gamela.position.set(0.3, 0.81, 0);
   mesaC.add(gamela);
+  for (const [x, z] of [
+    [-0.12, 0.2],
+    [-0.28, 0.24],
+  ]) {
+    const caneca = marcarPegavel(movel('caneca-lata'), 'a caneca', 'outro');
+    caneca.position.set(x, 0.81, z);
+    mesaC.add(caneca);
+  }
   o.add(mesaC, 3.0, 0, -14.1);
   o.obstaculo(3.0, -14.1, 1.4, 0.8);
+  o.add(movel('pilao-de-mao'), 2.45, 0, -16.55, 2.2);
+  o.obstaculo(2.45, -16.55, 0.45, 0.45);
   o.add(pote(), 6.45, 0, -13.6);
-  o.add(pote('#8a4a30', 0.8), 6.5, 0, -14.2);
+  o.add(pote(0.8), 6.5, 0, -14.2);
   o.obstaculo(6.45, -13.9, 0.5, 1.0);
-  const lenha = new THREE.Group();
-  for (let k = 0; k < 9; k++) {
-    const tora = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), mat('#6a4a30'));
-    tora.rotation.x = Math.PI / 2;
-    tora.position.set((k % 3) * 0.13, 0.06 + Math.floor(k / 3) * 0.11, 0);
-    lenha.add(tora);
-  }
-  o.add(lenha, 6.1, 0, -16.5);
+  o.add(movel('lenha-empilhada'), 6.1, 0, -16.5);
   const cozinheira = mulherEscravizada({
     pele: PELE_NEGRA[1],
     corpo: 'gordo',
@@ -1406,10 +1137,11 @@ function senzala(): Interior {
     const x = s * 5.3;
     const vizinho: Comodo = { x0: x - 2.65, x1: x + 2.65, z0: -5.3, z1: 0, altura: H, parede: { mat: taipa }, piso: terra, teto: telhas };
     o.caixa(5.3, H, ESPESSURA, taipa, x, 0, -ESPESSURA / 2);
-    const porta = new THREE.Mesh(new THREE.BoxGeometry(1.0, ALTURA_PORTA, 0.06), mat('#4a3222'));
-    o.add(porta, x, ALTURA_PORTA / 2, 0.03);
-    const tranca = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.05), mat('#3a3a3a', { metalness: 0.6 }));
-    o.add(tranca, x + 0.3, 1.1, 0.08);
+    const porta = movel('porta-almofadada');
+    porta.scale.x = 0.8;
+    o.add(porta, x, 0, 0.01);
+    const tranca = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.07, 0.05), mat('#3a3a3a', { metalness: 0.6, flatShading: true }));
+    o.add(tranca, x, 1.1, 0.12);
     void vizinho;
   }
   // Varanda corrida na frente dos quartos.
@@ -1450,45 +1182,23 @@ function senzala(): Interior {
   o.add(casa, -6, 0, 42);
 
   // ----- Dentro do quarto -----
-  const pedras = new THREE.Group();
-  for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * Math.PI * 2;
-    const pedra = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1, 0), mat('#7a7068'));
-    pedra.position.set(Math.cos(a) * 0.42, 0.06, Math.sin(a) * 0.42);
-    pedras.add(pedra);
-  }
-  const f = fogo(1);
-  const fogueira = new THREE.Group();
-  fogueira.add(pedras, f.grupo);
-  // Panela de barro sobre três pedras.
-  const panela = pote('#5a3a2a', 0.7);
-  panela.position.set(0.0, 0.12, 0.0);
-  panela.scale.set(1, 0.7, 1);
-  fogueira.add(marcarPegavel(panela, 'a panela de barro', 'barro'));
+  const f = fogueiraDePedras();
+  const fogueira = f.grupo;
+  // Panela de barro sobre a lenha.
+  const panela = marcarPegavel(movel('panela-barro'), 'a panela de barro', 'barro');
+  panela.position.y = 0.2;
+  fogueira.add(panela);
   o.add(fogueira, 0, 0, -2.9);
   o.obstaculo(0, -2.9, 1.0, 1.0);
   peca('fogo-senzala', fogueira, new THREE.Vector3(0, 1.3, 0));
 
   const esteiras = new THREE.Group();
-  const palha = mat('#c9b07a');
-  const listra = mat('#a8884e');
   for (const [x, z, vira] of [
     [-1.95, -3.2, 0],
     [1.95, -2.2, 0],
     [1.9, -4.5, Math.PI / 2],
   ] as [number, number, number][]) {
-    const e = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.02, 1.9), palha);
-    base.position.y = 0.01;
-    e.add(base);
-    for (let k = 0; k < 6; k++) {
-      const li = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.022, 0.05), listra);
-      li.position.set(0, 0.012, -0.8 + k * 0.32);
-      e.add(li);
-    }
-    const coberta2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), mat('#8a6a5a'));
-    coberta2.position.set(0, 0.06, 0.6);
-    e.add(coberta2);
+    const e = movel('esteira-de-palha');
     e.position.set(x, 0, z);
     e.rotation.y = vira;
     esteiras.add(e);
@@ -1499,30 +1209,9 @@ function senzala(): Interior {
   peca('esteiras', esteiras, new THREE.Vector3(-1.95, 0.9, -3.2));
 
   const achados = new THREE.Group();
-  const caixote = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.4), madeira);
-  caixote.position.y = 0.175;
-  achados.add(caixote);
-  const barro = mat('#9a5a3a', { roughness: 0.7 });
-  const fornilho = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.06, 10), barro);
-  fornilho.position.set(-0.1, 0.39, 0);
-  const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 6), mat('#6a4a30'));
-  haste.rotation.z = Math.PI / 2;
-  haste.position.set(0.0, 0.37, 0);
-  achados.add(fornilho, haste);
-  const coresContas = ['#2a5a9a', '#e8e0cf', '#b03a2a', '#2a5a9a', '#e8e0cf', '#b03a2a'];
-  for (let k = 0; k < 18; k++) {
-    const a = (k / 18) * Math.PI * 2;
-    const conta = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), mat(coresContas[k % 6], { roughness: 0.3 }));
-    conta.position.set(0.12 + Math.cos(a) * 0.08, 0.36, 0.06 + Math.sin(a) * 0.06);
-    achados.add(conta);
-  }
-  for (const x of [-0.15, -0.05]) {
-    const moeda = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.005, 12), mat('#8a6a3a', { metalness: 0.7, roughness: 0.4 }));
-    moeda.position.set(x, 0.355, 0.13);
-    achados.add(moeda);
-  }
-  const cabaca = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), mat('#b08a4a'));
-  cabaca.position.set(0.45, 0.14, -0.1);
+  achados.add(movel('achados-senzala'));
+  const cabaca = marcarPegavel(movel('cabaca'), 'a cabaça', 'outro');
+  cabaca.position.set(0.45, 0, -0.1);
   achados.add(cabaca);
   o.add(achados, -2.15, 0, -0.9);
   o.obstaculo(-2.15, -0.9, 0.5, 0.4);
@@ -1556,8 +1245,8 @@ function senzala(): Interior {
     [-0.95, -2.5],
     [0.95, -3.4],
   ]) {
-    const toco = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.3, 10), madeira);
-    toco.position.set(x, 0.15, z);
+    const toco = movel('toco-de-sentar');
+    toco.position.set(x, 0, z);
     familia.add(toco);
     o.obstaculo(x, z, 0.6, 0.6);
   }
@@ -1634,12 +1323,12 @@ function casaColono(): Interior {
   for (const s of [-1, 1]) {
     const agua = new THREE.Mesh(planoComTextura(8.4, comprimento, 1.0), telhasM);
     agua.rotation.order = 'YXZ';
-    agua.rotation.x = Math.PI / 2 - s * inclinacao;
+    agua.rotation.x = Math.PI / 2 + s * inclinacao;
     agua.position.set(0, (cume + H) / 2 + 0.02, -meia + (s * meia) / 2);
     telhado.add(agua);
     for (let k = 0; k < 14; k++) {
       const caibro = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, comprimento), madeira);
-      caibro.rotation.x = -s * inclinacao;
+      caibro.rotation.x = s * inclinacao;
       caibro.position.set(-3.9 + k * 0.6, (cume + H) / 2 - 0.05, -meia + (s * meia) / 2);
       telhado.add(caibro);
     }
@@ -1663,47 +1352,34 @@ function casaColono(): Interior {
   peca('telhado-colono', telhado, new THREE.Vector3(-1.5, 3.4, -1.75));
 
   // ----- Sala -----
-  const mesaS = mesa(1.6, 0.8, madeira);
-  const pao = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 6), mat('#c9944a'));
-  pao.scale.y = 0.55;
-  pao.position.set(-0.4, 0.84, 0);
-  const jarra = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.2, 10), mat('#d8d0c0'));
-  jarra.position.set(0.3, 0.9, -0.1);
-  mesaS.add(pao, jarra);
+  const mesaS = mesa(1.6, 0.8);
+  const pao = movel('pao');
+  pao.position.set(-0.4, 0.81, 0);
+  const jarra = movel('jarra-louca');
+  jarra.position.set(0.3, 0.81, -0.1);
+  const canecaS = marcarPegavel(movel('caneca-lata'), 'a caneca', 'outro');
+  canecaS.position.set(0.55, 0.81, -0.22);
+  mesaS.add(pao, jarra, canecaS);
   o.add(mesaS, -2.2, 0, -1.9);
   o.obstaculo(-2.2, -1.9, 1.6, 0.8);
   for (const z of [-1.2, -2.6]) {
-    const banco = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.3), madeira);
-    banco.position.set(-2.2, 0.45, z);
-    o.grupo.add(banco);
+    const banco = o.add(movel('banco-comprido'), -2.2, 0, z);
     // De frente para a mesa; no banco de cá, o pai já ocupa a ponta da esquerda.
-    if (z < -2) marcarDescanso(banco, 'sentar', 'no banco', [0, 0.025, 0], [0, 0, 1]);
-    else marcarDescanso(banco, 'sentar', 'no banco', [0.4, 0.025, 0], [0, 0, -1]);
-    for (const x of [-0.6, 0.6]) {
-      const perna = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.25), madeira);
-      perna.position.set(-2.2 + x, 0.225, z);
-      o.grupo.add(perna);
-    }
+    if (z < -2) marcarDescanso(banco, 'sentar', 'no banco', [0, 0.475, 0], [0, 0, 1]);
+    else marcarDescanso(banco, 'sentar', 'no banco', [0.4, 0.475, 0], [0, 0, -1]);
   }
   o.obstaculo(-2.2, -1.9, 1.5, 1.7);
   const pai = trabalhadorLivre({ camisa: '#7a8fa8', calca: '#4a4a52', sentado: 0.475, pecas: ['bigode', 'bochecha'] });
-  const caneca = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.1, 10), mat('#e8e0d0'));
-  caneca.position.set(-0.14, 0.86, 0.43);
+  const caneca = movel('caneca-lata');
+  caneca.position.set(-0.14, 0.81, 0.43);
   pai.grupo.add(caneca);
-  pai.segurar('d', caneca, -0.05, 0, -0.02);
+  pai.segurar('d', caneca, -0.05, 0.05, -0.02);
   pai.segurar('e', pai.grupo, 0.18, 0.84, 0.42);
   col.add(virar(pai.grupo, 0, -1));
   pai.grupo.position.set(-2.5, 0, -1.2);
   peca('pai-colono', pai.grupo, acima(pai, 0));
   // Imagem de santo e lamparina numa prateleira.
-  const prateleira = new THREE.Group();
-  const tabua = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.2), madeira);
-  const quadro = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.4, 0.02), mat('#3a5a8a'));
-  quadro.position.set(-0.1, 0.3, -0.06);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffd27a' }));
-  lamp.position.set(0.18, 0.06, 0);
-  prateleira.add(tabua, quadro, lamp);
-  o.add(virar(prateleira, 1, 0), -3.85, 1.6, -1.9);
+  o.add(virar(movel('prateleira-do-santo'), 1, 0), -4 + ESPESSURA, 1.6, -1.9);
   const criancas = new THREE.Group();
   const filhos = [
     filhoDeColono(1.15, '#c9a04a', '#6a4a2a', false, { movimento: 'pular' }),
@@ -1721,36 +1397,20 @@ function casaColono(): Interior {
 
   // ----- Cozinha -----
   const fogao = new THREE.Group();
-  const corpoF = new THREE.Mesh(caixaComTextura(0.8, 0.8, 1.6, 1.0), mat('#ffffff', { map: TIJOLO }));
-  corpoF.position.y = 0.4;
-  const chapa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 1.5), mat('#2a2622', { metalness: 0.4 }));
-  chapa.position.y = 0.82;
-  const chamine = new THREE.Mesh(caixaComTextura(0.5, 2.3, 0.5, 1.0), mat('#ffffff', { map: TIJOLO }));
-  chamine.position.set(0.1, 1.95, -0.5);
-  const boca = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), new THREE.MeshBasicMaterial({ color: '#ff8a3a' }));
-  boca.rotation.y = -Math.PI / 2;
-  boca.position.set(-0.405, 0.3, 0.3);
-  const caldeirao = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.3, 14), mat('#2a2622', { metalness: 0.5, roughness: 0.5 }));
-  caldeirao.position.set(0, 0.99, 0.3);
-  const polentaNaPanela = new THREE.Mesh(new THREE.CircleGeometry(0.22, 14), mat('#e8c24a'));
-  polentaNaPanela.rotation.x = -Math.PI / 2;
-  polentaNaPanela.position.set(0, 1.12, 0.3);
-  fogao.add(corpoF, chapa, chamine, boca, caldeirao, polentaNaPanela);
+  fogao.add(movel('fogao-lenha-pequeno'));
   const luzF = new THREE.PointLight('#ff9a4a', 1.4, 4, 1.6);
   luzF.position.set(-0.8, 0.5, 0.3);
   fogao.add(luzF);
   o.add(fogao, 3.45, 0, -1.6);
   o.obstaculo(3.45, -1.6, 0.8, 1.6);
   peca('cozinha-colono', fogao, new THREE.Vector3(0, 2.3, 0.3));
-  const mesaC = mesa(0.9, 0.6, madeira);
-  const tabuaP = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 20), mat('#a07850'));
-  tabuaP.position.y = 0.8;
-  const polenta = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.08, 20), mat('#e8c24a'));
-  polenta.position.y = 0.86;
-  mesaC.add(tabuaP, polenta);
+  const mesaC = mesa(0.9, 0.6);
+  const polenta = movel('tabua-polenta');
+  polenta.position.y = 0.81;
+  mesaC.add(polenta);
   o.add(mesaC, 0.9, 0, -0.75);
   o.obstaculo(0.9, -0.75, 0.9, 0.6);
-  o.add(pote('#a0583a', 0.9), 0.5, 0, -3.0);
+  o.add(pote(0.9), 0.5, 0, -3.0);
   o.obstaculo(0.5, -3.0, 0.5, 0.5);
   const maeC = colona();
   const mexe = mexendo(maeC, 0.74, 1.12);
@@ -1760,16 +1420,17 @@ function casaColono(): Interior {
   peca('mae-colona', maeC.grupo, acima(maeC, 0.25));
 
   // ----- Quartos -----
-  o.add(virar(cama(1.5, 1.9, madeira, mat('#d8c8a8')), 1, 0), -3.0, 0, -5.0);
+  o.add(virar(cama(1.5, 1.9, '#c98f6a'), 1, 0), -3.0, 0, -5.0);
   o.obstaculo(-3.0, -5.0, 1.9, 1.5);
-  const bauC = bau(mat('#5a4a3a'));
-  o.add(virar(bauC, 0, 1), -1.0, 0, -6.05);
+  o.add(movel('bau'), -1.0, 0, -6.05);
   o.obstaculo(-1.0, -6.05, 0.9, 0.5);
-  o.add(virar(cama(0.9, 1.7, madeira, mat('#c9b8a0')), -1, 0), 3.3, 0, -4.4);
-  o.add(virar(cama(0.9, 1.7, madeira, mat('#b8c0a8')), -1, 0), 3.3, 0, -5.6);
+  o.add(virar(cama(0.9, 1.7, '#d8b56a'), -1, 0), 3.3, 0, -4.4);
+  o.add(virar(cama(0.9, 1.7, '#8fae9a'), -1, 0), 3.3, 0, -5.6);
   o.obstaculo(3.3, -5.0, 1.7, 2.3);
-  const cesto = balaio();
-  o.add(cesto, 0.6, 0.11, -6.0);
+  o.add(marcarPegavel(movel('balaio'), 'o balaio', 'palha'), 0.6, 0, -6.0);
+  // A enxada da roça, encostada na parede.
+  const enxada = o.add(marcarPegavel(movel('enxada'), 'a enxada', 'madeira'), 1.15, 0.76, -6.28);
+  enxada.rotation.x = -0.12;
   peca('quarto-colono', o.rotulo(-2.0, -4.8, 2.0), new THREE.Vector3());
 
   return {

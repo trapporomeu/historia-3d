@@ -14,7 +14,9 @@
  */
 import * as THREE from 'three';
 import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
-import { acima, arara, arco, crianca, homemDoXingu, mulherDoXingu, type Boneco } from './gente';
+import { acima, arco, bicho, crianca, homemDoXingu, mulherDoXingu, type Boneco } from './gente';
+import type { Modelos } from './modelos';
+import { movel, pecaDe } from './moveis';
 import { parte } from './partes';
 import { criarRede } from './rede';
 import { OLHOS, type Lugar } from './primeira-pessoa';
@@ -135,7 +137,8 @@ function naParede(phi: number, y: number, recuo = 0): THREE.Vector3 {
 }
 
 /** Rede de algodão entre dois pontos, com a barriga caída. */
-export function criarCasaXinguana(): Interior {
+/** `casas`: os modelos da maquete, que em tamanho real são as outras casas da roda, vistas pela porta. */
+export function criarCasaXinguana(casas: Modelos): Interior {
   const grupo = new THREE.Group();
   grupo.position.set(OX, 0, OZ);
   const pecas: PecaPronta[] = [];
@@ -245,28 +248,22 @@ export function criarCasaXinguana(): Interior {
   grupo.add(fora);
   // A praça fica na frente (+z). As outras casas da roda, viradas para o centro dela.
   const PRACA = 48;
-  const casaFora = new THREE.LatheGeometry(perfil(0, 1, B, 12), 28);
-  const matFora = mat('#ffffff', { map: SAPE_FORA, flatShading: false, color: '#e6d3a8' });
-  const matPortaFora = mat('#3a2a1c');
   const total = 11;
   for (let i = 1; i < total; i++) {
     const ang = -Math.PI / 2 + (i / total) * Math.PI * 2;
-    const g = new THREE.Group();
-    const m = new THREE.Mesh(casaFora, matFora);
-    m.scale.x = ESTICA;
-    const porta = new THREE.Mesh(new THREE.BoxGeometry(MEIA_PORTA * 2, ALTURA_PORTA, 0.2), matPortaFora);
-    porta.position.set(0, ALTURA_PORTA / 2, B * 0.97);
-    g.add(m, porta);
+    const g = casas('casa-comunal'); // 6 m de ponta a ponta na maquete
+    g.scale.set(COMPRIMENTO / 5.97, ALTURA / 3.02, LARGURA / 3.68);
     g.position.set(Math.cos(ang) * PRACA, 0, PRACA + Math.sin(ang) * PRACA);
     g.rotation.y = Math.atan2(-Math.cos(ang), -Math.sin(ang));
     g.traverse((o) => (o.raycast = () => {}));
     grupo.add(g);
   }
   // A casa das flautas, no meio da praça.
-  const flautas = new THREE.Mesh(new THREE.LatheGeometry(perfil(0, 1, 2.4, 10), 20), mat('#ffffff', { map: SAPE_FORA, flatShading: false, color: '#c9a466' }));
-  flautas.scale.set(1.5, 0.6, 1);
+  const flautas = casas('casa-flautas');
+  flautas.scale.setScalar(2.3);
+  flautas.rotation.y = Math.PI / 2;
   flautas.position.set(0, 0, PRACA);
-  flautas.raycast = () => {};
+  flautas.traverse((o) => (o.raycast = () => {}));
   grupo.add(flautas);
 
   // ---------- Redes, nas duas pontas, do tronco do meio até os mourões da beirada ----------
@@ -299,13 +296,12 @@ export function criarCasaXinguana(): Interior {
   const centro = new THREE.Group();
   grupo.add(centro);
   // Esteiras no chão.
-  const matEsteira = mat('#c8a465');
   for (const [x, z, giro] of [
     [2.6, 0.2, 0.1],
     [-2.4, 0.6, -0.15],
   ]) {
-    const e = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.02, 1.1), matEsteira);
-    e.position.set(x, 0.012, z);
+    const e = movel('esteira-de-buriti');
+    e.position.set(x, 0.004, z);
     e.rotation.y = giro;
     centro.add(e);
     // Na outra brincam as crianças.
@@ -315,28 +311,10 @@ export function criarCasaXinguana(): Interior {
 
   // Torrador de beiju: a chapa de barro sobre três suportes em cone, com o fogo embaixo.
   const torrador = new THREE.Group();
-  const matBarro = mat('#6e4a33');
-  const chapa = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.06, 28), matBarro);
-  chapa.position.y = 0.46;
-  const beiju = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.02, 24), mat('#efe3c4', { flatShading: false }));
-  beiju.position.y = 0.5;
-  torrador.add(chapa, beiju);
-  for (let k = 0; k < 3; k++) {
-    const a = (k / 3) * Math.PI * 2 + 0.3;
-    const suporte = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 7), matBarro);
-    suporte.position.set(Math.cos(a) * 0.5, 0.22, Math.sin(a) * 0.5);
-    torrador.add(suporte);
-  }
-  const brasa = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.3, 7), mat('#ffb347', { emissive: '#ff7a1a', emissiveIntensity: 1 }));
-  brasa.position.y = 0.15;
-  const matLenha = mat('#4a3524');
-  for (let k = 0; k < 3; k++) {
-    const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 5), matLenha);
-    l.rotation.set(Math.PI / 2, 0, k * 1.05);
-    l.position.y = 0.06;
-    torrador.add(l);
-  }
-  torrador.add(brasa);
+  const fogo = movel('fogueira');
+  fogo.scale.setScalar(0.82);
+  const chamas = [0, 1, 2].map((k) => pecaDe(fogo, `chama${k}`));
+  torrador.add(movel('torrador-de-beiju'), fogo);
   const luzFogo = new THREE.PointLight('#ffa860', 2.2, 9, 1.6);
   luzFogo.position.y = 0.9;
   torrador.add(luzFogo);
@@ -348,26 +326,16 @@ export function criarCasaXinguana(): Interior {
 
   // Panelas grandes de barro.
   const panelas = new THREE.Group();
-  const panela = (raio: number, alt: number, cor: string): THREE.Group => {
-    const g = new THREE.Group();
-    const pts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 8; i++) {
-      const s = i / 8;
-      pts.push(new THREE.Vector2(raio * (0.55 + 0.45 * Math.sin(s * Math.PI * 0.85 + 0.25)), alt * s));
-    }
-    pts.push(new THREE.Vector2(pts[8].x * 1.06, alt + 0.02));
-    const corpo = new THREE.Mesh(new THREE.LatheGeometry(pts, 18), mat(cor, { side: THREE.DoubleSide }));
-    g.add(corpo);
-    return g;
-  };
-  for (const [x, z, r0, a0, cor] of [
-    [0, 0, 0.55, 0.42, '#7a3e26'],
-    [0.95, 0.35, 0.42, 0.36, '#5a3a2a'],
-    [0.25, 0.95, 0.36, 0.3, '#8a4a2e'],
-    [-0.75, 0.6, 0.28, 0.26, '#6e4a33'],
+  for (const [nome, x, z, tam] of [
+    ['panela-waura', 0, 0, 1],
+    ['panela-waura', 0.95, 0.35, 0.76],
+    ['panela-waura', 0.25, 0.95, 0.64],
+    ['panela-bicho', -0.75, 0.6, 1.3],
   ] as const) {
-    const p = panela(r0, a0, cor);
+    const p = movel(nome);
+    p.scale.setScalar(tam);
     p.position.set(x, 0, z);
+    p.rotation.y = x * 2;
     panelas.add(marcarPegavel(p, 'a panela de barro', 'barro'));
   }
   panelas.position.set(2.5, 0, -2.9);
@@ -376,35 +344,13 @@ export function criarCasaXinguana(): Interior {
 
   // Mandioca e polvilho guardados: cesto de raízes e um cesto alto de polvilho.
   const mandioca = new THREE.Group();
-  const matCesto = mat('#a7793f', { side: THREE.DoubleSide });
-  const cesto = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.55, 12, 1, true), matCesto);
-  cesto.position.y = 0.28;
-  const fundo = new THREE.Mesh(new THREE.CircleGeometry(0.3, 12), matCesto);
-  fundo.rotation.x = -Math.PI / 2;
-  fundo.position.y = 0.01;
-  mandioca.add(cesto, fundo);
-  const matRaiz = mat('#8a5a34');
-  let sem = 5;
-  const rr = (): number => ((sem = (sem * 16807) % 2147483647) - 1) / 2147483646;
-  for (let k = 0; k < 9; k++) {
-    const raiz = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.4, 3, 6), matRaiz);
-    raiz.position.set((rr() - 0.5) * 0.45, 0.5 + rr() * 0.12, (rr() - 0.5) * 0.45);
-    raiz.rotation.set(Math.PI / 2 + (rr() - 0.5), rr() * 3, 0);
-    mandioca.add(raiz);
-  }
-  // Raízes soltas no chão, do lado.
-  for (let k = 0; k < 6; k++) {
-    const raiz = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.42, 3, 6), matRaiz);
-    raiz.position.set(0.7 + (rr() - 0.5) * 0.5, 0.07, 0.15 + (rr() - 0.5) * 0.6);
-    raiz.rotation.set(Math.PI / 2, rr() * 3, 0);
-    raiz.rotation.order = 'YXZ';
-    mandioca.add(raiz);
-  }
-  const silo = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.34, 1.25, 14, 1, true), matCesto);
-  silo.position.set(-0.75, 0.63, -0.1);
-  const polvilho = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 14), mat('#f6f2ea'));
-  polvilho.position.set(-0.75, 1.15, -0.1);
-  mandioca.add(silo, polvilho);
+  const silo = movel('silo-de-polvilho');
+  silo.position.set(-0.75, 0, -0.1);
+  // Jirau: o estrado de varas onde se guardam cestos e cabaças, longe do chão.
+  const jirau = movel('jirau');
+  jirau.position.set(-1.85, 0, -0.1);
+  jirau.rotation.y = Math.PI / 2;
+  mandioca.add(movel('cesto-de-mandioca'), silo, jirau);
   mandioca.position.set(-3.3, 0, 2.7);
   grupo.add(mandioca);
   peca('mandioca', mandioca, new THREE.Vector3(-0.3, 1.6, 0));
@@ -413,55 +359,14 @@ export function criarCasaXinguana(): Interior {
   // a forma de um bicho: cabeça e bico numa ponta, rabo na outra (como os
   // bancos de urubu-rei do Alto Xingu).
   const bancos = new THREE.Group();
-  const matBanco = mat('#7a5634');
-  const perfilBanco = new THREE.Shape();
-  perfilBanco.moveTo(-0.16, 0);
-  perfilBanco.lineTo(0.16, 0);
-  perfilBanco.lineTo(0.18, 0.11);
-  perfilBanco.quadraticCurveTo(0, 0.01, -0.18, 0.11);
-  perfilBanco.closePath();
-  const geoAssento = new THREE.ExtrudeGeometry(perfilBanco, { depth: 0.66, bevelEnabled: false, curveSegments: 10 });
-  geoAssento.rotateY(Math.PI / 2);
-  geoAssento.translate(-0.33, 0, 0);
-  const banco = (): THREE.Group => {
-    const g = new THREE.Group();
-    const assento = new THREE.Mesh(geoAssento, matBanco);
-    assento.position.y = 0.19;
-    g.add(assento);
-    // Dois pés largos, do mesmo bloco.
-    for (const x of [-0.2, 0.2]) {
-      const pe = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.19, 0.28), matBanco);
-      pe.position.set(x, 0.095, 0);
-      g.add(pe);
-    }
-    const pescoco = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.12, 8), matBanco);
-    pescoco.rotation.z = -1.1;
-    pescoco.position.set(0.37, 0.3, 0);
-    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), matBanco);
-    cabeca.position.set(0.43, 0.35, 0);
-    const bico = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 8), matBanco);
-    bico.rotation.z = -Math.PI / 2 - 0.35;
-    bico.position.set(0.53, 0.32, 0);
-    const olhos = mat('#1c1410');
-    for (const s of [-1, 1]) {
-      const olho = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), olhos);
-      olho.position.set(0.47, 0.37, s * 0.058);
-      g.add(olho);
-    }
-    const rabo = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.2), matBanco);
-    rabo.rotation.z = 0.35;
-    rabo.position.set(-0.38, 0.29, 0);
-    g.add(pescoco, cabeca, bico, rabo);
-    return g;
-  };
-  const b1 = banco();
+  const b1 = movel('banco-urubu-rei');
   b1.position.set(0, 0, 0);
-  const b2 = banco();
+  const b2 = movel('banco-urubu-rei');
   b2.position.set(1.0, 0, -0.5);
   b2.rotation.y = 2.2;
   bancos.add(b1, b2);
   // Dá para sentar neles e também levar para outro lugar (e sentar lá).
-  for (const b of [b1, b2]) marcarPegavel(marcarDescanso(b, 'sentar', 'no banco', [0, 0.47, 0], [0, 0, 1]), 'o banco', 'madeira');
+  for (const b of [b1, b2]) marcarPegavel(marcarDescanso(b, 'sentar', 'no banco', [0, 0.265, 0], [0, 0, 1]), 'o banco', 'madeira');
   bancos.position.set(2.3, 0, 1.5);
   grupo.add(bancos);
   peca('bancos', bancos, new THREE.Vector3(0.4, 0.9, 0));
@@ -474,10 +379,9 @@ export function criarCasaXinguana(): Interior {
     a.rotation.set(0, Math.PI / 2, 0.12 + k * 0.05);
     arcos.add(a);
   }
-  const matFlecha = mat('#d9c7a0');
   for (let k = 0; k < 6; k++) {
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.5, 4), matFlecha);
-    f.position.set(-0.3 - (k % 3) * 0.05, 0.75, 0.25 + k * 0.04);
+    const f = movel('flecha-indigena');
+    f.position.set(-0.21 - (k % 3) * 0.05, 0, 0.25 + k * 0.04);
     f.rotation.z = 0.12;
     arcos.add(f);
   }
@@ -499,11 +403,7 @@ export function criarCasaXinguana(): Interior {
   // As duas mãos na pá, mexendo a farinha no torrador.
   const mulher = mulherDoXingu();
   por(mulher, TORRADOR.x + 0.2, TORRADOR.y + 0.95, Math.PI);
-  const pa = new THREE.Group();
-  const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 6), matBatente);
-  cabo.position.y = 0.5;
-  const lamina = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2, 0.025), matBatente);
-  pa.add(cabo, lamina);
+  const pa = movel('virador-de-beiju');
   pa.position.set(-0.08, 0.62, 0.72);
   pa.rotation.x = -0.75;
   mulher.grupo.add(pa);
@@ -521,24 +421,10 @@ export function criarCasaXinguana(): Interior {
 
   // Papagaio manso, num poleiro perto da porta da frente.
   const papagaio = new THREE.Group();
-  const poleiro = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.5, 6), matBatente);
-  poleiro.position.y = 0.75;
-  const travessa = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 5), matBatente);
-  travessa.rotation.z = Math.PI / 2;
-  travessa.position.y = 1.5;
-  const ave = arara();
-  // Verde de papagaio, no lugar do vermelho da arara.
-  ave.traverse((o) => {
-    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-    if (m?.color?.getHexString() === 'd42a2a') {
-      const novo = m.clone();
-      novo.color.set('#3c9a46');
-      (o as THREE.Mesh).material = novo;
-    }
-  });
-  ave.scale.setScalar(0.9);
-  ave.position.set(0.05, 1.52, 0);
-  papagaio.add(poleiro, travessa, ave);
+  const ave = bicho('papagaio');
+  ave.grupo.position.set(0.05, 1.53, 0);
+  ave.grupo.rotation.y = Math.PI / 2; // de costas para a porta, olhando a casa
+  papagaio.add(movel('poleiro'), ave.grupo);
   papagaio.position.set(1.9, 0, 3.6);
   grupo.add(papagaio);
   peca('papagaio', papagaio, new THREE.Vector3(0, 2.2, 0));
@@ -614,7 +500,8 @@ export function criarCasaXinguana(): Interior {
     animar: (t, mover) => {
       // O fogo do torrador treme; as crianças pulam.
       const s = mover ? 1 + 0.15 * Math.sin(t * 9) + 0.07 * Math.sin(t * 23) : 1;
-      brasa.scale.set(1, s, 1);
+      chamas.forEach((c, k) => c.scale.set(1, mover ? s + 0.12 * Math.sin(t * 13 + k * 2) : 1, 1));
+      ave.cabeca!.rotation.y = mover ? Math.sin(t * 0.9) * Math.sin(t * 0.37) * 1.1 : 0;
       luzFogo.intensity = mover ? 2.2 + 0.4 * Math.sin(t * 11) : 2.2;
       kids.forEach((k, i) => (k.grupo.position.y = mover ? Math.max(0, Math.sin(t * 5 + i * 1.3)) * 0.15 : 0));
     },

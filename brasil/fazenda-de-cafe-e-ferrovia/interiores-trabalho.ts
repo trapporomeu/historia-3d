@@ -23,7 +23,6 @@ import {
   mesa,
   planoComTextura,
   r,
-  textura,
   virar,
   type Interior,
   type PecaPronta,
@@ -32,7 +31,6 @@ import {
   ALGODAO,
   PELE_NEGRA,
   acima,
-  balaio,
   boneco,
   comPa,
   comRodo,
@@ -42,57 +40,36 @@ import {
   mulherEscravizada,
   naCabeca,
   naFrente,
-  rodo,
   trabalhadorLivre,
   type Boneco,
 } from './gente';
-import { marcarFogo, marcarPegavel } from './descanso';
+import { marcarDescanso, marcarFogo, marcarPegavel } from './descanso';
+import type { Modelos } from './modelos';
+import { movel, pecaDe, repetir } from './moveis';
+import { escolher, plantar, type Pe } from './plantar';
 
 // ---------- Peças comuns ----------
 
-/** Café em coco (seco, ainda com casca), visto de perto. */
-const GRAOS = textura(256, 256, (c) => {
-  c.fillStyle = '#5a3420';
-  c.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 900; i++) {
-    const v = 0.7 + r() * 0.5;
-    c.fillStyle = `rgb(${Math.round(120 * v)},${Math.round(70 * v)},${Math.round(40 * v)})`;
-    c.beginPath();
-    c.ellipse(r() * 256, r() * 256, 4 + r() * 2, 3 + r() * 1.5, r() * Math.PI, 0, Math.PI * 2);
-    c.fill();
-  }
-});
-GRAOS.repeat.set(3, 3);
-
-/** Saco de pano cheio, um pouco abaulado. */
-function geoSaca(): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(0.5, 0.26, 0.8, 3, 2, 4);
-  const p = g.getAttribute('position') as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const z = Math.abs(p.getZ(i)) / 0.4;
-    const x = Math.abs(p.getX(i)) / 0.25;
-    p.setY(i, p.getY(i) * (1 - 0.3 * z * z) * (1 - 0.15 * x * x));
-    p.setX(i, p.getX(i) * (1 - 0.12 * z * z));
-  }
-  g.computeVertexNormals();
-  return g;
-}
-const SACA = geoSaca();
+/** Café em coco (seco, ainda com casca) no balaio, em vez dos frutos maduros. */
+const CAFE_SECO = { a52f28: '#5a3420', c8372d: '#6b3d27', b02a26: '#4a2818', d9632f: '#7d4a2e', '7c9a3c': '#6b3d27' };
 
 /** Pilha de sacas: colunas (x, 0,55 m), fileiras (z, 0,85 m) e camadas. */
-function pilhaDeSacas(colunas: number, fileiras: number, camadas: number, cor = '#cdb88e'): THREE.Group {
-  const g = new THREE.Group();
-  const m = mat(cor, { roughness: 0.95 });
+function pilhaDeSacas(colunas: number, fileiras: number, camadas: number): THREE.Group {
+  const pes: Pe[] = [];
   for (let c = 0; c < camadas; c++)
     for (let i = 0; i < colunas; i++)
       for (let j = 0; j < fileiras; j++) {
         if (c === camadas - 1 && camadas > 1 && r() < 0.2) continue;
-        const s = new THREE.Mesh(SACA, m);
-        s.position.set((i - (colunas - 1) / 2) * 0.55 + (r() - 0.5) * 0.05, 0.13 + c * 0.24, (j - (fileiras - 1) / 2) * 0.85 + (r() - 0.5) * 0.05);
-        s.rotation.y = (r() - 0.5) * 0.12;
-        g.add(s);
+        pes.push({
+          forma: 'saca-de-cafe',
+          x: (i - (colunas - 1) / 2) * 0.55 + (r() - 0.5) * 0.05,
+          y: c * 0.24,
+          z: (j - (fileiras - 1) / 2) * 0.85 + (r() - 0.5) * 0.05,
+          gira: (r() - 0.5) * 0.12 + (r() < 0.5 ? Math.PI : 0),
+          tom: (r() - 0.5) * 0.1,
+        });
       }
-  return g;
+  return repetir(pes, r);
 }
 
 /** Telhado de duas águas sem forro (cumeeira ao longo de x), com caibros e oitões. */
@@ -107,13 +84,13 @@ function telhado(o: Obra, x0: number, x1: number, z0: number, z1: number, h: num
   const telhas = mat('#ffffff', { map: TELHAS, side: THREE.DoubleSide });
   for (const s of [-1, 1]) {
     const agua = new THREE.Mesh(planoComTextura(largura, comprimento, 1.0), telhas);
-    agua.rotation.x = Math.PI / 2 - s * inclinacao;
+    agua.rotation.x = Math.PI / 2 + s * inclinacao;
     agua.position.set(cx, (cume + h) / 2 + 0.02, cz + (s * meia) / 2);
     g.add(agua);
     const n = Math.round(largura / 0.6);
     for (let k = 0; k <= n; k++) {
       const caibro = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.1, comprimento), madeira);
-      caibro.rotation.x = -s * inclinacao;
+      caibro.rotation.x = s * inclinacao;
       caibro.position.set(x0 - 0.1 + k * 0.6, (cume + h) / 2 - 0.05, cz + (s * meia) / 2);
       g.add(caibro);
     }
@@ -181,14 +158,10 @@ function tulha(): Interior {
     d.position.set(x, 0.65, -4.6);
     repartimentos.add(d);
   }
-  const graos = mat('#ffffff', { map: GRAOS, roughness: 1 });
   for (const cx of [-2.67, 0, 2.67]) {
-    const frente = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.95, 0.08), tabua);
-    frente.position.set(cx, 0.475, -3.2);
-    const monte = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), graos);
-    monte.scale.set(1.25, 0.95 + r() * 0.3, 1.35);
+    const monte = movel('repartimento-tulha');
     monte.position.set(cx, 0, -4.6);
-    repartimentos.add(frente, monte);
+    repartimentos.add(monte);
   }
   o.grupo.add(repartimentos);
   o.obstaculo(0, -4.6, 8, 2.85);
@@ -222,14 +195,21 @@ function tulha(): Interior {
     [-3.3, -1.35],
     [-2.8, -0.9],
   ]) {
-    const b = balaio();
-    b.position.set(x, 0.11, z);
+    const b = movel('balaio');
+    b.position.set(x, 0, z);
     ferramentas.add(marcarPegavel(b, 'o balaio', 'palha'));
   }
-  const r1 = rodo();
-  r1.position.set(-3.75, 1.15, -2.2);
+  // Encostados na parede: o rodo, a pá e a enxada.
+  const r1 = movel('rodo-de-terreiro');
+  r1.position.set(-3.72, 1.5, -2.2);
   r1.rotation.z = 0.12;
-  ferramentas.add(r1);
+  const pa = marcarPegavel(movel('pa-de-madeira'), 'a pá', 'madeira');
+  pa.position.set(3.62, 0.2, -0.62);
+  pa.rotation.set(0, -Math.PI / 2, 0.12, 'YXZ');
+  const enxada = marcarPegavel(movel('enxada'), 'a enxada', 'madeira');
+  enxada.position.set(3.2, 0.76, -0.27);
+  enxada.rotation.x = 0.12;
+  ferramentas.add(r1, pa, enxada);
   o.grupo.add(ferramentas);
   // (Os balaios, que dá para levar, seguram a pessoa onde estiverem: descanso.ts.)
   peca('balaios-tulha', ferramentas, new THREE.Vector3(-3.2, 1.1, -1.0));
@@ -237,12 +217,7 @@ function tulha(): Interior {
   // Pessoas: até 1888, escravizados; depois, um camarada.
   const escs = new THREE.Group();
   const leva = homemEscravizado({ pele: PELE_NEGRA[0], calca: '#a89878' });
-  const cesto = balaio();
-  cesto.position.y = 0.14;
-  const cheio = new THREE.Mesh(new THREE.IcosahedronGeometry(0.23, 1), mat('#5a3420', { roughness: 0.9 }));
-  cheio.scale.y = 0.35;
-  cheio.position.y = 0.11;
-  cesto.add(cheio);
+  const cesto = movel('balaio-de-cafe', CAFE_SECO);
   naCabeca(leva, cesto, 0.24, 0.2, ['e', 'd']);
   virar(leva.grupo, 0, -1).position.set(1.1, 0, -2.6);
   const puxa = mulherEscravizada({ pele: PELE_NEGRA[1], saia: '#8a5a4a' });
@@ -282,13 +257,10 @@ function tulha(): Interior {
 
 // ---------- Engenho de pilões ----------
 
-const PILOES = [-2.4, -1.2, 0, 1.2, 2.4];
-
 function engenho(): Interior {
   const { o, esc, col, pecas, peca } = comecar(320);
   const H = 3.8;
   const madeira = mat('#6a4a30');
-  const escura = mat('#4a3424');
   const parede = '#d9cbb0';
   o.fora('#8a8a58');
   o.comodo({
@@ -307,79 +279,21 @@ function engenho(): Interior {
   });
   telhado(o, -5, 5, -7, 0, H, 5.3, madeira, parede);
 
-  // Máquina: eixo com ressaltos, pilões e o cocho.
-  const maquina = new THREE.Group();
+  // Máquina: o eixo com os dentes, os cinco pilões e o cocho.
   const EIXO_Y = 1.9;
-  const eixo = new THREE.Group();
-  eixo.position.set(0, EIXO_Y, -4.65);
-  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 13, 12), escura);
-  tronco.rotation.z = Math.PI / 2;
-  tronco.position.x = 1.5;
-  eixo.add(tronco);
-  for (const x of PILOES) {
-    const ressalto = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), madeira);
-    ressalto.position.set(x, 0, 0);
-    eixo.add(ressalto);
-  }
-  maquina.add(eixo);
-  const piloes: THREE.Mesh[] = [];
-  for (const x of PILOES) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.4, 0.22), madeira);
-    p.position.set(x, 0.45 + 1.2, -4.25);
-    const dente = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.3), escura);
-    dente.position.set(0, EIXO_Y + 0.28 - p.position.y, -0.2);
-    p.add(dente);
-    maquina.add(p);
-    piloes.push(p);
-  }
-  for (const z of [-4.05, -4.45]) {
-    const guia = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.16, 0.12), escura);
-    guia.position.set(0, 2.95, z);
-    maquina.add(guia);
-  }
-  for (const x of [-3.7, 3.7]) {
-    const poste = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.2, 0.6), escura);
-    poste.position.set(x, 1.6, -4.25);
-    maquina.add(poste);
-  }
-  const cocho = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.55, 0.75), madeira);
-  cocho.position.set(0, 0.275, -4.25);
-  const dentroCocho = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 0.6), mat('#ffffff', { map: GRAOS }));
-  dentroCocho.rotation.x = -Math.PI / 2;
-  dentroCocho.position.set(0, 0.56, -4.25);
-  maquina.add(cocho, dentroCocho);
+  const maquina = movel('engenho-de-piloes');
+  maquina.position.z = -4.25;
+  const eixo = pecaDe(maquina, 'eixo');
+  const piloes = [0, 1, 2, 3, 4].map((i) => pecaDe(maquina, `pilao${i}`));
   o.grupo.add(maquina);
   o.obstaculo(0, -4.5, 7.8, 1.5);
-  peca('piloes', maquina, new THREE.Vector3(0, 3.5, -4.25));
+  peca('piloes', maquina, new THREE.Vector3(0, 3.5, 0));
 
   // Roda d'água, do lado de fora, vista pela abertura da parede.
-  const roda = new THREE.Group();
-  roda.position.set(7.4, EIXO_Y, -4.65);
-  const ferro = mat('#5a4a3a');
-  for (const x of [-0.35, 0.35]) {
-    const aro = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.07, 6, 40), ferro);
-    aro.rotation.y = Math.PI / 2;
-    aro.position.x = x;
-    roda.add(aro);
-  }
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2;
-    const pa = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.45), madeira);
-    pa.position.set(0, Math.cos(a) * 2.0, Math.sin(a) * 2.0);
-    pa.rotation.x = -a;
-    roda.add(pa);
-    if (k % 2 === 0) {
-      const raio = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4.1, 0.08), escura);
-      raio.rotation.x = a;
-      roda.add(raio);
-    }
-  }
-  const calha = new THREE.Group();
-  const fundoCalha = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 5), madeira);
-  const agua = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.05, 5), mat('#4a8ab0', { roughness: 0.2, transparent: true, opacity: 0.85 }));
-  agua.position.y = 0.06;
-  calha.add(fundoCalha, agua);
-  calha.position.set(7.4, EIXO_Y + 2.35, -1.9);
+  const roda = movel('roda-dagua');
+  roda.position.set(7.4, EIXO_Y, -4.67);
+  const calha = movel('calha-dagua');
+  calha.position.set(7.4, 0, -1.9);
   const canal = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 30), mat('#3a7aa0', { roughness: 0.15 }));
   canal.rotation.x = -Math.PI / 2;
   canal.position.set(7.4, 0.0, -4.65);
@@ -389,34 +303,9 @@ function engenho(): Interior {
   peca('roda-dagua', rodaToda, new THREE.Vector3(7.4, EIXO_Y + 2.9, -4.65));
 
   // Abanador: caixa com pás giradas por manivela, para separar a casca.
-  const abanador = new THREE.Group();
-  const caixa = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.8, 0.7), madeira);
-  caixa.position.y = 0.87;
-  const tambor = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.72, 16), madeira);
-  tambor.rotation.x = Math.PI / 2;
-  tambor.position.set(-0.55, 0.97, 0);
-  const tremonha = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.12, 0.5, 4, 1, true), mat('#7a5232', { side: THREE.DoubleSide }));
-  tremonha.rotation.y = Math.PI / 4;
-  tremonha.position.set(0.25, 1.54, 0);
-  const manivela = new THREE.Group();
-  manivela.position.set(-0.55, 0.97, 0.4);
-  const braco = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.04), escura);
-  braco.position.y = 0.08;
-  const pega = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 6), escura);
-  pega.rotation.x = Math.PI / 2;
-  pega.position.set(0, 0.16, 0.08);
-  manivela.add(braco, pega);
-  abanador.add(caixa, tambor, tremonha, manivela);
-  for (const [x, z] of [
-    [-0.55, -0.3],
-    [-0.55, 0.3],
-    [0.55, -0.3],
-    [0.55, 0.3],
-  ]) {
-    const perna = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.08), escura);
-    perna.position.set(x, 0.25, z);
-    abanador.add(perna);
-  }
+  const abanador = movel('abanador');
+  const manivela = pecaDe(abanador, 'manivela');
+  const pega = pecaDe(abanador, 'pega');
   o.add(abanador, -3.2, 0, -1.9);
   o.obstaculo(-3.2, -1.9, 1.4, 0.8);
   peca('abanador', abanador, new THREE.Vector3(0, 2.0, 0));
@@ -427,20 +316,13 @@ function engenho(): Interior {
   peca('sacas', sacas, new THREE.Vector3(0, 1.2, 0));
 
   // Pessoas.
-  const peneira = (): THREE.Group => {
-    const g = new THREE.Group();
-    const aro = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 20, 1, true), mat('#9a7a4a', { side: THREE.DoubleSide }));
-    const tela = new THREE.Mesh(new THREE.CircleGeometry(0.31, 20), mat('#b8a070', { side: THREE.DoubleSide }));
-    tela.rotation.x = -Math.PI / 2;
-    tela.position.y = -0.03;
-    g.add(aro, tela);
-    return g;
-  };
-  const moca = mulherEscravizada({ pele: PELE_NEGRA[1], saia: '#b5894a' });
-  const pen = peneira();
-  const graos = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.025, 14), mat('#5a3420', { roughness: 0.95 }));
-  graos.position.y = -0.01;
+  const pen = movel('peneira');
+  const graos = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.03, 12), mat('#5a3420', { roughness: 0.95, flatShading: true }));
+  graos.position.y = 0.035;
   pen.add(graos);
+  // Outra peneira, vazia, no chão: dá para pegar.
+  o.add(marcarPegavel(movel('peneira'), 'a peneira', 'palha'), -1.7, 0, -2.75);
+  const moca = mulherEscravizada({ pele: PELE_NEGRA[1], saia: '#b5894a' });
   naFrente(moca, pen, 1.04, 0.4, 0.31);
   moca.girar('cabeca', 0.25);
   virar(moca.grupo, -0.4, -1).position.set(1.4, 0, -2.7);
@@ -464,8 +346,7 @@ function engenho(): Interior {
   }
   // As sacas iam na cabeça, como nas gravuras e fotos dos carregadores de café.
   const c2 = trabalhadorLivre({ pele: '#8a5a3c', camisa: '#c9b89a', calca: '#5a5a62', cores: { cabelo: '#1a1411' } });
-  const sacaC = new THREE.Mesh(SACA, mat('#cdb88e', { roughness: 0.95 }));
-  sacaC.position.y = 0.11;
+  const sacaC = movel('saca-de-cafe');
   naCabeca(c2, sacaC, 0.25, 0.1, ['e', 'd']);
   virar(c2.grupo, 1, 0.2).position.set(1.4, 0, -2.7);
   camaradas.add(c1.grupo, c2.grupo);
@@ -489,10 +370,9 @@ function engenho(): Interior {
       eixo.rotation.x = -giro;
       roda.rotation.x = -giro;
       piloes.forEach((p, i) => {
-        // Sobe devagar levado pelo ressalto e cai de uma vez.
-        const fase = (giro / (Math.PI * 2) + i * 0.2) % 1;
-        const sobe = fase < 0.55 ? (fase / 0.55) * 0.5 : Math.max(0, 0.5 * (1 - (fase - 0.55) / 0.06));
-        p.position.y = 1.65 + sobe;
+        // Cada pilão tem dois dentes no eixo: enquanto um passa por baixo do ressalto, ele sobe; depois, cai de uma vez.
+        const a = ((((i * 0.2 * Math.PI + giro + Math.PI / 2) % Math.PI) + Math.PI) % Math.PI) - Math.PI / 2;
+        p.position.y = 1.65 + (Math.abs(a) < 0.82 ? 0.25 + 0.34 * Math.sin(a) : 0);
       });
       manivela.rotation.z = -t * 4;
       pen.rotation.y = Math.sin(t * 9) * 0.12;
@@ -503,32 +383,18 @@ function engenho(): Interior {
 
 // ---------- Estação de trem ----------
 
-function banco(m: THREE.Material, l = 1.8): THREE.Group {
-  const g = new THREE.Group();
-  const assento = new THREE.Mesh(new THREE.BoxGeometry(l, 0.05, 0.42), m);
-  assento.position.y = 0.45;
-  const costas = new THREE.Mesh(new THREE.BoxGeometry(l, 0.45, 0.05), m);
-  costas.position.set(0, 0.78, -0.2);
-  g.add(assento, costas);
-  for (const x of [-l / 2 + 0.1, l / 2 - 0.1]) {
-    const pe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.38), m);
-    pe.position.set(x, 0.225, 0);
-    g.add(pe);
-  }
-  return g;
-}
-
 function estacao(): Interior {
   const { o, esc, col, pecas, peca } = comecar(400);
   const H = 3.6;
   const madeira = mat('#5a3e28');
-  const verde = mat('#2f4a3a', { roughness: 0.6, metalness: 0.2 });
   const parede = { mat: mat('#efe3c8') };
   const barra = mat('#8a4a34');
   const assoalho = { mat: mat('#ffffff', { map: ASSOALHO }), escala: 1.2 };
   const forro = { mat: mat('#eee6d6') };
   o.fora('#b39a72', -0.01, -60, 60, -60, 3.6);
-  o.fora('#9a8a64', -0.9, -60, 60, 3.6, 60);
+  // Os trilhos ficam 88 cm abaixo da plataforma: o piso dos vagões para na altura dela.
+  const TRILHO = -0.88;
+  o.fora('#9a8a64', TRILHO - 0.17, -60, 60, 3.6, 60);
 
   o.comodo({
     x0: -6, x1: -0.5, z0: -4, z1: 0, altura: H, parede, barra, piso: assoalho, teto: forro,
@@ -555,43 +421,22 @@ function estacao(): Interior {
   o.grupo.add(telhadoFrente);
 
   // Guichê da bilheteria: janelinha com grade na parede entre a sala e a agência.
-  const guiche = new THREE.Group();
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.55), mat('#3a2a1e'));
-  fundo.position.y = 1.45;
-  guiche.add(fundo);
-  for (let k = 0; k < 7; k++) {
-    const grade = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 4), mat('#2a2a2a', { metalness: 0.6 }));
-    grade.position.set(-0.3 + k * 0.1, 1.45, 0.03);
-    guiche.add(grade);
-  }
-  const moldura = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.75, 0.04), madeira);
-  moldura.position.set(0, 1.45, -0.01);
-  const balcao = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.3), madeira);
-  balcao.position.set(0, 1.15, 0.13);
-  const placa = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.18, 0.02), mat('#1e3a2a'));
-  placa.position.set(0, 1.95, 0.02);
-  guiche.add(moldura, balcao, placa);
+  const guiche = movel('guiche');
   o.add(guiche, -0.5 - ESPESSURA - 0.01, 0, -2.2, -Math.PI / 2);
   peca('bilheteria', guiche, new THREE.Vector3(0, 2.25, 0));
 
   // Sala de espera.
   for (const x of [-5.0, -1.55]) {
-    o.add(banco(madeira), x, 0, -3.6);
+    const b = o.add(movel('banco-estacao'), x, 0, -3.6);
+    // No banco da direita estão os passageiros.
+    if (x < -3) marcarDescanso(b, 'sentar', 'no banco', [0, 0.475, 0.03], [0, 0, 1]);
     o.obstaculo(x, -3.6, 1.8, 0.5);
   }
-  o.add(virar(banco(madeira, 2.2), 1, 0), -5.6, 0, -1.4);
+  const bancoLado = marcarDescanso(movel('banco-estacao'), 'sentar', 'no banco', [0, 0.475, 0.03], [0, 0, 1]);
+  bancoLado.scale.x = 2.2 / 1.8;
+  o.add(virar(bancoLado, 1, 0), -5.6, 0, -1.4);
   o.obstaculo(-5.6, -1.4, 0.5, 2.2);
-  const relogio = new THREE.Group();
-  const caixaRelogio = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 24), madeira);
-  caixaRelogio.rotation.x = Math.PI / 2;
-  const mostrador = new THREE.Mesh(new THREE.CircleGeometry(0.23, 24), mat('#f6f0e0'));
-  mostrador.position.z = 0.045;
-  const ponteiro1 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.01), mat('#1a1a1a'));
-  ponteiro1.position.set(0, 0.07, 0.05);
-  const ponteiro2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.01), mat('#1a1a1a'));
-  ponteiro2.position.set(0.05, 0, 0.05);
-  relogio.add(caixaRelogio, mostrador, ponteiro1, ponteiro2);
-  o.add(relogio, -3.2, 2.75, -4 + ESPESSURA + 0.05);
+  o.add(movel('relogio-estacao'), -3.2, 2.75, -4 + ESPESSURA + 0.05);
   const passageiros = new THREE.Group();
   const senhor = boneco({
     altura: 1.72,
@@ -603,27 +448,28 @@ function estacao(): Interior {
     cores: { pele: '#e0b48e', camisa: '#34405a', calca: '#3a3a40', sapato: '#1d1714', cabelo: '#4a3a2c', chapeu: '#2a2420', detalhe: ALGODAO },
   });
   const senhora = damaDeVestido('#4a5a3a', '#3a2a1a', { altura: 1.6, sentado: 0.475 });
-  const mala = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.2), mat('#6a3a24'));
-  mala.position.set(-0.95, 0.19, -3.05);
+  const mala = marcarPegavel(movel('mala-couro'), 'a mala', 'outro');
+  mala.position.set(-0.95, 0, -3.05);
   virar(senhor.grupo, 0, 1).position.set(-1.95, 0, -3.55);
   virar(senhora.grupo, 0, 1).position.set(-1.15, 0, -3.55);
   passageiros.add(senhor.grupo, senhora.grupo, mala);
   o.grupo.add(passageiros);
-  o.obstaculo(-0.95, -3.05, 0.6, 0.3);
   peca('passageiros', passageiros, new THREE.Vector3(-1.55, 1.75, -3.55));
   peca('sala-espera', o.rotulo(-3.6, -1.8, 2.0), new THREE.Vector3());
 
   // Agência: o agente atrás do guichê.
-  const mesaAgente = mesa(1.0, 0.6, madeira);
-  const livro = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.3), mat('#3a2a4a'));
-  livro.position.set(0, 0.81, 0);
-  mesaAgente.add(livro);
+  const mesaAgente = mesa(1.0, 0.6);
+  const livro = marcarPegavel(movel('livro-antigo'), 'o livro', 'outro');
+  livro.position.set(-0.1, 0.81, 0.05);
+  livro.rotation.y = -0.2;
+  const lampiaoA = marcarPegavel(movel('lampiao-querosene'), 'o lampião', 'outro');
+  lampiaoA.position.set(0.33, 0.81, -0.08);
+  mesaAgente.add(livro, lampiaoA);
   o.add(mesaAgente, 1.3, 0, -3.4);
   o.obstaculo(1.3, -3.4, 1.0, 0.6);
-  const cofre = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.55), mat('#2a3a3a', { metalness: 0.5, roughness: 0.5 }));
-  cofre.position.set(1.55, 0.45, -0.6);
-  o.grupo.add(cofre);
-  o.obstaculo(1.55, -0.6, 0.6, 0.55);
+  // O cofre vai no canto do fundo, longe da porta.
+  o.add(movel('cofre-antigo'), 0.02, 0, -3.6);
+  o.obstaculo(0.02, -3.6, 0.6, 0.55);
   const agente = boneco({
     altura: 1.7,
     manga: 'comprida',
@@ -646,89 +492,53 @@ function estacao(): Interior {
   o.add(armazem, 4.2, 0, -2.85);
   o.obstaculo(4.2, -2.85, 2.2, 1.7);
   peca('armazem-estacao', armazem, new THREE.Vector3(0, 1.6, 0));
-  const balanca = new THREE.Group();
-  const prato = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.7), madeira);
-  prato.position.y = 0.06;
-  const coluna = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.3, 0.12), mat('#3a3a3a', { metalness: 0.5 }));
-  coluna.position.set(0, 0.65, -0.3);
-  const travessao = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 0.04), mat('#3a3a3a', { metalness: 0.5 }));
-  travessao.position.set(0.2, 1.25, -0.3);
-  balanca.add(prato, coluna, travessao);
+  const balanca = movel('balanca-plataforma');
   o.add(balanca, 2.75, 0, -1.0);
   o.obstaculo(2.75, -1.1, 0.9, 0.8);
 
   // Plataforma coberta, mais alta que os trilhos.
   o.chao(-7, 7, 0, 3.6, { mat: mat('#ffffff', { map: TIJOLO, color: '#c8b8a8' }), escala: 1.0 });
-  const borda = new THREE.Mesh(new THREE.BoxGeometry(14, 0.9, 0.12), mat('#8a7a6a'));
-  borda.position.set(0, -0.45, 3.6);
+  const borda = new THREE.Mesh(new THREE.BoxGeometry(14, 1.05, 0.12), mat('#8a7a6a'));
+  borda.position.set(0, -0.525, 3.6);
   o.grupo.add(borda);
-  const cobertura = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.08, 4.2), mat('#7a3a2a'));
-  cobertura.position.set(0, 3.55, 1.9);
-  cobertura.rotation.x = 0.07;
-  o.grupo.add(cobertura);
+  // Cobertura de telha sobre pilares de ferro, em cinco lances de 3 m.
   for (const x of [-6, -3, 0, 3, 6]) {
-    const pilar = o.caixa(0.12, 3.4, 0.12, verde, x, 0, 3.25);
-    o.paredes.push(pilar);
+    const lance = o.add(movel('cobertura-de-plataforma'), x, 0, 0);
+    lance.traverse((m) => void ((m as THREE.Mesh).isMesh && o.paredes.push(m)));
     o.obstaculo(x, 3.25, 0.12, 0.12);
-    const mao = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 1.2), verde);
-    mao.position.set(x, 3.0, 2.75);
-    mao.rotation.x = 0.5;
-    o.grupo.add(mao);
   }
-  for (const x of [-3, 3]) {
-    const lampiao = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.2), new THREE.MeshBasicMaterial({ color: '#ffe0a0' }));
-    lampiao.position.set(x, 2.9, 1.6);
-    o.grupo.add(lampiao);
-  }
+  for (const x of [-4.5, -1.5, 1.5, 4.5]) o.add(movel('lampiao-de-plataforma'), x, 3.3, 1.6);
   peca('plataforma', o.rotulo(-3.6, 1.9, 2.1), new THREE.Vector3());
 
   // Trilhos e um vagão de carga sendo carregado.
   const linha = new THREE.Group();
-  for (const z of [4.55, 5.55]) {
+  for (const z of [5.05 - 0.8, 5.05 + 0.8]) {
     const trilho = new THREE.Mesh(new THREE.BoxGeometry(120, 0.12, 0.07), mat('#4a4a4a', { metalness: 0.6, roughness: 0.4 }));
-    trilho.position.set(0, -0.78, z);
+    trilho.position.set(0, TRILHO - 0.06, z);
     linha.add(trilho);
   }
-  for (let k = 0; k < 90; k++) {
-    const dormente = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 1.8), madeira);
-    dormente.position.set(-45 + k * 1.0, -0.86, 5.05);
-    linha.add(dormente);
+  const dormentes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.1, 2.3), madeira, 130);
+  for (let k = 0; k < 130; k++) dormentes.setMatrixAt(k, new THREE.Matrix4().makeTranslation(-52 + k * 0.8, TRILHO - 0.14, 5.05));
+  linha.add(dormentes);
+  // Um vagão aberto, com sacas, e o fechado, atrás dele.
+  for (const [nome, x] of [
+    ['vagao-aberto', 5.3],
+    ['vagao-fechado', 10.14],
+  ] as const) {
+    const v = movel(nome);
+    v.rotation.y = Math.PI / 2;
+    v.position.set(x, TRILHO, 5.05);
+    linha.add(v);
   }
   o.grupo.add(linha);
-  const vagao = new THREE.Group();
-  const chassi = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.18, 2.3), madeira);
-  chassi.position.y = -0.05;
-  vagao.add(chassi);
-  for (const [l, p, x, z] of [
-    [5.6, 0.08, 0, -1.11],
-    [5.6, 0.08, 0, 1.11],
-    [0.08, 2.3, -2.76, 0],
-    [0.08, 2.3, 2.76, 0],
-  ]) {
-    const lado = new THREE.Mesh(new THREE.BoxGeometry(l, 0.6, p), madeira);
-    lado.position.set(x, 0.3, z);
-    vagao.add(lado);
-  }
-  for (const x of [-1.9, 1.9])
-    for (const z of [-0.5, 0.5]) {
-      const roda = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 16), mat('#2a2a2a', { metalness: 0.5 }));
-      roda.rotation.x = Math.PI / 2;
-      roda.position.set(x, -0.42, z);
-      vagao.add(roda);
-    }
-  const carga = pilhaDeSacas(5, 2, 2);
-  carga.position.set(0.6, 0.05, 0);
-  vagao.add(carga);
-  o.add(vagao, 5.3, 0, 5.05);
+  o.add(pilhaDeSacas(5, 2, 2), 5.7, 0.02, 5.05);
 
   // Carregadores: até 1888, escravizados; depois, trabalhadores livres.
   // A saca ia na cabeça, com uma mão de cada lado.
   const carregar = (dupla: Boneco[]): THREE.Group => {
     const g = new THREE.Group();
     for (const b of dupla) {
-      const saca = new THREE.Mesh(SACA, mat('#cdb88e', { roughness: 0.95 }));
-      saca.position.y = 0.11;
-      naCabeca(b, saca, 0.25, 0.1, ['e', 'd']);
+      naCabeca(b, movel('saca-de-cafe'), 0.25, 0.1, ['e', 'd']);
       g.add(b.grupo);
     }
     virar(dupla[0].grupo, 1, 0.3).position.set(1.6, 0, 2.3);
@@ -764,153 +574,80 @@ function estacao(): Interior {
 
 // ---------- Cabine da locomotiva ----------
 
-function locomotiva(): Interior {
+function locomotiva(plantas: Modelos): Interior {
   const { o, esc, col, pecas, peca } = comecar(480);
-  const preto = mat('#23272e', { roughness: 0.55, metalness: 0.3 });
-  const verde = mat('#2f4a3a', { roughness: 0.6, metalness: 0.2 });
-  const latao = mat('#c9a04a', { metalness: 0.7, roughness: 0.3 });
   const CHAO = -2.0; // o piso da cabine fica bem acima dos trilhos
-  o.fora('#7a8a4a', CHAO);
+  o.fora('#7a8a4a', CHAO, -130, 130, -130, 130);
 
   // Piso e paredes da cabine (aberta dos lados, como as da época).
   o.chao(-1.3, 1.3, -1.0, 1.1, { mat: mat('#ffffff', { map: ASSOALHO, color: '#8a7a6a' }), escala: 1.2 });
   o.areas.length = 0;
   o.areas.push({ x0: -1.05, x1: 1.05, z0: -0.72, z1: 0.9 });
-  const frente: [number, number, number, number][] = [
-    // largura, altura, x, y (base)
-    [2.6, 1.35, 0, 0],
-    [2.6, 0.55, 0, 1.95],
-    [0.2, 0.6, -1.2, 1.35],
-    [0.2, 0.6, 1.2, 1.35],
-    [1.2, 0.6, 0, 1.35],
-  ];
-  for (const [l, a, x, y] of frente) o.paredes.push(o.caixa(l, a, 0.08, verde, x, y, -1.0));
-  for (const x of [-1.3, 1.3]) {
-    o.paredes.push(o.caixa(0.08, 1.0, 2.1, verde, x, 0, 0.05));
-    o.caixa(0.1, 2.5, 0.1, verde, x, 0, 1.05);
-  }
-  o.caixa(2.9, 0.06, 2.5, preto, 0, 2.5, 0.0);
+  const cabine = o.add(movel('cabine-locomotiva'));
+  cabine.traverse((m) => void ((m as THREE.Mesh).isMesh && o.paredes.push(m)));
 
   // Frente da caldeira (dentro da cabine): fornalha com fogo e a portinhola aberta.
   const fornalha = new THREE.Group();
-  const espelho = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.25, 28), preto);
-  espelho.rotation.x = Math.PI / 2;
-  espelho.position.set(0, 1.2, -0.85);
-  const portinhola = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.08), preto);
-  portinhola.position.set(0, 0.62, -0.7);
-  const brasa = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshBasicMaterial({ color: '#ff8a2a' }));
-  brasa.position.set(0, 0.62, -0.655);
-  const folha = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.04), preto);
-  folha.position.set(0.42, 0.62, -0.55);
-  folha.rotation.y = -1.2;
-  const chao = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 0.3), preto);
-  chao.position.set(0, 0.2, -0.85);
+  const boca = movel('fornalha-locomotiva');
+  marcarFogo(pecaDe(boca, 'fogo'), 0.3);
   const luzFogo = new THREE.PointLight('#ff8a3a', 2.2, 4, 1.5);
   luzFogo.position.set(0, 0.65, -0.3);
-  fornalha.add(espelho, portinhola, marcarFogo(brasa, 0.3), folha, chao, luzFogo);
+  fornalha.add(boca, luzFogo);
   o.grupo.add(fornalha);
   o.obstaculo(0, -0.85, 1.6, 0.3);
   peca('fornalha', fornalha, new THREE.Vector3(0, 2.15, -0.8));
 
   // Comandos do maquinista: manômetro, vidro de nível, regulador, reversão, apito.
-  const comandos = new THREE.Group();
-  const caixaMan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 24), latao);
-  caixaMan.rotation.x = Math.PI / 2;
-  caixaMan.position.set(0.38, 1.78, -0.68);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), mat('#f6f0e0'));
-  face.position.set(0.38, 1.78, -0.645);
-  const agulha = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.09, 0.005), mat('#aa2222'));
-  agulha.position.set(0.4, 1.8, -0.64);
-  agulha.rotation.z = -0.6;
-  const vidro = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8), mat('#a8d0e0', { transparent: true, opacity: 0.6, roughness: 0.05 }));
-  vidro.position.set(-0.4, 1.45, -0.66);
-  const regulador = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.55, 0.05), latao);
-  regulador.position.set(0.35, 1.45, -0.5);
-  regulador.rotation.set(0.9, 0, 0.6);
-  const reversao = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 0.05), preto);
-  reversao.position.set(0.98, 0.5, -0.45);
-  reversao.rotation.x = -0.25;
-  const apito = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.8, 4), mat('#8a7a5a'));
-  apito.position.set(0.7, 2.05, -0.3);
-  comandos.add(caixaMan, face, agulha, vidro, regulador, reversao, apito);
+  const comandos = movel('comandos-locomotiva');
+  const regulador = pecaDe(comandos, 'regulador');
+  const reversao = pecaDe(comandos, 'reversao');
+  const ponteiro = pecaDe(comandos, 'ponteiro');
   o.grupo.add(comandos);
   o.obstaculo(0.98, -0.45, 0.1, 0.1);
   peca('comandos', comandos, new THREE.Vector3(0.38, 2.1, -0.68));
 
   // Caldeira e chaminé, vistas pelas janelas da frente.
-  const caldeira = new THREE.Group();
-  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 6.5, 28), preto);
-  corpo.rotation.x = Math.PI / 2;
-  corpo.position.set(0, 1.25, -4.3);
-  const domo = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), latao);
-  domo.position.set(0, 1.95, -3.3);
-  const chamine = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 1.4, 18), preto);
-  chamine.position.set(0, 2.55, -6.9);
-  const estribo = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 6.5), preto);
-  estribo.position.set(0, 0.55, -4.3);
-  caldeira.add(corpo, domo, chamine, estribo);
-  o.grupo.add(caldeira);
-
+  o.add(movel('caldeira-da-cabine'));
   // Tênder atrás, com a lenha.
-  const tender = new THREE.Group();
-  for (const x of [-1.2, 1.2]) {
-    const lado = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, 3.4), preto);
-    lado.position.set(x, 0.6, 2.8);
-    tender.add(lado);
-  }
-  const tanque = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.8, 1.2), preto);
-  tanque.position.set(0, 0.9, 4.0);
-  const frenteTender = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 0.08), preto);
-  frenteTender.position.set(0, 0.25, 1.15);
-  tender.add(tanque, frenteTender);
-  const lenha = mat('#7a5232');
-  for (let k = 0; k < 70; k++) {
-    const tora = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.9 + r() * 0.3, 7), lenha);
-    tora.rotation.set(Math.PI / 2, 0, (r() - 0.5) * 0.3);
-    tora.position.set(-0.95 + (k % 14) * 0.145, 0.45 + Math.floor(k / 14) * 0.13 + r() * 0.04, 1.9 + (r() - 0.5) * 0.6 + (k % 2) * 0.8);
-    tender.add(tora);
-  }
-  o.grupo.add(tender);
+  const tender = o.add(movel('tender-da-cabine'));
   peca('tender-lenha', tender, new THREE.Vector3(0, 1.6, 2.2));
 
-  // Lá fora: trilhos e cafezais passando.
+  // Lá fora: trilhos, dormentes, o cafezal de um lado e a mata do outro. O desenho se repete a cada 40 m:
+  // a paisagem anda 40 m para trás e volta, sem emenda.
+  const PASSO = 40;
   const paisagem = new THREE.Group();
-  for (const x of [-0.5, 0.5]) {
-    const trilho = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 200), mat('#4a4a4a', { metalness: 0.6 }));
-    trilho.position.set(x, CHAO + 0.06, 0);
+  for (const x of [-0.8, 0.8]) {
+    const trilho = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 240), mat('#4a4a4a', { metalness: 0.6 }));
+    trilho.position.set(x, CHAO + 0.1, 0);
     paisagem.add(trilho);
   }
-  const verdeCafe = mat('#3e6a32');
-  for (let fila = 0; fila < 8; fila++)
-    for (let k = 0; k < 40; k++) {
-      const pe = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), verdeCafe);
-      pe.scale.y = 1.3;
-      pe.position.set(-6 - fila * 2.2, CHAO + 0.8, -80 + k * 4 + (fila % 2) * 2);
-      pe.userData.z = pe.position.z;
-      paisagem.add(pe);
-    }
-  const verdeMata = mat('#2e5a2a');
-  for (let k = 0; k < 40; k++) {
-    const arvore = new THREE.Mesh(new THREE.SphereGeometry(2 + r() * 1.5, 8, 6), verdeMata);
-    arvore.position.set(8 + r() * 20, CHAO + 2.5 + r(), -80 + k * 4 + r() * 3);
-    arvore.userData.z = arvore.position.z;
-    paisagem.add(arvore);
-  }
+  const dormentes = new THREE.InstancedMesh(new THREE.BoxGeometry(2.3, 0.1, 0.22), mat('#5a3e28'), 160);
+  for (let k = 0; k < 160; k++) dormentes.setMatrixAt(k, new THREE.Matrix4().makeTranslation(0, CHAO + 0.02, -100 + k));
+  paisagem.add(dormentes);
+  const trecho: Pe[] = [];
+  for (let fila = 0; fila < 5; fila++)
+    for (let k = 0; k < 16; k++)
+      trecho.push({ x: -5.2 - fila * 2.6, z: k * 2.5 + (fila % 2) * 1.2, forma: escolher(r, [['cafeeiro', 3], ['cafeeiro-2', 2], ['cafeeiro-3', 1]]), tam: 0.95 + r() * 0.2, gira: r() * 6.28 });
+  for (let k = 0; k < 11; k++)
+    trecho.push({ x: 9 + r() * 22, z: k * 3.6 + r() * 2, forma: escolher(r, [['jequitiba', 3], ['jequitiba-2', 3], ['embauba', 1], ['palmito-jucara', 1]]), tam: 1.1 + r() * 0.5, gira: r() * 6.28 });
+  for (let k = 0; k < 26; k++)
+    trecho.push({ x: 4 + r() * 8, z: r() * PASSO, forma: escolher(r, [['capim-baixo', 3], ['capim-baixo-2', 2], ['arbusto-2', 2], ['flores-do-mato', 1]]), tam: 0.9 + r() * 0.6, gira: r() * 6.28 });
+  const pes: Pe[] = [];
+  for (let volta = -3; volta < 2; volta++) for (const p of trecho) pes.push({ ...p, y: CHAO, z: p.z + volta * PASSO });
+  paisagem.add(plantar(plantas, pes, r));
   o.grupo.add(paisagem);
 
   // Maquinista e foguista.
   const maquinista = criarMaquinista();
-  maquinista.segurar('e', regulador, 0, -0.24, 0);
-  maquinista.segurar('d', reversao, 0, 0.46, 0);
+  maquinista.segurar('e', regulador, 0, 0, 0);
+  maquinista.segurar('d', reversao, 0, 0, 0);
   virar(maquinista.grupo, 0, -1).position.set(0.75, 0, -0.25);
   o.grupo.add(maquinista.grupo);
   o.obstaculo(0.75, -0.25, 0.45, 0.45);
   peca('maquinista-cabine', maquinista.grupo, acima(maquinista, 0.2));
   const foguista = trabalhadorLivre({ pele: PELE_NEGRA[2], camisa: '#8a7a6a', calca: '#4a4038', manga: 'curta', pecas: ['lenco_pescoco'], cores: { cabelo: '#1a1411', lenco_pescoco: '#c8412f' } });
   const toraNaMao = new THREE.Group();
-  const toraM = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.66, 7), lenha);
-  toraM.rotation.z = Math.PI / 2;
-  toraNaMao.add(toraM);
+  toraNaMao.add(movel('tora-de-lenha'));
   naFrente(foguista, toraNaMao, 0.95, 0.36, 0.2);
   virar(foguista.grupo, 0.5, -1).position.set(-0.72, 0, -0.15);
   o.grupo.add(foguista.grupo);
@@ -934,11 +671,9 @@ function locomotiva(): Interior {
       if (!mover) return;
       const tremor = Math.sin(t * 13) * 0.25 + Math.sin(t * 29) * 0.15;
       luzFogo.intensity = 2.2 + tremor;
-      // A paisagem passa (o trem vai para a frente, -z): cada coisa volta lá na frente ao sumir atrás.
-      for (const c of paisagem.children) {
-        if (c.userData.z === undefined) continue;
-        c.position.z = ((((c.userData.z as number) + t * 5 + 80) % 160) + 160) % 160 - 80;
-      }
+      ponteiro.rotation.z = Math.sin(t * 1.7) * 0.12 + Math.sin(t * 7) * 0.03;
+      // O trem vai para a frente (-z): a paisagem vai para trás.
+      paisagem.position.z = (t * 5) % PASSO;
       // Leva a tora até a boca da fornalha e volta.
       const vai = Math.max(0, Math.sin(t * 1.5));
       toraNaMao.position.set(0, 0.95 - vai * 0.16, 0.36 + vai * 0.14);
@@ -947,8 +682,9 @@ function locomotiva(): Interior {
   };
 }
 
-export function criarInterioresDoTrabalho(): Interior[] {
-  const lista = [tulha(), engenho(), estacao(), locomotiva()];
+/** `plantas`: o cafezal e a mata que passam na janela do trem. */
+export function criarInterioresDoTrabalho(plantas: Modelos): Interior[] {
+  const lista = [tulha(), engenho(), estacao(), locomotiva(plantas)];
   for (const i of lista) i.grupo.visible = false;
   return lista;
 }

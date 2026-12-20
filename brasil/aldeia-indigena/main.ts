@@ -1,7 +1,7 @@
 /*
  * CRÉDITOS deste projeto
- * - 3D: Three.js (MIT), camera-controls (MIT). Casas modeladas no
- *   Blender (scripts/blender/aldeia.py); o resto, em código.
+ * - 3D: Three.js (MIT), camera-controls (MIT). Casas, plantas,
+ *   pessoas, bichos e objetos modelados no Blender, por script.
  * - Fonte: Figtree (SIL Open Font License).
  * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
  * - Textos: conferidos em Povos Indígenas no Brasil (Instituto Socioambiental)
@@ -18,6 +18,10 @@
  *   https://econtents.sbu.unicamp.br/inpec/index.php/tematicas/article/download/11477/6687/20199
  *   https://periodicos.unemat.br/index.php/zeiki/article/download/4453/pdf/17398
  *   http://etnolinguistica.wdfiles.com/local--files/biblio:sa-1979-habitacao/Sa&Correa_1979_Habitacao_indigena_no_Alto_Xingu.pdf
+ * - Objetos (panelas de até 1,15 m de boca, pá de beiju, bancos, cestos), conferidos em:
+ *   https://repositorio.ufu.br/bitstream/123456789/35829/1/Cer%c3%a2micaWaujaArte.pdf
+ *   https://arquivocentral.unb.br/images/Artigos/exposicoes/2023-berta_ribeiro/documentos/inventario_objetos_coletados_berta.pdf
+ *   e em fotos da Wikimedia Commons.
  */
 
 /**
@@ -38,6 +42,7 @@ import { criarCasaYanomami } from './casa-yanomami';
 import { abrirAvatar } from './avatar';
 import { criarCorpo } from './corpo';
 import { avisarFalha, carregarModelos } from './modelos';
+import { prepararMoveis } from './moveis';
 import { escolher, plantar, type Pe } from './plantar';
 import { criarPalco } from './palco';
 import { criarInventario } from './inventario';
@@ -58,11 +63,12 @@ const capa = new URLSearchParams(location.search).has('capa');
 if (capa) document.documentElement.classList.add('capa');
 
 const palco = criarPalco(document.getElementById('palco')!);
-// As construções, as plantas e as pessoas vêm do Blender: a cena começa quando os arquivos chegam.
+// Casas, plantas, objetos, bichos e pessoas vêm do Blender: a cena começa quando os arquivos chegam.
 const [modelos, plantas] = await Promise.all([
   carregarModelos(new URL('./modelos/casas.glb', import.meta.url).href),
   carregarModelos(new URL('./modelos/plantas.glb', import.meta.url).href),
   prepararGente(),
+  prepararMoveis(),
 ]).catch((e: unknown) => {
   avisarFalha(document.getElementById('palco')!);
   throw e;
@@ -83,8 +89,8 @@ palco.camera.add(corpo.bracos);
 // As casas do Alto Xingu têm um interior em tamanho real, longe da maquete: entra-se pela
 // porta da frente ou dos fundos de qualquer casa da roda (são parecidas por dentro).
 // O yano também tem o seu, onde se entra pela passagem do lado do rio.
-const casaXingu = criarCasaXinguana();
-const casaYano = criarCasaYanomami();
+const casaXingu = criarCasaXinguana(modelos);
+const casaYano = criarCasaYanomami(plantas);
 for (const c of [casaXingu, casaYano]) {
   c.grupo.visible = false;
   palco.scene.add(c.grupo);

@@ -85,7 +85,7 @@ const CONSTRUCOES: Construcao[] = [
     // A locomotiva: sobe-se pela cabine, dos dois lados.
     id: 'trem',
     casa: 'trem',
-    corpo: [ret(-2.5, 9.6, -0.8, 0.8)],
+    corpo: [ret(-3.0, 9.6, -0.8, 0.8)],
     portas: [ret(5.3, 6.2, 0.75, 1.2), ret(5.3, 6.2, -1.2, -0.75)],
     saida: { x: 4.7, z: -1.45, olharX: 0, olharZ: -1 },
   },

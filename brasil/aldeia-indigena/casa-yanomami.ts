@@ -12,7 +12,10 @@
  */
 import * as THREE from 'three';
 import type { Interior, PecaPronta } from './casa-xinguana';
-import { acima, arco, cachorro, crianca, flecha, homemYanomami, mulherYanomami, type Boneco } from './gente';
+import { acima, arco, bicho, crianca, flecha, homemYanomami, mulherYanomami, type Boneco } from './gente';
+import type { Modelos } from './modelos';
+import { movel, pecaDe } from './moveis';
+import { escolher, plantar, type Pe } from './plantar';
 import { marcarFogo, marcarPegavel } from './descanso';
 import { parte } from './partes';
 import { criarRede } from './rede';
@@ -111,7 +114,8 @@ function aro(r: number, y: number, grossura: number, m: THREE.Material): THREE.M
   return me;
 }
 
-export function criarCasaYanomami(): Interior {
+/** `plantas`: a mata em volta da clareira. */
+export function criarCasaYanomami(plantas: Modelos): Interior {
   const grupo = new THREE.Group();
   grupo.position.set(OX, 0, OZ);
   const pecas: PecaPronta[] = [];
@@ -198,10 +202,7 @@ export function criarCasaYanomami(): Interior {
   const fogos = new THREE.Group();
   const redes = new THREE.Group();
   grupo.add(fogos, redes);
-  const matLenha = mat('#4a3524');
-  const matBrasa = mat('#ffb347', { emissive: '#ff7a1a', emissiveIntensity: 1.1 });
-  const matPedra = mat('#6f6a62');
-  const chamas: THREE.Mesh[] = [];
+  const chamas: THREE.Object3D[] = [];
   const luzes: THREE.PointLight[] = [];
   const rodas: { x: number; z: number; r: number }[] = [...esteios];
   const segmentos: { a: THREE.Vector2; b: THREE.Vector2 }[] = [];
@@ -233,21 +234,10 @@ export function criarCasaYanomami(): Interior {
     fogoPos.push(f);
     const g = new THREE.Group();
     g.position.set(f.x, 0, f.y);
-    for (let i = 0; i < 4; i++) {
-      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.0, 5), matLenha);
-      l.rotation.set(Math.PI / 2, 0, (i / 4) * Math.PI + k);
-      l.position.set(Math.cos((i / 4) * Math.PI + k) * 0.05, 0.06, 0);
-      g.add(l);
-    }
-    for (let i = 0; i < 6; i++) {
-      const pedra = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), matPedra);
-      pedra.position.set(Math.cos((i / 6) * Math.PI * 2) * 0.42, 0.05, Math.sin((i / 6) * Math.PI * 2) * 0.42);
-      g.add(pedra);
-    }
-    const chama = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 7), matBrasa);
-    chama.position.y = 0.2;
-    g.add(chama);
-    chamas.push(chama);
+    g.rotation.y = k * 0.9;
+    const fogueira = movel('fogueira');
+    for (let i = 0; i < 3; i++) chamas.push(pecaDe(fogueira, `chama${i}`));
+    g.add(fogueira);
     if (k % 3 === 0 || k === FAMILIAS - 1) {
       const luz = new THREE.PointLight('#ffa860', 1.6, 7, 1.6);
       luz.position.y = 0.7;
@@ -269,21 +259,10 @@ export function criarCasaYanomami(): Interior {
   // ---------- Coisas da casa ----------
   // Cachos de banana pendurados nas varas do telhado.
   const bananas = new THREE.Group();
-  const matBanana = mat('#9bb04a');
-  const matMadura = mat('#d8c04a');
   for (const k of [0, 2, 5, 7, 9, 11]) {
     const p = naFamilia(k, 0.9, 15.6);
-    const cacho = new THREE.Group();
-    const talo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 5), matPostinho);
-    talo.position.y = 0.45;
-    cacho.add(talo);
-    for (let i = 0; i < 14; i++) {
-      const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.16, 3, 5), k % 2 ? matMadura : matBanana);
-      const a = (i / 14) * Math.PI * 2 * 2;
-      b.position.set(Math.cos(a) * 0.09, 0.15 + (i / 14) * 0.5, Math.sin(a) * 0.09);
-      b.rotation.set(Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9);
-      cacho.add(b);
-    }
+    const cacho = movel(k % 2 ? 'cacho-banana-madura' : 'cacho-banana-verde');
+    cacho.rotation.y = k;
     const alto = teto(15.6) - 0.1;
     cacho.position.set(p.x, alto - 0.9, p.y);
     const corda = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 4), matPostinho);
@@ -295,19 +274,8 @@ export function criarCasaYanomami(): Interior {
   peca('yano-bananas', bananas, new THREE.Vector3(pb.x, teto(15.6) - 0.4, pb.y));
 
   // Cesto cargueiro, com a alça de testa, encostado perto do fogo.
-  const cesto = new THREE.Group();
-  const matCesto = mat('#a7793f', { side: THREE.DoubleSide });
-  const corpoCesto = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.2, 0.55, 12, 1, true), matCesto);
-  corpoCesto.position.y = 0.28;
-  const alca = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.02, 4, 12, Math.PI), matCesto);
-  alca.position.set(0, 0.55, 0);
-  cesto.add(corpoCesto, alca);
-  for (let i = 0; i < 4; i++) {
-    const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.16, 3, 5), matBanana);
-    b.position.set((i - 1.5) * 0.08, 0.55, 0);
-    b.rotation.z = 0.4;
-    cesto.add(b);
-  }
+  const cesto = movel('cesto-cargueiro-yanomami');
+  cesto.userData.pega = 0.45; // as mãos pegam na borda, não na alça
   const pc = naFamilia(0, 0.75, 16.0);
   cesto.position.set(pc.x, 0, pc.y);
   grupo.add(marcarPegavel(cesto, 'o cesto', 'palha'));
@@ -315,7 +283,6 @@ export function criarCasaYanomami(): Interior {
 
   // Arcos e flechas compridas, encostados num esteio do corredor.
   const flechas = new THREE.Group();
-  const matFlecha = mat('#d9c7a0');
   for (let i = 0; i < 2; i++) {
     const a = arco(1.9);
     a.position.set(-0.15 - i * 0.08, 1.0, 0.05 * i);
@@ -323,8 +290,9 @@ export function criarCasaYanomami(): Interior {
     flechas.add(a);
   }
   for (let i = 0; i < 5; i++) {
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.8, 4), matFlecha);
-    f.position.set(0.15 + (i % 2) * 0.05, 0.9, -0.1 + i * 0.05);
+    const f = movel('flecha-indigena');
+    f.scale.y = 1.2; // quase 2 m, como as flechas yanomami
+    f.position.set(0.06 + (i % 2) * 0.05, 0, -0.1 + i * 0.05);
     f.rotation.z = -0.1;
     flechas.add(f);
   }
@@ -382,13 +350,12 @@ export function criarCasaYanomami(): Interior {
   peca('yano-criancas', criancas, new THREE.Vector3(-4, 1.5, -2));
 
   // Cachorro deitado perto do fogo.
-  const cao = cachorro('#7a5a3a');
-  cao.scale.setScalar(1.3);
+  const cao = bicho('cao-deitado').grupo;
   const pcao = naFamilia(0, -0.85, 16.2);
   cao.position.set(pcao.x, 0, pcao.y);
   cao.rotation.y = rumo(0);
   grupo.add(cao);
-  peca('yano-cachorro', cao, new THREE.Vector3(0, 0.9, 0));
+  peca('yano-cachorro', cao, new THREE.Vector3(0, 0.75, 0));
 
   // ---------- Lá fora: a mata em volta da clareira ----------
   {
@@ -415,6 +382,22 @@ export function criarCasaYanomami(): Interior {
       q.identity();
     }
     grupo.add(troncos, copas);
+    // Na beira da clareira, a mata da maquete, em tamanho real.
+    const beira: Pe[] = [];
+    for (let i = 0; i < 130; i++) {
+      const ang = r() * Math.PI * 2;
+      const d = 29 + r() * 14;
+      beira.push({
+        x: Math.cos(ang) * d,
+        z: Math.sin(ang) * d,
+        forma: escolher(r, [['arvore-da-mata', 4], ['castanheira', 2], ['samauma', 1], ['acai', 2], ['arbusto', 3], ['arbusto-3', 2]]),
+        tam: 2.2 + r() * 1.3,
+        gira: r() * 6.28,
+      });
+    }
+    const daBeira = plantar(plantas, beira, r);
+    daBeira.traverse((o) => (o.raycast = () => {}));
+    grupo.add(daBeira);
   }
   // Nada de fora segura o toque (o chão é do andar).
   for (const o of [chao, fora]) o.raycast = () => {};

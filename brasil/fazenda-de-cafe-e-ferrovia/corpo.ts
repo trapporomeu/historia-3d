@@ -114,9 +114,9 @@ export const MAO_Y = -0.26;
 export const MAO_Z = -0.6;
 export const MAO_X = 0.18;
 /** Coisa mais estreita que isso (meia largura) vai numa mão só. */
-export const UMA_MAO = 0.1;
+export const UMA_MAO = 0.15;
 /** Até onde as mãos se abrem para os lados. */
-const ABRE = 0.36;
+export const ABRE = 0.36;
 
 /** Tira o que havia (liberando a memória da placa de vídeo). */
 function esvaziar(g: THREE.Object3D): void {

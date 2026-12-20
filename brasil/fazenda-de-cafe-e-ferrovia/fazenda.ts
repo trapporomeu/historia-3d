@@ -1,7 +1,8 @@
 /**
- * Uma fazenda de café do século 19 sobre uma "maquete" redonda: as construções
- * as plantas e as pessoas vêm do Blender (modelos/*.glb) e o resto é modelado em código. Não é uma fazenda real: junta o que era comum nas fazendas do Vale
- * do Paraíba e do Oeste Paulista. Casa-grande de frente para o terreiro, senzala
+ * Uma fazenda de café do século 19 sobre uma "maquete" redonda: construções, plantas,
+ * pessoas, bichos, trem e objetos vêm do Blender (modelos/*.glb); o chão, o riacho e os
+ * trilhos são modelados em código. Não é uma fazenda real: junta o que era comum nas
+ * fazendas do Vale do Paraíba e do Oeste Paulista. Casa-grande de frente para o terreiro, senzala
  * ao lado, tulha e engenho de pilões movido por roda d’água, cafezal em
  * fileiras, mata ao fundo e, na frente, a estrada de ferro com a estação.
  * Duas épocas: até 1888, com trabalho escravo; depois, com colonos imigrantes.
@@ -9,12 +10,12 @@
  */
 import * as THREE from 'three';
 import type { Modelos } from './modelos';
+import { movel, repetir } from './moveis';
 import { parte } from './partes';
 import { escolher, plantar, type Pe } from './plantar';
 import {
   PELE_NEGRA,
   acima,
-  balaio,
   boi,
   cachorro,
   cavalo,
@@ -26,6 +27,7 @@ import {
   feitor as criarFeitor,
   filhoDeColono,
   galinha,
+  galo as criarGalo,
   homemEscravizado,
   maquinista as criarMaquinista,
   moverGente,
@@ -76,6 +78,10 @@ const PEDRA = '#9a9184';
 export const riachoX = (z: number): number => 11.7 + 0.5 * Math.sin(z * 0.35);
 /** A linha do trem corre reta na frente da maquete. */
 export const TRILHO_Z = 14.5;
+/** O trem vem do Blender em tamanho real (bitola de 1,60 m); na maquete, ele fica menor. */
+const TREM = 0.6;
+const BITOLA = 1.6 * TREM;
+const ALTURA_TRILHO = 0.22;
 
 function bloco(l: number, a: number, p: number, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
   const me = new THREE.Mesh(new THREE.BoxGeometry(l, a, p), m);
@@ -196,118 +202,61 @@ function ferrovia(): THREE.Group {
   }
   g.add(dormentes);
   const ferro = material('#55595e', { roughness: 0.4, metalness: 0.5 });
-  for (const dz of [-0.55, 0.55]) g.add(bloco(meio * 2, 0.1, 0.08, ferro, 0, 0.12, TRILHO_Z + dz));
+  for (const dz of [-BITOLA / 2, BITOLA / 2]) g.add(bloco(meio * 2, 0.1, 0.08, ferro, 0, 0.12, TRILHO_Z + dz));
   // Pontilhão sobre o riacho.
   const x = riachoX(TRILHO_Z);
   for (const dz of [-0.85, 0.85]) g.add(bloco(2.6, 0.3, 0.2, material(MADEIRA), x, -0.05, TRILHO_Z + dz));
   return g;
 }
 
-/** Locomotiva a vapor (virada para +x), tênder com lenha e dois vagões. Devolve onde sai a fumaça. */
+/** Locomotiva a lenha (virada para +x), tênder e dois vagões. Devolve onde sai a fumaça. */
 function trem(): { grupo: THREE.Group; chamine: THREE.Vector3 } {
   const g = new THREE.Group();
-  const preto = material(corDe('trem'), { roughness: 0.6 });
-  const vermelho = material('#8a2f24');
-  const metal = material('#9aa0a6', { roughness: 0.4, metalness: 0.5 });
-  const y0 = 0.2;
-  // Locomotiva: chassi, caldeira, cabine, chaminé em balão (de queimar lenha) e rodas.
-  g.add(bloco(4.0, 0.3, 1.3, preto, 7.0, y0 + 0.35));
-  const caldeira = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.6, 16), preto);
-  caldeira.rotation.z = Math.PI / 2;
-  caldeira.position.set(7.6, y0 + 1.15, 0);
-  g.add(caldeira);
-  g.add(bloco(0.12, 1.05, 1.05, metal, 8.93, y0 + 0.62));
-  g.add(bloco(1.1, 1.6, 1.4, vermelho, 5.75, y0 + 0.65));
-  g.add(bloco(1.4, 0.1, 1.6, preto, 5.75, y0 + 2.25));
-  const chamine = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.14, 0.75, 12), preto);
-  chamine.position.set(8.4, y0 + 2.0, 0);
-  g.add(chamine, bloco(0.3, 0.3, 0.3, metal, 7.6, y0 + 1.6), bloco(0.25, 0.25, 0.25, material('#f2d27a', { emissive: '#6a5520' }), 9.0, y0 + 1.45));
-  const limpaTrilhos = new THREE.Mesh(new THREE.ConeGeometry(0.6, 0.6, 4), metal);
-  limpaTrilhos.rotation.set(0, Math.PI / 4, -Math.PI / 2);
-  limpaTrilhos.scale.set(1, 1, 0.6);
-  limpaTrilhos.position.set(9.25, y0 + 0.25, 0);
-  g.add(limpaTrilhos);
-  const roda = (x: number, r: number): void => {
-    for (const z of [-0.58, 0.58]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.1, 16), vermelho);
-      w.rotation.x = Math.PI / 2;
-      w.position.set(x, y0 + r - 0.08, z);
-      g.add(w);
-    }
-  };
-  [6.3, 7.2, 8.1].forEach((x) => roda(x, 0.42));
-  // Tênder: lenha e água.
-  g.add(bloco(1.8, 0.9, 1.3, preto, 4.3, y0 + 0.35));
-  const lenha = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), material('#7a5636'), 12);
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < 12; i++) {
-    m.compose(new THREE.Vector3(3.7 + (i % 6) * 0.22, y0 + 1.35 + Math.floor(i / 6) * 0.17, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1));
-    lenha.setMatrixAt(i, m);
+  for (const [nome, x] of [
+    ['locomotiva-a-lenha', 7.0],
+    ['tender-de-lenha', 3.9],
+    ['vagao-fechado', 1.44],
+    ['vagao-aberto', -1.5],
+  ] as const) {
+    const m = movel(nome);
+    m.scale.setScalar(TREM);
+    m.rotation.y = Math.PI / 2; // no Blender, a frente é +z
+    m.position.set(x, ALTURA_TRILHO, 0);
+    g.add(m);
   }
-  g.add(lenha);
-  [3.8, 4.8].forEach((x) => roda(x, 0.28));
-  // Vagão fechado e vagão aberto com sacas de café.
-  const madeira = material('#7a4a32');
-  g.add(bloco(2.6, 1.4, 1.4, madeira, 1.8, y0 + 0.4), bloco(2.8, 0.1, 1.6, preto, 1.8, y0 + 1.8));
-  g.add(bloco(2.6, 0.55, 1.4, madeira, -1.1, y0 + 0.4));
-  const saca = material('#d8c8a0');
-  for (let i = 0; i < 6; i++) g.add(bloco(0.7, 0.35, 0.5, saca, -1.95 + (i % 3) * 0.85, y0 + 0.95, i < 3 ? -0.3 : 0.3));
-  [0.9, 2.7, -2.0, -0.2].forEach((x) => roda(x, 0.28));
-  for (const x of [0.3, 3.2]) g.add(bloco(0.4, 0.1, 0.12, preto, x, y0 + 0.45));
+  const sacas: Pe[] = [];
+  for (let i = 0; i < 8; i++) sacas.push({ forma: 'saca-de-cafe', x: -2.3 + (i % 4) * 0.5, y: ALTURA_TRILHO + 0.88 * TREM, z: i < 4 ? -0.3 : 0.3, tam: 0.68, gira: i % 2 ? 0.1 : 3.05 });
+  g.add(repetir(sacas));
   g.position.z = TRILHO_Z;
-  return { grupo: g, chamine: new THREE.Vector3(8.4, y0 + 2.4, TRILHO_Z) };
+  return { grupo: g, chamine: new THREE.Vector3(8.65, ALTURA_TRILHO + 3.95 * TREM, TRILHO_Z) };
 }
 
 // ---------- Terreiro, cafezal e mata ----------
 
-/** Textura do café espalhado: fundo marrom com grãos mais escuros e alguns vermelhos. */
-function texturaCafe(r: () => number): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#6b3d27';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) {
-    const v = r();
-    ctx.fillStyle = v < 0.5 ? '#4a2818' : v < 0.8 ? '#7d4a2e' : '#8e2e22';
-    ctx.beginPath();
-    ctx.arc(r() * 256, r() * 256, 1.5 + r() * 1.8, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-
-function terreiro(r: () => number): THREE.Group {
+function terreiro(): THREE.Group {
   const g = new THREE.Group();
   g.add(bloco(11, 0.14, 8.2, material(corDe('terreiro'))));
   const mureta = material(PEDRA);
   g.add(bloco(11.3, 0.3, 0.15, mureta, 0, 0, -4.1), bloco(11.3, 0.3, 0.15, mureta, 0, 0, 4.1));
   g.add(bloco(0.15, 0.3, 8.2, mureta, -5.6, 0, 0), bloco(0.15, 0.3, 8.2, mureta, 5.6, 0, 0));
-  const tex = texturaCafe(r);
-  const cafe = material('#ffffff', { map: tex });
-  for (const [x, z, l, p] of [
-    [-2.6, -1.5, 4.4, 3.2],
-    [2.6, -1.5, 4.4, 3.2],
-    [-2.6, 2.3, 4.4, 2.6],
+  // Café espalhado, secando, e os montes juntados no fim do dia.
+  for (const [x, z, p] of [
+    [-2.6, -1.5, 1],
+    [2.6, -1.5, 1],
+    [-2.6, 2.3, 0.81],
   ]) {
-    const camada = new THREE.Mesh(new THREE.PlaneGeometry(l, p), cafe);
-    camada.rotation.x = -Math.PI / 2;
-    camada.position.set(x, 0.15, z);
+    const camada = por(movel('cafe-secando'), x, z, 0, 0.14);
+    camada.scale.z = p;
     g.add(camada);
   }
-  // Montes de café juntados no fim do dia.
-  const monte = material('#4f2c1c');
   for (const [x, z, s] of [
     [2.0, 2.4, 1],
     [3.4, 2.0, 0.8],
     [4.2, 3.0, 0.7],
   ]) {
-    const c = new THREE.Mesh(new THREE.ConeGeometry(0.75 * s, 0.6 * s, 10), monte);
-    c.position.set(x, 0.14 + 0.3 * s, z);
-    g.add(c);
+    const monte = por(movel('monte-de-cafe'), x, z, x, 0.14);
+    monte.scale.setScalar(s);
+    g.add(monte);
   }
   g.position.z = 0.3;
   return g;
@@ -440,11 +389,10 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
     homemEscravizado({ pele: PELE_NEGRA[2], camisa: '#d8ccb0', calca: '#a89878', chapeu: 'feltro' }),
   ];
   const colhe = [colhendo(colhedores[0]), colhendo(colhedores[2])];
-  const b1 = balaioCheio();
-  b1.position.y = 0.14;
+  const b1 = movel('balaio-de-cafe');
   naCabeca(colhedores[1], b1, 0.24, 0.2, ['e', 'd']);
-  const b2 = balaioCheio();
-  b2.position.set(-6.75, 0.14, -7.55);
+  const b2 = movel('balaio-de-cafe');
+  b2.position.set(-6.75, 0, -7.55);
   colheita.add(por(colhedores[0].grupo, -6.45, -8.6, Math.PI / 2), por(colhedores[1].grupo, -7.75, -10.2), por(colhedores[2].grupo, -9.05, -8.2, -Math.PI / 2), b2);
   escravidao.add(colheita);
   pecas.push({ id: 'escravizados', objeto: colheita, ancora: sobre(colhedores[1]).add(new THREE.Vector3(0, 0.4, 0)) });
@@ -464,13 +412,8 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
     pecas: ['avental', 'colar'],
     cores: { avental: '#efe6d2', colar: '#c8412f' },
   });
-  const pote = new THREE.Group();
-  const barro = new THREE.MeshStandardMaterial({ color: '#a0583a', roughness: 0.8, flatShading: true });
-  pote.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.19, 1), barro));
-  const boca = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.09, 10), barro);
-  boca.position.y = 0.19;
-  pote.add(boca);
-  pote.position.y = 0.15;
+  const pote = movel('pote-barro');
+  pote.scale.setScalar(0.72);
   naCabeca(cozinheira, pote, 0.19, 0.14);
   escravidao.add(por(cozinheira.grupo, -5.2, -4.4));
   pecas.push({ id: 'cozinheira', objeto: cozinheira.grupo, ancora: acima(cozinheira, 0.75) });
@@ -493,13 +436,10 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   }
   escravidao.add(new THREE.Mesh(faixa(trilha, 1.2, 0.015), material('#bfa27c', { side: THREE.DoubleSide })));
   const tropa = new THREE.Group();
-  const mulas: Bicho[] = [mula(), mula('#6a4a36'), mula('#8a6a50')];
-  mulas.forEach((mu, i) => {
-    mu.grupo.scale.setScalar(1.25);
-    tropa.add(por(mu.grupo, -6.0 - i * 1.7, 12.2 - i * 0.3, 0.12));
-  });
+  const mulas: Bicho[] = [mula(), mula('#5e4636'), mula('#94765a')];
+  mulas.forEach((mu, i) => tropa.add(por(mu.grupo, -6.1 - i * 2.3, 12.2 - i * 0.35, 0.12)));
   escravidao.add(tropa);
-  pecas.push({ id: 'mulas', objeto: tropa, ancora: new THREE.Vector3(-7.7, 2.2, 11.9) });
+  pecas.push({ id: 'mulas', objeto: tropa, ancora: new THREE.Vector3(-8.4, 2.5, 11.9) });
 
   // ----- Depois de 1888 -----
   const familia = new THREE.Group();
@@ -507,9 +447,9 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   const mae = colona();
   const filho = filhoDeColono(1.2, '#c9a04a', '#6a4a2a');
   colhe.push(colhendo(pai), colhendo(mae));
-  const b3 = balaioCheio();
+  const b3 = movel('balaio-de-cafe');
   b3.scale.setScalar(0.8);
-  b3.position.set(0, 0.62, 0.3);
+  b3.position.set(0, 0.52, 0.3);
   filho.grupo.add(b3);
   for (const l of ['e', 'd'] as const) filho.segurar(l, filho.grupo, l === 'e' ? 0.18 : -0.18, 0.6, 0.28);
   familia.add(por(pai.grupo, -6.45, -8.6, Math.PI / 2), por(mae.grupo, -9.05, -8.2, -Math.PI / 2), por(filho.grupo, -7.75, -9.4));
@@ -544,9 +484,11 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   pecas.push({ id: 'camarada', objeto: camaradas, ancora: sobre(cam[0]) });
 
   // ----- Animais -----
-  const bois = [boi(), boi('#8a6a52')];
-  bois.forEach((b, i) => carro.add(por(b.grupo, 2.35, i === 0 ? -0.45 : 0.45)));
-  const canga = bloco(0.15, 0.12, 1.5, material('#5a3e28'), 2.9, 1.15, 0);
+  const bois = [boi(), boi(true)];
+  bois.forEach((b, i) => carro.add(por(b.grupo, 2.42, i === 0 ? -0.52 : 0.52)));
+  const canga = movel('canga');
+  canga.rotation.y = Math.PI / 2;
+  canga.position.set(3.2, 1.42, 0);
   carro.add(canga);
   pecas.push({ id: 'bois', objeto: carro, ancora: new THREE.Vector3(2.4, 1.9, 0) });
 
@@ -555,24 +497,32 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
   pecas.push({ id: 'cavalo', objeto: cav.grupo, ancora: new THREE.Vector3(0, 2.1, 0) });
 
   const galinheiro = new THREE.Group();
-  const galinhas: Bicho[] = ['#e8dcc0', '#8a4a2a', '#e8dcc0', '#2a2622'].map((c) => galinha(c));
+  const galo = criarGalo();
+  const galinhas: Bicho[] = [galinha('branca'), galinha('vermelha'), galinha('branca'), galinha('preta'), galo];
   const lugaresG = [
     [-5.0, 5.3, 0.3],
     [-4.3, 6.1, 2.4],
     [-5.6, 6.4, -1.2],
     [-4.7, 6.9, 1.0],
+    [-3.6, 5.2, 3.6],
   ];
   galinhas.forEach((ga, i) => {
-    ga.grupo.scale.setScalar(1.6);
+    ga.grupo.scale.setScalar(1.15);
     galinheiro.add(por(ga.grupo, lugaresG[i][0], lugaresG[i][1], lugaresG[i][2]));
   });
+  // Os pintinhos seguem a galinha vermelha.
+  for (let k = 0; k < 4; k++) {
+    const pinto = por(movel('pintinho'), -4.05 + (k % 2) * 0.22, 6.5 + k * 0.13, 2.6 + k);
+    pinto.scale.setScalar(1.3);
+    galinheiro.add(pinto);
+  }
   comum.add(galinheiro);
   pecas.push({ id: 'galinhas', objeto: galinheiro, ancora: new THREE.Vector3(-4.9, 1.2, 6.0) });
 
   const cao = cachorro();
-  cao.grupo.scale.setScalar(2.2);
+  cao.grupo.scale.setScalar(1.15);
   comum.add(por(cao.grupo, 4.4, 5.6, -0.8));
-  pecas.push({ id: 'cachorro', objeto: cao.grupo, ancora: new THREE.Vector3(0, 0.75, 0) });
+  pecas.push({ id: 'cachorro', objeto: cao.grupo, ancora: new THREE.Vector3(0, 1.0, 0) });
 
   const rodos = [...rodeiros, ...cam].map(comRodo);
   return {
@@ -584,45 +534,16 @@ function gente(comum: THREE.Group, escravidao: THREE.Group, colonos: THREE.Group
       colhe.forEach((f, i) => f(s(3, i * 1.7)));
       lapis.position.x = -0.04 + s(6) * 0.03;
       // Bichos: rabos, cabeças, galinhas ciscando.
-      for (const b of [...bois, ...mulas, cav]) b.rabo.rotation.x = s(1.6, b.grupo.position.x) * 0.35;
-      cav.cabeca.rotation.z = mover ? -0.25 - Math.max(0, Math.sin(t * 0.5)) * 0.5 : 0;
-      mulas.forEach((mu, i) => (mu.cabeca.rotation.z = s(1.3, i) * 0.12));
-      galinhas.forEach((ga, i) => (ga.cabeca.rotation.z = mover && Math.sin(t * 5 + i * 2.1) > 0.55 ? -0.9 : 0));
-      cao.rabo.rotation.x = s(12) * 0.5;
+      for (const b of [...bois, ...mulas, cav]) b.rabo.rotation.z = s(1.6, b.grupo.position.x) * 0.22;
+      cav.cabeca.rotation.x = mover ? 0.1 + Math.max(0, Math.sin(t * 0.5)) * 0.35 : 0;
+      for (const [i, b] of [...mulas, ...bois].entries()) b.cabeca.rotation.x = s(1.3, i) * 0.05;
+      galinhas.forEach((ga, i) => {
+        const cisca = mover && Math.sin(t * 5 + i * 2.1) > 0.55;
+        ga.cabeca.rotation.x = cisca ? 0.8 : 0;
+      });
+      cao.rabo.rotation.z = s(12) * 0.45;
     },
   };
-}
-
-/** Balaio com os frutos maduros até a beira. */
-function balaioCheio(): THREE.Group {
-  const g = new THREE.Group();
-  const frutos = new THREE.Mesh(new THREE.IcosahedronGeometry(0.23, 1), material('#b3262e'));
-  frutos.scale.y = 0.4;
-  frutos.position.y = 0.1;
-  g.add(balaio(), frutos);
-  return g;
-}
-
-/** Carro de boi (virado para +x) com sacas de café. Os bois entram depois, em gente(). */
-function carroDeBoi(): THREE.Group {
-  const g = new THREE.Group();
-  const madeira = material('#7a5636');
-  g.add(bloco(1.7, 0.12, 1.1, madeira, 0, 0.75));
-  for (const z of [-0.6, 0.6]) {
-    const roda = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.12, 14), material('#5a3e28'));
-    roda.rotation.x = Math.PI / 2;
-    roda.position.set(0, 0.55, z);
-    g.add(roda);
-    g.add(bloco(1.7, 0.4, 0.05, madeira, 0, 0.87, z * 0.92));
-  }
-  const cabecalho = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 5), madeira);
-  cabecalho.rotation.z = Math.PI / 2 - 0.12;
-  cabecalho.position.set(1.9, 0.95, 0);
-  g.add(cabecalho);
-  const saca = material('#d8c8a0');
-  for (let i = 0; i < 4; i++) g.add(bloco(0.7, 0.35, 0.45, saca, i < 2 ? -0.38 : 0.38, 0.87, i % 2 ? 0.24 : -0.24));
-  g.add(bloco(0.7, 0.35, 0.45, saca, 0, 1.22, 0));
-  return g;
 }
 
 export function criarFazenda(modelos: Modelos, plantas: Modelos): Fazenda {
@@ -640,7 +561,7 @@ export function criarFazenda(modelos: Modelos, plantas: Modelos): Fazenda {
 
   comum.add(riacho(), estrada());
   add('casa-grande', por(modelos('casa-grande'), 0, -8.5), new THREE.Vector3(0, 7.6, 0));
-  add('terreiro', terreiro(r), new THREE.Vector3(-1.2, 0.6, 1.0));
+  add('terreiro', terreiro(), new THREE.Vector3(-1.2, 0.6, 1.0));
   add('senzala', por(modelos('senzala'), -9.6, 0.6, Math.PI / 2), new THREE.Vector3(0, 3.6, 0));
   add('tulha', por(modelos('tulha'), 8.0, -4.6, -0.15), new THREE.Vector3(0, 6.0, 0));
   const eng = engenho(modelos);
@@ -653,7 +574,11 @@ export function criarFazenda(modelos: Modelos, plantas: Modelos): Fazenda {
   const t = trem();
   add('trem', t.grupo, new THREE.Vector3(7.2, 3.2, 0));
 
-  const carro = por(carroDeBoi(), 2.65, 6.2, PARA_FRENTE + 0.25);
+  // Carro de boi com sacas, virado para +x; os bois e a canga entram em gente().
+  const carro = por(new THREE.Group(), 2.65, 6.2, PARA_FRENTE + 0.25);
+  const corpoDoCarro = movel('carro-de-boi');
+  corpoDoCarro.rotation.y = Math.PI / 2;
+  carro.add(corpoDoCarro);
   comum.add(carro);
   const g = gente(comum, escravidao, colonos, carro);
   pecas.push(...g.pecas);

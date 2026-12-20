@@ -5,6 +5,7 @@
  * no feitor e no dono. Os escravizados eram proibidos de usar sapato. O rosto é sério: a fazenda mostra trabalho forçado.
  */
 import * as THREE from 'three';
+import { movel, pecaDe } from './moveis';
 import { boneco, type Boneco, type OpcoesBoneco } from './pessoa';
 
 export { acima, boneco, moverGente, prepararGente, type Boneco } from './pessoa';
@@ -168,7 +169,7 @@ export function naCabeca(b: Boneco, carga: THREE.Object3D, meia: number, altura:
 
 /** Puxa o rodo com as duas mãos. Devolve quem o leva para a frente e para trás (s de -1 a 1). */
 export function comRodo(b: Boneco): (s: number) => void {
-  const r = rodo();
+  const r = movel('rodo-de-terreiro');
   const g = new THREE.Group();
   r.position.y = 1.5;
   g.add(r);
@@ -198,8 +199,7 @@ export function colhendo(b: Boneco): (s: number) => void {
 /** Pá de madeira com as duas mãos, enchendo e virando. Devolve o movimento (s de -1 a 1). */
 export function comPa(b: Boneco): (s: number) => void {
   const g = new THREE.Group();
-  const m = mat('#8a6a44');
-  g.add(malha(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 6), m, 0, 0.65, 0), malha(new THREE.BoxGeometry(0.28, 0.34, 0.03), m, 0, 0, 0));
+  g.add(movel('pa-de-madeira'));
   b.grupo.add(g);
   const mover = (s: number): void => {
     const alto = Math.max(0, s);
@@ -245,134 +245,31 @@ export function mexendo(b: Boneco, z: number, altura: number, cor = '#a8834f'): 
   return mover;
 }
 
-/** Rodo de madeira para espalhar e virar o café no terreiro (cabo para cima, a partir de y = 0). */
-export function rodo(): THREE.Group {
-  const g = new THREE.Group();
-  const m = mat('#8a6a44');
-  g.add(malha(new THREE.CylinderGeometry(0.017, 0.017, 1.6, 6), m, 0, -0.7, 0));
-  g.add(malha(new THREE.BoxGeometry(0.6, 0.12, 0.03), m, 0, -1.45, 0));
-  return g;
-}
-
-/** Balaio (cesto de taquara) para carregar o café colhido. */
-export function balaio(cor = '#b08850'): THREE.Mesh {
-  return new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.17, 0.27, 10, 1, true), mat(cor, { side: THREE.DoubleSide }));
-}
-
 // ---------- Animais ----------
 
 export interface Bicho {
   grupo: THREE.Group;
-  rabo: THREE.Group;
-  cabeca: THREE.Group;
+  /** Balança de lado girando em z. */
+  rabo: THREE.Object3D;
+  /** Abaixa girando em x (positivo), com o pescoço. */
+  cabeca: THREE.Object3D;
 }
 
-interface OpcoesQuadrupede {
-  cor: string;
-  corEscura?: string;
-  comprimento: number;
-  alturaPernas: number;
-  grossura: number;
-  orelhas: number;
-  chifres?: boolean;
-  crina?: string;
-  cupim?: boolean;
+/** Um bicho feito no Blender, virado para +x, com a cabeça e o rabo soltos. */
+function bicho(nome: string, cores?: Record<string, string>): Bicho {
+  const grupo = new THREE.Group();
+  const m = movel(nome, cores);
+  m.rotation.y = Math.PI / 2; // no Blender, a frente é +z
+  grupo.add(m);
+  return { grupo, rabo: pecaDe(m, 'rabo'), cabeca: pecaDe(m, 'cabeca') };
 }
 
-/** Animal de quatro patas olhando para +x, com cabeça e rabo móveis. */
-function quadrupede(o: OpcoesQuadrupede): Bicho {
-  const g = new THREE.Group();
-  const m = mat(o.cor);
-  const escuro = mat(o.corEscura ?? '#2b2119');
-  const yCorpo = o.alturaPernas + o.grossura * 0.75;
-  const corpo = malha(new THREE.CapsuleGeometry(o.grossura, o.comprimento, 4, 10), m, 0, yCorpo, 0);
-  corpo.rotation.z = Math.PI / 2;
-  g.add(corpo);
-  if (o.cupim) g.add(malha(new THREE.SphereGeometry(o.grossura * 0.5, 8, 6), m, o.comprimento * 0.32, yCorpo + o.grossura * 0.8, 0));
-  const meio = o.comprimento / 2;
-  for (const [x, z] of [
-    [meio * 0.85, o.grossura * 0.5],
-    [meio * 0.85, -o.grossura * 0.5],
-    [-meio * 0.85, o.grossura * 0.5],
-    [-meio * 0.85, -o.grossura * 0.5],
-  ]) {
-    g.add(malha(new THREE.CylinderGeometry(o.grossura * 0.22, o.grossura * 0.18, o.alturaPernas + 0.1, 6), m, x, (o.alturaPernas + 0.1) / 2, z));
-    g.add(malha(new THREE.CylinderGeometry(o.grossura * 0.2, o.grossura * 0.22, 0.06, 6), escuro, x, 0.03, z));
-  }
-  // Cabeça presa num "pescoço" que gira (para baixar e levantar).
-  const cabeca = new THREE.Group();
-  cabeca.position.set(meio + o.grossura * 0.4, yCorpo + o.grossura * 0.3, 0);
-  const pescoco = malha(new THREE.CylinderGeometry(o.grossura * 0.42, o.grossura * 0.6, o.grossura * 1.9, 8), m, o.grossura * 0.35, o.grossura * 0.6, 0);
-  pescoco.rotation.z = -0.65;
-  cabeca.add(pescoco);
-  const cranio = malha(new THREE.BoxGeometry(o.grossura * 1.5, o.grossura * 0.7, o.grossura * 0.75), m, o.grossura * 1.2, o.grossura * 1.25, 0);
-  cranio.rotation.z = -0.35;
-  cabeca.add(cranio);
-  cabeca.add(malha(new THREE.BoxGeometry(o.grossura * 0.4, o.grossura * 0.5, o.grossura * 0.7), escuro, o.grossura * 1.85, o.grossura * 1.0, 0));
-  for (const z of [-1, 1]) {
-    const orelha = malha(new THREE.ConeGeometry(o.grossura * 0.14, o.orelhas, 4), m, o.grossura * 0.7, o.grossura * 1.65 + o.orelhas / 2, z * o.grossura * 0.25);
-    orelha.rotation.x = z * 0.35;
-    cabeca.add(orelha);
-    if (o.chifres) {
-      const chifre = malha(new THREE.ConeGeometry(o.grossura * 0.1, o.grossura * 0.9, 5), mat('#e6dcc4'), o.grossura * 0.8, o.grossura * 1.75, z * o.grossura * 0.55);
-      chifre.rotation.x = z * 1.0;
-      cabeca.add(chifre);
-    }
-  }
-  if (o.crina) {
-    const crina = malha(new THREE.BoxGeometry(o.grossura * 1.6, o.grossura * 0.3, o.grossura * 0.12), mat(o.crina), o.grossura * 0.2, o.grossura * 1.05, 0);
-    crina.rotation.z = -0.65;
-    cabeca.add(crina);
-  }
-  g.add(cabeca);
-  const rabo = new THREE.Group();
-  rabo.position.set(-meio - o.grossura * 0.8, yCorpo + o.grossura * 0.2, 0);
-  rabo.add(malha(new THREE.CylinderGeometry(o.grossura * 0.08, o.grossura * 0.18, o.alturaPernas * 0.9, 5), o.crina ? mat(o.crina) : m, 0, -o.alturaPernas * 0.42, 0));
-  rabo.rotation.z = -0.25;
-  g.add(rabo);
-  return { grupo: g, rabo, cabeca };
-}
-
-export const cavalo = (cor = '#5a3a28'): Bicho =>
-  quadrupede({ cor, comprimento: 0.75, alturaPernas: 0.72, grossura: 0.24, orelhas: 0.11, crina: '#211a15' });
-
-export function mula(cor = '#7a5a42'): Bicho {
-  const b = quadrupede({ cor, comprimento: 0.62, alturaPernas: 0.62, grossura: 0.22, orelhas: 0.24, crina: '#3a2a1e' });
-  // Cangalha com dois volumes (sacos de café), um de cada lado do lombo.
-  const pano = malha(new THREE.BoxGeometry(0.5, 0.05, 0.5), mat('#8a3a2a'), 0, 1.07, 0);
-  b.grupo.add(pano);
-  for (const z of [-1, 1]) b.grupo.add(malha(new THREE.BoxGeometry(0.42, 0.34, 0.2), mat('#d8c8a0'), 0, 0.92, z * 0.3));
-  return b;
-}
-
-export const boi = (cor = '#a8896a'): Bicho =>
-  quadrupede({ cor, comprimento: 0.85, alturaPernas: 0.55, grossura: 0.33, orelhas: 0.1, chifres: true, cupim: true });
-
-export function cachorro(cor = '#b98a55'): Bicho {
-  const b = quadrupede({ cor, comprimento: 0.3, alturaPernas: 0.24, grossura: 0.11, orelhas: 0.09 });
-  b.rabo.rotation.z = 0.9;
-  return b;
-}
-
-export function galinha(cor = '#e8dcc0'): Bicho {
-  const g = new THREE.Group();
-  const m = mat(cor);
-  const corpo = malha(new THREE.SphereGeometry(0.16, 8, 6), m, 0, 0.26, 0);
-  corpo.scale.set(1.25, 1, 0.9);
-  g.add(corpo);
-  const cabeca = new THREE.Group();
-  cabeca.position.set(0.16, 0.36, 0);
-  cabeca.add(malha(new THREE.SphereGeometry(0.075, 7, 5), m, 0.02, 0.06, 0));
-  const bico = malha(new THREE.ConeGeometry(0.025, 0.06, 4), mat('#e0a030'), 0.1, 0.05, 0);
-  bico.rotation.z = -Math.PI / 2;
-  cabeca.add(bico, malha(new THREE.BoxGeometry(0.05, 0.05, 0.015), mat('#c8282a'), 0.02, 0.13, 0));
-  g.add(cabeca);
-  const rabo = new THREE.Group();
-  rabo.position.set(-0.17, 0.32, 0);
-  const penas = malha(new THREE.ConeGeometry(0.07, 0.18, 4), m, 0, 0.06, 0);
-  penas.rotation.z = 0.5;
-  rabo.add(penas);
-  g.add(rabo);
-  for (const z of [-0.05, 0.05]) g.add(malha(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 3), mat('#d9a030'), 0, 0.07, z));
-  return { grupo: g, rabo, cabeca };
-}
+/** Cavalo baio com sela. */
+export const cavalo = (): Bicho => bicho('cavalo-selado');
+/** Mula com a cangalha e dois volumes de café; `pelo`: a cor dela. */
+export const mula = (pelo?: string): Bicho => bicho('mula-de-tropa', pelo ? { '7d6350': pelo } : {});
+/** Boi carreiro de chifre comprido; `escuro`: o pelo mais fechado, para a junta não ficar igual. */
+export const boi = (escuro = false): Bicho => bicho('boi-carreiro', escuro ? { c98a4e: '#8d5636', b5743c: '#74442a', e3bd8b: '#b98a5e' } : {});
+export const cachorro = (): Bicho => bicho('cao-caramelo');
+export const galinha = (qual: 'branca' | 'vermelha' | 'preta'): Bicho => bicho(`galinha-${qual}`);
+export const galo = (): Bicho => bicho('galo');

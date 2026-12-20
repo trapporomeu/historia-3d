@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
-import { misturarPoses, poseDeitado, poseDePe, poseSentado, type Corpo, type Pose, MAO_X, MAO_Y, MAO_Z, UMA_MAO } from './corpo';
+import { misturarPoses, poseDeitado, poseDePe, poseSentado, type Corpo, type Pose, ABRE, MAO_X, MAO_Y, MAO_Z, UMA_MAO } from './corpo';
 import { coisaBloqueia, coisaDe, coisaNaMira, coisaNoRaio, descansoPerto, ehFogo, ehMovel, fogoEm, moveuCoisa, type Achado, type Coisa } from './descanso';
 import { criarEfeitos } from './efeitos';
 
@@ -917,11 +917,38 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     duas: boolean;
     altura: number;
     meia: number;
+    /** Vista por quem segura: meia largura (onde vão as mãos) e meia profundidade. */
+    lado: number;
+    fundo: number;
+    /** Altura, do fundo da coisa, em que as duas mãos pegam (userData.pega, se não for perto do alto). */
+    pega: number;
     /** Como ela estava no mundo, e para onde se olhava quando foi pega. */
     giro0: THREE.Quaternion;
     olhar0: number;
   }
   let mao: NaMao | null = null;
+  /** Em pé e fina, como uma enxada: segura-se pelo cabo, com uma mão. */
+  const altaEFina = (altura: number, meia: number): boolean => altura > 0.7 && altura > 7 * meia;
+  /** Meia largura e meia profundidade da coisa, para quem olha para ela agora. */
+  const medirDeFrente = (o: THREE.Object3D): { lado: number; fundo: number } => {
+    const f = olhando();
+    const p = new THREE.Vector3();
+    const l = [Infinity, -Infinity];
+    const z = [Infinity, -Infinity];
+    o.traverse((n) => {
+      const pos = (n as THREE.Mesh).geometry?.getAttribute('position');
+      for (let i = 0; pos && i < pos.count; i++) {
+        p.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(n.matrixWorld);
+        const a = p.x * f.z - p.z * f.x;
+        const b = p.x * f.x + p.z * f.z;
+        l[0] = Math.min(l[0], a);
+        l[1] = Math.max(l[1], a);
+        z[0] = Math.min(z[0], b);
+        z[1] = Math.max(z[1], b);
+      }
+    });
+    return { lado: Math.max(0, (l[1] - l[0]) / 2), fundo: Math.max(0, (z[1] - z[0]) / 2) };
+  };
   /** Onde a coisa estava no começo. */
   interface Origem {
     pai: THREE.Object3D;
@@ -985,12 +1012,15 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
       coisa: c,
       baixo: w.y - caixa.min.y,
       meio: caixa.getCenter(new THREE.Vector3()).sub(w),
-      // Comprida e fina (remo, vara): segura-se pelo meio, com uma mão.
+      // Comprida e fina (remo, vara), deitada: segura-se pelo meio, com uma mão.
       duas:
         Math.max(tamanho.x, tamanho.z) / 2 >= UMA_MAO &&
-        !(Math.max(tamanho.x, tamanho.z) > 0.6 && Math.max(tamanho.x, tamanho.z) > 2.5 * Math.min(tamanho.x, tamanho.z)),
+        !altaEFina(tamanho.y, Math.max(tamanho.x, tamanho.z) / 2) &&
+        !(tamanho.y < 0.3 && Math.max(tamanho.x, tamanho.z) > 0.6 && Math.max(tamanho.x, tamanho.z) > 2.5 * Math.min(tamanho.x, tamanho.z)),
       altura: tamanho.y,
       meia: Math.max(tamanho.x, tamanho.z) / 2,
+      ...medirDeFrente(o),
+      pega: (o.userData.pega as number | undefined) ?? Math.max(tamanho.y * 0.75, tamanho.y - 0.2),
       giro0: o.getWorldQuaternion(new THREE.Quaternion()),
       olhar0: giroDaVista(),
     };
@@ -1045,7 +1075,11 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     const duas = mao.duas;
     // As mãos seguram a coisa larga pelos lados, perto da borda (ela fica mais baixa e
     // não tapa a vista); a pequena fica sobre a palma.
-    if (duas) naCamera.set(0, MAO_Y - mao.altura * 0.25, MAO_Z);
+    // A que passa da abertura dos braços vai mais para a frente: as mãos pegam na beirada de cá.
+    const aberta = (ABRE - 0.02) / Math.max(mao.lado, ABRE);
+    if (duas) naCamera.set(0, MAO_Y + mao.altura / 2 - mao.pega, MAO_Z - (mao.lado > ABRE ? mao.fundo * Math.sqrt(1 - aberta * aberta) : 0));
+    // Alta e fina (enxada, pá): a mão fecha no meio do cabo.
+    else if (altaEFina(mao.altura, mao.meia)) naCamera.set(MAO_X - 0.02, MAO_Y + 0.05, MAO_Z);
     else naCamera.set(MAO_X - 0.04, MAO_Y + 0.03 + mao.altura / 2, MAO_Z);
     const cam = controles.camera;
     cam.updateMatrixWorld();
@@ -1524,7 +1558,7 @@ export function criarPrimeiraPessoa(controles: CameraControls, tela: HTMLElement
     }
     if (descanso) esconderMao();
     else noMao();
-    corpo.segurar(mao ? (mao.duas ? mao.meia : 0) : null);
+    corpo.segurar(mao ? (mao.duas ? Math.max(mao.lado, UMA_MAO) : 0) : null);
     controles.getTarget(olho);
     if (descanso) {
       corpo.quadro(olho, descanso.frente, 0, atual.olhos ?? OLHOS, true, descanso.descanso.jeito === 'deitar' ? 'deitado' : 'sentado', descanso.ponto.y - chaoBase(descanso.ponto.x, descanso.ponto.z));

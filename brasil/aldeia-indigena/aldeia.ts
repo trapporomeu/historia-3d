@@ -1,6 +1,6 @@
 /**
- * As duas aldeias sobre uma "maquete" redonda de terra. As casas, as plantas e as
- * pessoas vêm do Blender (modelos/*.glb) e o resto é modelado em código.
+ * As duas aldeias sobre uma "maquete" redonda de terra. Casas, plantas, pessoas, bichos
+ * e objetos vêm do Blender (modelos/*.glb); o chão, o rio e as redes, do código.
  * - Alto Xingu: casas ovais de sapé em roda, casa das flautas no meio da praça,
  *   caminho até o rio e canoa no porto.
  * - Yanomami: uma só casa coletiva em anel (yano), aberta para o pátio, com o
@@ -9,15 +9,15 @@
  */
 import * as THREE from 'three';
 import type { Modelos } from './modelos';
+import { movel, pecaDe } from './moveis';
 import { parte } from './partes';
 import { marcarFogo, marcarPegavel } from './descanso';
 import { escolher, plantar, type Pe } from './plantar';
 import { criarRede } from './rede';
 import {
   acima,
-  arara,
   arco,
-  cachorro,
+  bicho,
   cestoNasCostas,
   crianca,
   flecha,
@@ -28,7 +28,6 @@ import {
   moverGente,
   mulherDoXingu,
   mulherYanomami,
-  peixe,
 } from './gente';
 
 export interface PecaPronta {
@@ -258,17 +257,13 @@ function xingu(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[] } {
 
   // Canoa de casca no porto, na beira do rio.
   const canoa = new THREE.Group();
-  const casco = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-    material(corDe('canoa'), { side: THREE.DoubleSide }),
-  );
-  casco.scale.set(1.7, 0.36, 0.34);
-  const remo = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.14), material('#5a4029'));
-  remo.position.set(0.2, 0.02, 0);
-  remo.rotation.y = 0.3;
+  const remo = movel('remo-indigena');
+  // Atravessado em cima das bordas.
+  remo.position.set(-0.15, 0.37, 0);
+  remo.rotation.y = 1.05;
   // O remo se pega (de dentro do rio ou da beira) e, jogado na água, boia.
-  canoa.add(casco, marcarPegavel(remo, 'o remo', 'madeira'));
-  canoa.position.set(2.4, 0.16, rioZ(2.4) + 0.4);
+  canoa.add(movel('canoa-de-casca'), marcarPegavel(remo, 'o remo', 'madeira'));
+  canoa.position.set(2.4, 0, rioZ(2.4) + 0.4);
   canoa.rotation.y = -0.18;
   grupo.add(canoa);
   pecas.push({ id: 'canoa', objeto: canoa, ancora: new THREE.Vector3(0, 0.3, 0) });
@@ -278,7 +273,7 @@ function xingu(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[] } {
 
 // ---------- Yanomami ----------
 
-function yanomami(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[]; chamas: THREE.Mesh[]; frente: THREE.Object3D } {
+function yanomami(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[]; chamas: THREE.Object3D[]; frente: THREE.Object3D } {
   const grupo = new THREE.Group();
   const pecas: PecaPronta[] = [];
 
@@ -303,10 +298,7 @@ function yanomami(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[]; 
 
   // Fogo e redes de cada família, embaixo do telhado.
   const familias = new THREE.Group();
-  const matPedra = material('#8d8a84');
-  const matLenha = material('#4a3524');
-  const matChama = material(corDe('fogos'), { emissive: '#ff7a1a', emissiveIntensity: 0.9, flatShading: true });
-  const chamas: THREE.Mesh[] = [];
+  const chamas: THREE.Object3D[] = [];
   const n = 12;
   let ancora = new THREE.Vector3();
   // Os fogos ficam só embaixo do telhado: a passagem (-z) fica livre, sem fogo nem rede.
@@ -315,23 +307,10 @@ function yanomami(modelos: Modelos): { grupo: THREE.Group; pecas: PecaPronta[]; 
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + vao / 2 + margem + ((i + 0.5) / n) * arco;
     const c = new THREE.Vector3(Math.cos(a) * 7.1, 0, Math.sin(a) * 7.1);
-    const fogo = new THREE.Group();
-    for (let k = 0; k < 5; k++) {
-      const pedra = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), matPedra);
-      pedra.position.set(Math.cos(k * 1.26) * 0.5, 0.1, Math.sin(k * 1.26) * 0.5);
-      fogo.add(pedra);
-    }
-    for (let k = 0; k < 3; k++) {
-      const lenha = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 5), matLenha);
-      lenha.rotation.set(Math.PI / 2, 0, k * 1.05);
-      lenha.position.y = 0.1;
-      fogo.add(lenha);
-    }
-    const chama = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 7), matChama);
-    chama.position.y = 0.48;
-    fogo.add(chama);
+    const fogo = movel('fogueira');
+    fogo.scale.setScalar(1.35);
+    for (let k = 0; k < 3; k++) chamas.push(pecaDe(fogo, `chama${k}`));
     marcarFogo(fogo, 0.55);
-    chamas.push(chama);
     fogo.position.copy(c);
     familias.add(fogo);
     // Duas redes em volta do fogo, presas entre os esteios de dentro e de fora.
@@ -370,7 +349,7 @@ interface Gente {
   animar(t: number, mover: boolean): void;
 }
 
-function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE.Group, plantas: Modelos): Gente {
+function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE.Group, plantas: Modelos, chamas: THREE.Object3D[]): Gente {
   const xingu: PecaPronta[] = [];
   const yanomami: PecaPronta[] = [];
   const todos: PecaPronta[] = [];
@@ -391,30 +370,14 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   const beiju = new THREE.Group();
   const mulher = mulherDoXingu({ sentado: 0.24 }, undefined, undefined, true);
   beiju.add(por(mulher.grupo, 0, 0, 0));
-  const matBarro = new THREE.MeshStandardMaterial({ color: '#6e4a33', roughness: 0.8, flatShading: true });
-  const banco = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.28), new THREE.MeshStandardMaterial({ color: '#7a5636', roughness: 0.85, flatShading: true }));
-  banco.position.set(0, 0.215, -0.02);
-  beiju.add(banco);
-  for (const x of [-0.17, 0.17]) {
-    const pe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.24), banco.material);
-    pe.position.set(x, 0.1, -0.02);
-    beiju.add(pe);
-  }
+  beiju.add(por(movel('banco-urubu-rei'), 0, -0.02));
   const Z_CHAPA = 0.86;
-  const chapa = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.38, 0.05, 14), matBarro);
-  chapa.position.set(0, 0.42, Z_CHAPA);
-  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.02, 14), new THREE.MeshStandardMaterial({ color: '#efe3c4', roughness: 0.9, flatShading: true }));
-  disco.position.set(0, 0.455, Z_CHAPA);
-  beiju.add(chapa, disco);
-  for (let k = 0; k < 3; k++) {
-    const a = (k / 3) * Math.PI * 2;
-    const apoio = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.4, 6), matBarro);
-    apoio.position.set(Math.cos(a) * 0.28, 0.2, Z_CHAPA + Math.sin(a) * 0.28);
-    beiju.add(apoio);
-  }
-  const fogoBeiju = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 6), new THREE.MeshStandardMaterial({ color: '#ffb347', emissive: '#ff7a1a', emissiveIntensity: 0.9 }));
-  fogoBeiju.position.set(0, 0.15, Z_CHAPA);
-  beiju.add(marcarFogo(fogoBeiju, 0.3));
+  const chapa = por(movel('torrador-de-beiju'), 0, Z_CHAPA);
+  chapa.scale.set(0.6, 0.92, 0.6);
+  const fogoBeiju = por(movel('fogueira'), 0, Z_CHAPA);
+  fogoBeiju.scale.setScalar(0.5);
+  for (let k = 0; k < 3; k++) chamas.push(pecaDe(fogoBeiju, `chama${k}`));
+  beiju.add(chapa, marcarFogo(fogoBeiju, 0.3));
   // As mãos alisam a massa na chapa, uma de cada vez.
   const alisa = [mulher.segurar('e', beiju, 0.1, 0.52, Z_CHAPA - 0.2), mulher.segurar('d', beiju, -0.1, 0.52, Z_CHAPA - 0.2)];
   mulher.girar('tronco', 0.3);
@@ -461,8 +424,7 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   yanomami.push({ id: 'cacador', objeto: cacador.grupo, ancora: acima(cacador, 0.6) });
 
   const coletora = mulherYanomami();
-  const bananas = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), new THREE.MeshStandardMaterial({ color: '#c9c23a', flatShading: true }));
-  cestoNasCostas(coletora, bananas);
+  cestoNasCostas(coletora);
   const aC = 0.42;
   grupoYanomami.add(por(coletora.grupo, Math.cos(aC) * 11, Math.sin(aC) * 11, -1.9));
   yanomami.push({ id: 'mulher-cesto', objeto: coletora.grupo, ancora: acima(coletora) });
@@ -474,32 +436,29 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
   yanomami.push({ id: 'criancas', objeto: criancasY, ancora: new THREE.Vector3(1.15, 1.65, -2.75) });
 
   // ----- Animais (nas duas aldeias) -----
-  const cao = por(cachorro(), 4.4, 0.6, -0.3);
-  cao.scale.setScalar(1.9);
-  comum.add(cao);
-  todos.push({ id: 'cachorro', objeto: cao, ancora: new THREE.Vector3(0, 0.9, 0) });
+  const cao = bicho('cao-caramelo', 1.15);
+  comum.add(por(cao.grupo, 4.4, 0.6, -0.3));
+  todos.push({ id: 'cachorro', objeto: cao.grupo, ancora: new THREE.Vector3(0, 1.05, 0) });
 
   // Árvore seca com um galho, onde a arara pousa.
   const arvore = plantas('arvore-seca');
   comum.add(por(arvore, ARVORE_SECA.x, ARVORE_SECA.y, 0.6));
-  const ave = arara();
-  ave.scale.setScalar(3);
-  ave.position.set(0.88, 2.78, 0.06);
-  arvore.add(ave);
-  todos.push({ id: 'arara', objeto: ave, ancora: new THREE.Vector3(0, 0.5, 0) });
+  const ave = bicho('arara-vermelha', 1.5);
+  ave.grupo.position.set(0.88, 2.77, 0.06);
+  ave.grupo.rotation.y = -1.1;
+  arvore.add(ave.grupo);
+  todos.push({ id: 'arara', objeto: ave.grupo, ancora: new THREE.Vector3(0, 0.95, 0) });
 
   const cardume = new THREE.Group();
-  const peixes = [-4.6, -7.4, -10.2].map((x, i) => {
-    const pe = peixe(['#9fb3a8', '#b7a36a', '#8fa0b8'][i]);
-    pe.scale.setScalar(2.2);
-    pe.position.set(x, 0, rioZ(x));
-    cardume.add(pe);
+  const peixes = [-4.6, -7.4, -10.2].map((x) => {
+    const pe = bicho('tucunare', 1.7);
+    pe.grupo.position.set(x, 0, rioZ(x));
+    cardume.add(pe.grupo);
     return pe;
   });
   comum.add(cardume);
   todos.push({ id: 'peixes', objeto: cardume, ancora: new THREE.Vector3(-12.8, 1.8, rioZ(-12.8)) });
 
-  const rabo = cao.getObjectByName('rabo')!;
   return {
     xingu,
     yanomami,
@@ -512,15 +471,17 @@ function gente(grupoXingu: THREE.Group, grupoYanomami: THREE.Group, comum: THREE
       xama.girar('braco_d', -0.1, 0, -1.35 - s(2.2, 1) * 0.2);
       sacode.position.y = 1.22 + s(14) * 0.035;
       alisa.forEach((m, i) => (m.position.z = Z_CHAPA - 0.2 + s(2.4, i * Math.PI) * 0.08));
-      rabo.rotation.x = mover ? Math.sin(t * 12) * 0.5 : 0;
-      peixes.forEach((pe, i) => {
+      cao.rabo.rotation.z = s(12) * 0.45;
+      ave.cabeca!.rotation.y = s(0.8) * s(1.3) * 0.9;
+      peixes.forEach(({ grupo: pe, rabo }, i) => {
         const fase = mover ? (t * 0.55 + i * 0.37) % 1 : 0.1 + i * 0.05;
         // Cada peixe passa só uma parte do tempo no ar (de 0 a 0.3 da volta).
-        const s = fase / 0.3;
-        const noAr = s < 1;
+        const volta = fase / 0.3;
+        const noAr = volta < 1;
         pe.visible = noAr;
-        pe.position.y = noAr ? 0.05 + Math.sin(s * Math.PI) * 1.3 : -1;
-        pe.rotation.z = noAr ? Math.cos(s * Math.PI) * 0.9 : 0;
+        pe.position.y = noAr ? 0.05 + Math.sin(volta * Math.PI) * 1.3 : -1;
+        pe.rotation.z = noAr ? Math.cos(volta * Math.PI) * 0.9 : 0;
+        rabo.rotation.y = s(22, i) * 0.5;
       });
     },
   };
@@ -544,7 +505,7 @@ export function criarAldeias(modelos: Modelos, plantas: Modelos): Aldeias {
 
   const x = xingu(modelos);
   const y = yanomami(modelos);
-  const g = gente(x.grupo, y.grupo, comum, plantas);
+  const g = gente(x.grupo, y.grupo, comum, plantas, y.chamas);
   pecas.push(...x.pecas, ...y.pecas, ...g.xingu, ...g.yanomami, ...g.comum);
 
   return {

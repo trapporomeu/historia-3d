@@ -1,7 +1,7 @@
 /*
  * CRÉDITOS deste projeto
- * - 3D: Three.js (MIT), camera-controls (MIT). Construções modeladas no
- *   Blender (scripts/blender/fazenda.py); o resto, em código.
+ * - 3D: Three.js (MIT), camera-controls (MIT). Construções, plantas,
+ *   pessoas, bichos, móveis e trem modelados no Blender, por script.
  * - Fonte: Figtree (SIL Open Font License).
  * - Ícones: Puffy Filled, por Icons8 (https://icons8.com).
  * - Textos conferidos em:
@@ -28,7 +28,9 @@
  *     engenho de socar café tocado por água, abanador, peneira, sacas de
  *     5 arrobas (von Tschudi) e as máquinas de beneficiar dos anos 1860-80;
  *   - Secretaria de Meio Ambiente de SP e Edmundo Navarro de Andrade: os
- *     eucaliptos plantados pela Companhia Paulista para virar lenha.
+ *     eucaliptos plantados pela Companhia Paulista para virar lenha;
+ *   - móveis, máquinas, trem e animais: fotos da Wikimedia Commons, entre elas
+ *     as de Marc Ferrez e a da locomotiva Baroneza.
  */
 
 /**
@@ -48,6 +50,7 @@ import { moverGente, prepararGente } from './gente';
 import { criarInteriores, type Interior } from './interiores';
 import { criarInterioresDoTrabalho } from './interiores-trabalho';
 import { avisarFalha, carregarModelos } from './modelos';
+import { prepararMoveis } from './moveis';
 import { criarPalco } from './palco';
 import { criarInventario } from './inventario';
 import { criarPrimeiraPessoa } from './primeira-pessoa';
@@ -67,11 +70,12 @@ const capa = new URLSearchParams(location.search).has('capa');
 if (capa) document.documentElement.classList.add('capa');
 
 const palco = criarPalco(document.getElementById('palco')!);
-// As construções, as plantas e as pessoas vêm do Blender: a cena começa quando os arquivos chegam.
+// Construções, plantas, móveis, bichos e pessoas vêm do Blender: a cena começa quando os arquivos chegam.
 const [modelos, plantas] = await Promise.all([
   carregarModelos(new URL('./modelos/construcoes.glb', import.meta.url).href),
   carregarModelos(new URL('./modelos/plantas.glb', import.meta.url).href),
   prepararGente(),
+  prepararMoveis(),
 ]).catch((e: unknown) => {
   avisarFalha(document.getElementById('palco')!);
   throw e;
@@ -96,7 +100,7 @@ function materiaisProprios(objeto: THREE.Object3D): void {
     if (m.isMesh && !Array.isArray(m.material) && !m.material.userData.propria) m.material = m.material.clone();
   });
 }
-const interiores = [...criarInteriores(), ...criarInterioresDoTrabalho()];
+const interiores = [...criarInteriores(), ...criarInterioresDoTrabalho(plantas)];
 for (const i of interiores) {
   palco.scene.add(i.grupo);
   for (const p of i.pecas) {

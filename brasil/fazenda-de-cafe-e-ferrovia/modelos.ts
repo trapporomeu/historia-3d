@@ -11,7 +11,8 @@ export type Modelos = (nome: string) => THREE.Object3D;
 export async function carregarModelos(url: string): Promise<Modelos> {
   const { scene } = await new GLTFLoader().loadAsync(url);
   return (nome) => {
-    const original = scene.getObjectByName(nome);
+    // As peças soltas podem ter o mesmo nome em modelos diferentes: primeiro, os modelos inteiros.
+    const original = scene.children.find((o) => o.userData.name === nome) ?? scene.getObjectByName(nome);
     if (!original) throw new Error(`Falta a peça "${nome}" em ${url}`);
     const copia = original.clone(true);
     const proprios = new Map<THREE.Material, THREE.Material>();
