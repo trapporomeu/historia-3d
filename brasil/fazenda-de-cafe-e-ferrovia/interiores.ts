@@ -946,7 +946,7 @@ function casaGrande(): Interior {
   o.obstaculo(4.3, -6.9, 1.6, 2.0);
   o.add(virar(movel('lavatorio'), -1, 0), 6.6, 0, -5.2);
   o.obstaculo(6.6, -5.2, 0.4, 0.5);
-  o.add(movel('bau'), 6.2, 0, -7.55);
+  o.add(movel('bau-abaulado'), 6.2, 0, -7.55);
   o.obstaculo(6.2, -7.55, 0.9, 0.5);
   o.add(virar(cama(1.0, 1.9, '#d9a7a0'), 1, 0), -6.35, 0, -5.4);
   o.add(virar(cama(1.0, 1.9, '#a9bccb'), 1, 0), -6.35, 0, -7.1);
@@ -1422,7 +1422,7 @@ function casaColono(): Interior {
   // ----- Quartos -----
   o.add(virar(cama(1.5, 1.9, '#c98f6a'), 1, 0), -3.0, 0, -5.0);
   o.obstaculo(-3.0, -5.0, 1.9, 1.5);
-  o.add(movel('bau'), -1.0, 0, -6.05);
+  o.add(movel('bau-abaulado'), -1.0, 0, -6.05);
   o.obstaculo(-1.0, -6.05, 0.9, 0.5);
   o.add(virar(cama(0.9, 1.7, '#d8b56a'), -1, 0), 3.3, 0, -4.4);
   o.add(virar(cama(0.9, 1.7, '#8fae9a'), -1, 0), 3.3, 0, -5.6);
